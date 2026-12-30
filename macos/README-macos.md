@@ -12,15 +12,14 @@ implementing `app/native/plasmoji_shell.h`.
 ## Build & install
 
 ```sh
-scripts/build-macos.sh        # -> dist/Plasmoji.app and dist/Plasmoji.dmg
+./tool install   # build, sign, swap into /Applications, relaunch
+./tool dmg       # build/Plasmoji.app and build/Plasmoji.dmg
 ```
 
-The script finds Blood via `$BLOOD`, `PATH`, or `~/.blood/bin/blood`
-(the workspace pins toolchain 0.0.28), builds `plasmoji.main` and
-`plasmoji_browse.main`, assembles the bundle, ad-hoc codesigns it, and
-makes a DMG with `hdiutil` when available. Install like Rocket: open
-the DMG (or use `dist/Plasmoji.app` directly) and drag **Plasmoji.app**
-to **/Applications**, then launch it.
+`install` copies the new app next to the old one, checks its signature,
+and only then stops the old app and swaps the two by rename. The old app
+moves to `build/previous.app`. `PLASMOJI_INSTALL_DIR` installs into
+another folder; `--no-launch` skips the relaunch.
 
 Because the app is ad-hoc signed rather than notarized, a copy that
 arrives via download/AirDrop may be quarantined: right-click →
@@ -48,12 +47,14 @@ granted, the menu bar droplet wears a small ! and the daemon retries every
 couple of seconds; the Setup tab notices the grant live and the ! clears
 on its own.
 
-**Rebuilds and the grant:** ad-hoc signing means every rebuild has a
-new code hash, and macOS ties the Accessibility grant to that hash.
-After installing a rebuilt copy, if typing stops triggering the popup,
-remove Plasmoji from the Accessibility list (− button) and add the new
-copy back (+ button). This goes away if the app is ever signed with a
-real Developer ID.
+**Rebuilds and the grant:** macOS ties the grant to the app's signing
+requirement. A plain ad-hoc signature makes that the code hash, which
+changes on every build. `./tool` signs with the explicit requirement
+`identifier "com.tyler.plasmoji"` instead, which every build satisfies,
+with no certificate. The trade-off: another program on this Mac could
+sign itself with the same identifier. If typing stops triggering the
+popup after an update, remove Plasmoji from the Accessibility list (−)
+and add it back (+).
 
 No other permissions are needed: no Input Monitoring (the event tap is
 covered by Accessibility), no network, no Full Disk Access. Config

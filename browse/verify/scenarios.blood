@@ -1,0 +1,235 @@
+namespace plasmoji_browse.verify
+
+// What `./tool shots` renders: one scenario is one picture. Each starts
+// from its own settings folder and gets there by real input, so a
+// control that cannot be reached fails the scenario.
+
+/// The settings folder a scenario starts from.
+@derive(Copy, Eq)
+pub enum Folder {
+    /// Set up, but nothing used or changed yet.
+    Fresh
+    /// Customs, exclusions, a skin tone and some usage.
+    Used
+    /// Never opened before: no onboarded marker.
+    FirstRun
+}
+
+pub enum Step {
+    /// Activate the control at a `/`-separated key path under the root.
+    Click(str)
+    /// Focus the field at a key path, then type into it.
+    Type(str, str)
+    /// Scroll the content down by points.
+    Scroll(f32)
+    /// Let time pass, one second at a time.
+    Wait(u64)
+    /// The daemon rewrites its status file.
+    Status(str)
+}
+
+pub struct Scenario {
+    name: str
+    about: str
+    folder: Folder
+    tab: plasmoji_browse.Tab
+    /// The daemon's `accessibility=` value; empty for no status file.
+    status: str
+    w: f32
+    h: f32
+    steps: Vec<Step>
+}
+
+const NARROW_W: f32 = 600.0
+const NARROW_H: f32 = 480.0
+const WIDE_W: f32 = 1100.0
+const WIDE_H: f32 = 800.0
+
+const SECTIONS: str = "content/settings-scroll/sections"
+
+pub const USED_CONFIG: str = """
+trigger = :
+skin_tone = medium
+fuzzy = true
+exclude_app = com.apple.Terminal
+exclude_app = com.apple.Notes
+exclude_app = com.example.LongForgottenTool
+snippet :shrug: = ¯\\_(ツ)_/¯
+snippet :sig: = Best wishes,\\nSam Example
+snippet :standup-template-for-mondays: = Yesterday I finished the release notes, today I will start on the next milestone
+image :party: = /Users/sam/Pictures/party.gif
+"""
+
+pub const USED_STATS: str = """
+smile 128
+thumbsup 61
+rocket 33
+people_holding_hands 12
+shrug 9
+tada 4
+scotland 1
+"""
+
+priv fn at(
+    name: str,
+    about: str,
+    folder: Folder,
+    tab: plasmoji_browse.Tab,
+    move steps: Vec<Step>,
+) -> Scenario {
+    Scenario {
+        name: name.clone(),
+        about: about.clone(),
+        folder,
+        tab,
+        status: "granted",
+        w: plasmoji_browse.WINDOW_W,
+        h: plasmoji_browse.WINDOW_H,
+        steps,
+    }
+}
+
+priv fn sized(move s: Scenario, w: f32, h: f32) -> Scenario {
+    s.w = w
+    s.h = h
+    move s
+}
+
+priv fn with_status(move s: Scenario, status: str) -> Scenario {
+    s.status = status.clone()
+    move s
+}
+
+pub fn scenarios() -> Vec<Scenario> {
+    let all: Vec<Scenario> = []
+    emoji_scenarios(mut all)
+    stats_scenarios(mut all)
+    settings_scenarios(mut all)
+    setup_scenarios(mut all)
+    move all
+}
+
+priv fn emoji_scenarios(mut all: Vec<Scenario>) {
+    all.push(at("emoji-fresh", "Emoji tab before anything was inserted: popular emoji", .Fresh, .Emoji, []))
+    all.push(at("emoji-used", "Emoji tab with usage, customs and a skin tone", .Used, .Emoji, []))
+    all.push(at("emoji-search", "Search with results", .Used, .Emoji, [
+        .Type("content/search-row/search", "launch"),
+    ]))
+    all.push(at("emoji-search-none", "Search without results", .Used, .Emoji, [
+        .Type("content/search-row/search", "zzqxj"),
+    ]))
+    all.push(at("emoji-copied", "Banner after a tile was clicked", .Used, .Emoji, [
+        .Click("content/grid-scroll/grid/tile0"),
+    ]))
+    all.push(at("emoji-people", "A category with long names", .Used, .Emoji, [
+        .Click("content/chips0/chip-People & Body"),
+    ]))
+    all.push(at("emoji-custom", "The Custom category", .Used, .Emoji, [
+        .Click("content/chips8/chip-Custom"),
+    ]))
+    all.push(sized(at("emoji-narrow", "Emoji tab at 600x480", .Used, .Emoji, []), NARROW_W, NARROW_H))
+    all.push(sized(at("emoji-wide", "Emoji tab at 1100x800", .Used, .Emoji, []), WIDE_W, WIDE_H))
+}
+
+priv fn stats_scenarios(mut all: Vec<Scenario>) {
+    all.push(at("stats-empty", "Stats before anything was inserted", .Fresh, .Stats, []))
+    all.push(at("stats-used", "Stats with usage", .Used, .Stats, []))
+    all.push(sized(at("stats-narrow", "Stats at 600x480", .Used, .Stats, []), NARROW_W, NARROW_H))
+    all.push(sized(at("stats-wide", "Stats at 1100x800", .Used, .Stats, []), WIDE_W, WIDE_H))
+}
+
+priv fn settings_scenarios(mut all: Vec<Scenario>) {
+    let add_shortcode = "${SECTIONS}/customs/head/action"
+    let form = "${SECTIONS}/customs/card"
+    let exclusions = "${SECTIONS}/exclusions"
+    all.push(at("settings-fresh", "Settings with the defaults", .Fresh, .Settings, []))
+    all.push(at("settings-empty", "Settings after every excluded app was removed", .Fresh, .Settings, [
+        .Click("${exclusions}/card/excluded0/remove0"),
+        .Click("${exclusions}/card/excluded0/remove0"),
+        .Click("${exclusions}/card/excluded0/remove0"),
+    ]))
+    all.push(at("settings-used", "Settings with exclusions and customs", .Used, .Settings, []))
+    all.push(at("settings-used-bottom", "The same, scrolled to the end", .Used, .Settings, [
+        .Scroll(4000.0),
+    ]))
+    all.push(at("settings-changed", "Settings after a new trigger and fuzzy matching off", .Used, .Settings, [
+        .Click("${SECTIONS}/typing/card/trigger-row/triggers/triggers-1"),
+        .Click("${SECTIONS}/typing/card/fuzzy-row/fuzzy"),
+    ]))
+    all.push(at("shortcode-form", "The add form, empty", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("shortcode-form-error", "The add form after Add shortcode with no name", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Click("${form}/custom-add/add-custom"),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("shortcode-form-image", "The add form for an image, filled in", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Click("${form}/custom-kind/kind-image"),
+        .Type("${form}/custom-alias", "party"),
+        .Type("${form}/custom-value", "/Users/sam/Pictures/Holidays/2026/party-with-everyone.gif"),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("shortcode-edit", "Editing an existing shortcode", .Used, .Settings, [
+        .Click("${form}/custom1"),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("shortcode-added", "Settings after a shortcode was added", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Type("${form}/custom-alias", "shrug"),
+        .Type("${form}/custom-value", "¯\\_(ツ)_/¯"),
+        .Click("${form}/custom-add/add-custom"),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("app-picker", "Choosing apps to pause in", .Used, .Settings, [
+        .Click("${exclusions}/head/action"),
+    ]))
+    all.push(at("app-picker-none", "App search without results", .Used, .Settings, [
+        .Click("${exclusions}/head/action"),
+        .Type("content/picker-search", "zzqxj"),
+    ]))
+    all.push(at("app-picker-manual-error", "Adding a bundle ID that is already there", .Used, .Settings, [
+        .Click("${exclusions}/head/action"),
+        .Click("content/picker-actions/manual-toggle"),
+        .Type("content/manual-add/exclude-field", "com.apple.Notes"),
+        .Click("content/manual-add/exclude-apply"),
+    ]))
+    all.push(sized(at("settings-narrow", "Settings at 600x480", .Used, .Settings, []), NARROW_W, NARROW_H))
+    all.push(sized(at("settings-narrow-bottom", "The same, scrolled to the end", .Used, .Settings, [
+        .Scroll(4000.0),
+    ]), NARROW_W, NARROW_H))
+    all.push(sized(at("settings-wide", "Settings at 1100x800", .Used, .Settings, []), WIDE_W, WIDE_H))
+    all.push(sized(at("app-picker-narrow", "The app picker at 600x480", .Used, .Settings, [
+        .Click("${exclusions}/head/action"),
+    ]), NARROW_W, NARROW_H))
+}
+
+priv fn setup_scenarios(mut all: Vec<Scenario>) {
+    all.push(with_status(at("setup-first-run", "First run, no daemon seen", .FirstRun, .Setup, []), ""))
+    all.push(with_status(at("setup-first-run-waiting", "First run, permission not granted", .FirstRun, .Setup, []), "waiting"))
+    all.push(at("setup-first-run-granted", "First run, permission granted: Get started", .FirstRun, .Setup, []))
+    all.push(with_status(at("setup-grant-untouched", "First run: permission granted 3 s ago while the window sat untouched", .FirstRun, .Setup, [
+        .Status("granted"),
+        .Wait(3),
+    ]), "waiting"))
+    all.push(with_status(at("setup-grant-after-click", "The same, but Check again was clicked before the grant", .FirstRun, .Setup, [
+        .Click("content/setup-scroll/sections/permission/card/actions/refresh"),
+        .Status("granted"),
+        .Wait(3),
+    ]), "waiting"))
+    all.push(at("setup-granted", "Set up, daemon watching", .Used, .Setup, []))
+    all.push(with_status(at("setup-waiting", "Set up, permission missing", .Used, .Setup, []), "waiting"))
+    all.push(with_status(at("setup-unavailable", "Set up, type-anywhere unavailable", .Used, .Setup, []), "unavailable"))
+    all.push(with_status(at("setup-unknown", "Set up, daemon not seen", .Used, .Setup, []), ""))
+    all.push(at("setup-practice", "The practice field after typing :smile:", .Used, .Setup, [
+        .Type("content/setup-scroll/sections/try-it/card/practice", ":smile:"),
+    ]))
+    all.push(at("setup-bottom", "Setup scrolled to the end", .Used, .Setup, [.Scroll(4000.0)]))
+    all.push(with_status(sized(at("setup-narrow", "Setup at 600x480", .FirstRun, .Setup, []), NARROW_W, NARROW_H), "waiting"))
+    all.push(sized(at("setup-narrow-bottom", "Set up at 600x480, scrolled to the end", .Used, .Setup, [
+        .Scroll(4000.0),
+    ]), NARROW_W, NARROW_H))
+    all.push(sized(at("setup-wide", "Setup at 1100x800", .Used, .Setup, []), WIDE_W, WIDE_H))
+}

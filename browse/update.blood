@@ -88,7 +88,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             if app.is_empty() {
                 s.form_error = "Enter the app's identifier first."
             } else if s.cfg.excluded_apps.contains(app) {
-                s.form_error = "${app_display_name(app, s.installed_apps)} is already excluded."
+                s.form_error = "${app_display_name(app, s.installed_apps)} is already paused."
             } else {
                 s.cfg.excluded_apps.push(app)
                 s.exclude_add = ""
@@ -141,7 +141,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 }
                 s.custom_alias = plasmoji_core.primary_alias(e)
                 s.custom_value = if e.image_path.is_empty() {
-                    e.insert_text.clone()
+                    escape_form(e.insert_text)
                 } else {
                     e.image_path.clone()
                 }
@@ -216,10 +216,28 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
     save_config(mut s)
 }
 
-/// The form speaks the same \n / \t shorthand the storage format does,
-/// so a signature can be typed on one line.
+/// The form speaks the same \n / \t / \\ shorthand the storage format
+/// does, so multiline snippets and literal backslashes round-trip.
 priv fn unescape_form(text: str) -> str {
-    text.replace("\\n", "\n").replace("\\t", "\t")
+    plasmoji_core.unescape(text)
+}
+
+priv fn escape_form(text: str) -> str {
+    plasmoji_core.escape(text)
+}
+
+test "form escaping round-trips multiline snippets and literal backslashes" {
+    let raw = "Best wishes,\nSam\tExample"
+    let escaped = escape_form(raw)
+    assert escaped == "Best wishes,\\nSam\\tExample"
+    assert unescape_form(escaped) == raw
+
+    let kaomoji = "¯\\_(ツ)_/¯"
+    assert unescape_form(escape_form(kaomoji)) == kaomoji
+    assert unescape_form(kaomoji) == kaomoji
+
+    let literal_nl = "literal \\n and \\t and \\\\ here"
+    assert unescape_form(escape_form(literal_nl)) == literal_nl
 }
 
 priv fn first_char(text: str) -> Option<u32> {

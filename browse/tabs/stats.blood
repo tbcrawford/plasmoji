@@ -92,7 +92,7 @@ priv fn stats_row(
             font: ui.Font.aligned(TYPE_TITLE, ui.FACE_REGULAR, .Center),
         })
         v.text_box("emoji", emoji, .Fixed(ICON_APP + SPACE_SM), .Hug, glyph)
-        v.text_box("alias", ":${alias}:", .Fixed(LABEL_COL_W), .Hug, st.body)
+        v.text_box("alias", ":${alias}:", .Fixed(LABEL_COL_W), .Fixed(16.0), st.body)
         // Proportional bar that flexes with the window: two grid
         // tracks weighted count vs remainder, leader fills the row.
         v.grid(
@@ -106,6 +106,36 @@ priv fn stats_row(
             v.rect("fill", ui.Box { w: .Fill, h: .Fill, style: st.bar })
             v.rect("track", ui.Box { w: .Fill, h: .Fill, style: st.bar_track })
         }
-        v.text("count", "${count}× · ${count * 100 / plasmoji_core.stats_total(s.usage)}%", st.muted)
+        let total = plasmoji_core.stats_total(s.usage)
+        let count_style = v.style(ui.Style {
+            color: .Some(ui.Theme.dark().muted),
+            font: ui.Font.aligned(TYPE_BODY, ui.FACE_REGULAR, .Right),
+        })
+        v.text_box(
+            "count",
+            "${count}× · ${format_share(count, total)}",
+            .Fixed(STATS_COUNT_W),
+            .Hug,
+            count_style,
+        )
     }
+}
+
+pub fn format_share(count: u64, total: u64) -> str {
+    if total == 0 {
+        return "0%"
+    }
+    let pct = count * 100 / total
+    if pct == 0 && count > 0 {
+        "<1%"
+    } else {
+        "${pct}%"
+    }
+}
+
+test "format_share avoids 0% for non-zero counts" {
+    assert format_share(0, 0) == "0%"
+    assert format_share(1, 248) == "<1%"
+    assert format_share(128, 248) == "51%"
+    assert format_share(5, 5) == "100%"
 }

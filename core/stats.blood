@@ -25,6 +25,8 @@ pub fn stats_serialize(usage: Map<str, u64>) -> str {
     rows.sort_by { a, b =>
         if a.1 != b.1 {
             if a.1 > b.1 { .Less } else { .Greater }
+        } else if a.0 != b.0 {
+            if a.0 < b.0 { .Less } else { .Greater }
         } else {
             .Equal
         }

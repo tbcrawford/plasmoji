@@ -1,0 +1,24 @@
+popup-long-light: Long shortcodes and names, a flag, a skin-tone pair and customs, light
+
+elements (x,y wxh in points)
+popup 0,0 480x182
+  text "🧑🏽‍🤝‍🧑🏻" 8,10 36x26 20pt
+  text ":people_holding_hands:" 50,14 179x18 13pt selected
+  text "people holding hands: medium skin tone, light skin tone" 237,15 229x18 12pt
+  text "🏴󠁧󠁢󠁳󠁣󠁴󠁿" 8,44 36x26 20pt
+  text ":scotland:" 50,48 150x18 13pt
+  text "flag: Scotland" 208,49 258x18 12pt
+  text "🩸" 8,78 36x26 20pt
+  text ":standup-template-for-mondays:" 50,82 244x18 13pt
+  text "custom shortcut" 302,83 164x18 12pt
+  text "🖼️" 8,112 36x26 20pt
+  text ":party:" 50,116 150x18 13pt
+  text "custom image" 208,117 258x18 12pt
+  text "🇬🇸" 8,146 36x26 20pt
+  text ":south_georgia_south_sandwich_islands:" 50,150 296x18 13pt
+  text "flag: South Georgia & South Sandwich Islands" 354,151 112x18 12pt
+
+lint
+truncated: "people holding hands: medium skin tone, light skin tone" needs 315 of 229 points
+truncated: ":south_georgia_south_sandwich_islands:" needs 306 of 296 points
+truncated: "flag: South Georgia & South Sandwich Islands" needs 259 of 112 points

@@ -1,5 +1,5 @@
-UI icons in this directory (src/*.svg, rendered to *.png by
-scripts/gen_icons.py) are from Lucide (https://lucide.dev),
+UI icons in this directory (src/*.svg, compiled to
+../icons.blood by scripts/gen_icons.py) are from Lucide (https://lucide.dev),
 licensed under the ISC License below.
 
 Icons used: arrow-right, chart-column, check, chevron-right, image,

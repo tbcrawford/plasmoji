@@ -72,7 +72,7 @@ priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
                     st.small,
                 )
             }
-            switch(mut v, st, "fuzzy", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
+            switch(mut v, st, "fuzzy", "Fuzzy matching", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
         }
     }
 }
@@ -85,14 +85,15 @@ priv fn exclusions_section(s: State, mut v: ui.View<Msg>, st: Styles) {
         for i in 0..s.cfg.excluded_apps.len() {
             let app = s.cfg.excluded_apps[i]
             v.row("excluded${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-                app_icon(mut v, st, "excluded-icon${i}", find_app(app.clone(), s.installed_apps), app_display_name(app.clone(), s.installed_apps))
+                let name = app_display_name(app.clone(), s.installed_apps)
+                app_icon(mut v, st, "excluded-icon${i}", find_app(app.clone(), s.installed_apps), name)
                 v.text(
                     "label",
-                    app_display_name(app.clone(), s.installed_apps),
+                    name.clone(),
                     st.body,
                 )
                 v.space()
-                icon_action(mut v, st, "remove${i}", "x", "", Msg.RemoveExclusion(i))
+                icon_only_action(mut v, st, "remove${i}", "x", "Remove ${name}", Msg.RemoveExclusion(i))
             }
             if i + 1 < s.cfg.excluded_apps.len() {
                 divider(mut v, st, "div-excluded${i}")
@@ -193,17 +194,24 @@ priv fn customs_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             let is_image = !e.image_path.is_empty()
             v.row("custom${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
                 ui_icon(mut v, "glyph", if is_image { "image" } else { "type" }, ICON_NAV, ui.Theme.dark().muted)
-                v.col("names", ui.Box { gap: 1.0 }) { mut v =>
-                    v.text("alias", "${trigger_text(s)}${alias}${trigger_text(s)}", st.body)
-                    v.text(
+                v.col("names", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                    v.text_box(
+                        "alias",
+                        "${trigger_text(s)}${alias}${trigger_text(s)}",
+                        .Fill,
+                        .Fixed(16.0),
+                        st.body,
+                    )
+                    v.text_box(
                         "value",
                         preview(if is_image { file_name(e.image_path.clone()) } else { e.insert_text.clone() }),
+                        .Fill,
+                        .Fixed(14.0),
                         st.small,
                     )
                 }
-                v.space()
                 ui_icon(mut v, "chevron", "chevron-right", ICON_INLINE, ui.Theme.dark().muted)
-                icon_action(mut v, st, "delete${i}", "trash-2", "", Msg.RemoveCustom(i))
+                icon_only_action(mut v, st, "delete${i}", "trash-2", "Delete ${alias}", Msg.RemoveCustom(i))
             }
             v.on_click(Msg.EditCustom(i))
             if i + 1 < s.cfg.custom.len() {
@@ -259,9 +267,28 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
         error_text(mut v, st, s.form_error)
     }
     v.row("custom-add", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-        v.button_styled("add-custom", "Add shortcode", st.primary, Msg.AddCustom)
+        let editing = is_editing_custom(s)
+        v.button_styled(
+            "add-custom",
+            if editing { "Save shortcode" } else { "Add shortcode" },
+            st.primary,
+            Msg.AddCustom,
+        )
         v.button_styled("cancel-custom", "Cancel", st.ghost, Msg.ToggleCustomForm)
     }
+}
+
+priv fn is_editing_custom(s: State) -> bool {
+    let alias = plasmoji_core.normalize_query(s.custom_alias)
+    if alias.is_empty() {
+        return false
+    }
+    for e in s.cfg.custom {
+        if e.aliases.contains(alias) {
+            return true
+        }
+    }
+    false
 }
 
 priv fn error_text(mut v: ui.View<Msg>, st: Styles, text: str) {
@@ -272,20 +299,10 @@ priv fn error_text(mut v: ui.View<Msg>, st: Styles, text: str) {
     v.text("form-error", text, error_style)
 }
 
-/// One-line preview that never splits a character in half.
+/// Single-line preview with visible markers for newlines and tabs;
+/// the text box ellipsizes to the available width.
 priv fn preview(text: str) -> str {
-    let flat = text.replace("\n", " ⏎ ").replace("\t", " ⇥ ")
-    let out = ""
-    let count: u64 = 0
-    for c in flat.chars() {
-        if count >= 56 {
-            out.push("…")
-            break
-        }
-        out.push(plasmoji_core.encode_codepoint(c))
-        count += 1
-    }
-    move out
+    text.replace("\n", " ⏎ ").replace("\t", " ⇥ ")
 }
 
 /// The app's real icon when we know its bundle (pkg/ui's file icon
@@ -320,12 +337,16 @@ priv fn app_icon(
     }
     let tile = v.style(ui.Style {
         bg: .Some(ui.Theme.dark().border),
-        color: .Some(ui.Theme.dark().muted),
-        font: ui.Font.aligned(TYPE_BODY, ui.FACE_SEMIBOLD, .Center),
         radius: RADIUS_CONTROL - 1.0,
     })
+    let text_style = v.style(ui.Style {
+        color: .Some(ui.Theme.dark().muted),
+        font: ui.Font.aligned(TYPE_BODY, ui.FACE_SEMIBOLD, .Center),
+    })
     let _ = st
-    v.text_box(key, initial, .Fixed(ICON_APP), .Fixed(ICON_APP), tile)
+    v.row(key, ui.Box { w: .Fixed(ICON_APP), h: .Fixed(ICON_APP), align: .Center, style: tile }) { mut v =>
+        v.text_box("ch", initial, .Fill, .Hug, text_style)
+    }
 }
 
 /// The installed app behind an excluded identifier, when the scan

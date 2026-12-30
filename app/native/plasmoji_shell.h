@@ -23,7 +23,13 @@
 
 /* Start watching. Returns 0 on success, -1 when the OS permission is
  * missing (macOS Accessibility; shell should prompt), -2 when there is
- * no usable display/session (Linux Wayland without X11). */
+ * no usable display/session (Linux Wayland without X11), -3 when
+ * PLASMOJI_TARGET_PID is set but cannot be honored.
+ *
+ * With PLASMOJI_TARGET_PID set (macOS, for tests) the shell watches and
+ * types into that one process only, shows no menu bar item, keeps the
+ * popup off screen, never touches the clipboard, reports the frontmost
+ * app as "plasmoji.target", and quits when the process does. */
 int plasmoji_shell_init(void);
 
 /* Block up to timeout_ms for one event. Writes a NUL-terminated event
@@ -44,9 +50,6 @@ void plasmoji_shell_insert(const char *utf8, int len, int delete_chars);
 /* Delete delete_chars, then paste the image/gif file at path. 0 on success. */
 int plasmoji_shell_insert_file(const char *path, int len, int delete_chars);
 
-/* Copy text to the clipboard (browse window click-to-copy). */
-void plasmoji_shell_copy_text(const char *utf8, int len);
-
 /* Reflect paused state in the menu bar / tray. While paused the shell
  * reports no key events (menu events still flow). */
 void plasmoji_shell_set_paused(int paused);
@@ -55,6 +58,7 @@ void plasmoji_shell_set_paused(int paused);
 int plasmoji_shell_frontmost_app(char *buf, int cap);
 
 /* Per-user config directory into buf (created if needed). Returns length.
+ * $PLASMOJI_CONFIG_DIR when set, for development builds and tests; else
  * macOS: ~/Library/Application Support/Plasmoji
  * Linux: $XDG_CONFIG_HOME/plasmoji or ~/.config/plasmoji */
 int plasmoji_shell_config_dir(char *buf, int cap);
@@ -62,8 +66,5 @@ int plasmoji_shell_config_dir(char *buf, int cap);
 /* Spawn the sibling browse binary (plasmoji-browse next to this executable,
  * or $PLASMOJI_BROWSE). 0 on success. */
 int plasmoji_shell_open_browse(void);
-
-/* Open a file with the OS default app. 0 on success. */
-int plasmoji_shell_open_file(const char *path, int len);
 
 #endif

@@ -16,7 +16,7 @@ any size with no assets to bundle or resolve at runtime.
 
 Regenerate after adding or updating a source SVG:
 
-    python3 scripts/gen_icons.py
+    ./tool gen icons
 
 Stdlib only. Supports the SVG subset Lucide uses here: path
 (M/L/H/V/Z/A, absolute and relative), circle, and rect (rx ok).
@@ -214,7 +214,7 @@ def main() -> None:
         "// scaled with the box), inked in the caller's color. Canvas",
         "// is the mechanism that actually renders icon geometry on",
         "// both platforms: IconKind.File is the Finder icon for a path,",
-        "// so a loose PNG renders as a generic document (2026-12-30).",
+        "// so a loose PNG renders as a generic document.",
         "",
         "priv fn icon_pt(x: f32, y: f32, k: f32) -> ui.canvas.Pt {",
         "    ui.canvas.Pt.new(x * k, y * k)",

@@ -26,7 +26,7 @@
  *     Rows are drawn with Xft when libXft.so.2 can be dlopen()ed (emoji
  *     font for the glyph, sans for alias/description); otherwise core
  *     fonts draw alias + description only (emoji do not render there).
- *   - Clipboard ownership (copy_text, image paste) is held by a forked
+ *   - Clipboard ownership (image paste, restoring text) is held by a forked
  *     helper process, because an X11 selection owner must stay alive to
  *     serve SelectionRequest events.
  *
@@ -791,6 +791,8 @@ void plasmoji_shell_hide_popup(void) {
 int plasmoji_shell_init(void) {
     if (g_initialized)
         return 0;
+    if (getenv("PLASMOJI_TARGET_PID"))
+        return -3; /* X11 cannot confine us, so refuse rather than watch all */
     const char *display = getenv("DISPLAY");
     const char *wayland = getenv("WAYLAND_DISPLAY");
     if ((!display || !*display) && wayland && *wayland)
@@ -1157,7 +1159,7 @@ struct clip_payload {
     size_t len;
     const char *mime; /* e.g. "image/png"; NULL for plain text */
     int is_text;
-    int exit_after_serve; /* insert_file/insert fallback vs copy_text */
+    int exit_after_serve; /* a paste, vs. a restored clipboard that must live on */
 };
 
 static unsigned char *read_whole_file(const char *path, size_t *out_len) {
@@ -1506,20 +1508,6 @@ int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
     return 0;
 }
 
-void plasmoji_shell_copy_text(const char *utf8, int len) {
-    if (!g_dpy || !utf8 || len < 0)
-        return;
-    struct clip_payload payload;
-    payload.data = (const unsigned char *)utf8;
-    payload.len = (size_t)len;
-    payload.mime = NULL;
-    payload.is_text = 1;
-    payload.exit_after_serve = 0;
-    int fd = spawn_clip_helper(&payload);
-    if (fd >= 0)
-        close(fd);
-}
-
 /* ------------------------------------------------------------------ */
 /* Config dir / spawning                                               */
 /* ------------------------------------------------------------------ */
@@ -1543,10 +1531,13 @@ int plasmoji_shell_config_dir(char *buf, int cap) {
     if (cap <= 0)
         return 0;
     buf[0] = '\0';
+    const char *override = getenv("PLASMOJI_CONFIG_DIR");
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
     char path[PATH_MAX];
-    if (xdg && *xdg)
+    if (override && *override)
+        snprintf(path, sizeof(path), "%s", override);
+    else if (xdg && *xdg)
         snprintf(path, sizeof(path), "%s/plasmoji", xdg);
     else if (home && *home)
         snprintf(path, sizeof(path), "%s/.config/plasmoji", home);
@@ -1612,18 +1603,4 @@ int plasmoji_shell_open_browse(void) {
     }
     char *argv[] = {path, NULL};
     return spawn_detached(argv);
-}
-
-int plasmoji_shell_open_file(const char *path, int len) {
-    if (!path || len <= 0)
-        return -1;
-    char *copy = malloc((size_t)len + 1);
-    if (!copy)
-        return -1;
-    memcpy(copy, path, (size_t)len);
-    copy[len] = '\0';
-    char *argv[] = {"xdg-open", copy, NULL};
-    int rc = spawn_detached(argv);
-    free(copy);
-    return rc;
 }

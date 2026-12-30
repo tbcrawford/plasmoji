@@ -9,9 +9,59 @@ pub fn main() -> u8 {
     provide { std.sys.Host } {
         let state = load_state()
         provide { ui.WindowHost } {
-            ui.app.run("Plasmoji", WINDOW_W, WINDOW_H, state, draw, |mut s, move msg, mut cmds| {
-                on(mut s, move msg, mut cmds)
-            })
+            let r = ui.app.Runner.open<ui.app.Main, Msg>()
+            defer r.close()
+            let s = move state
+            let opened = false
+            let clean = true
+            defer { if !clean { r.abort_turn() } }
+
+            while !r.should_exit() {
+                clean = false
+                r.sh.clear()
+                r.sh.window(ui.app.MAIN, "Plasmoji", WINDOW_W, WINDOW_H)
+                r.sh.every("heartbeat", std.time.seconds(1), Msg.Tick)
+                r.reconcile_windows()
+                if !opened {
+                    if !r.is_open(ui.app.MAIN) { clean = true; return 2u8 }
+                    opened = true
+                }
+                let pump = r.begin_pre_shell()
+                loop {
+                    match move pump {
+                        .Done => {
+                            if r.is_post_route() { break }
+                            if r.check_quit_after_step() { clean = true; return 0u8 }
+                            let qp = r.maybe_queue_quit()
+                            if !(qp is .Done) {
+                                pump = move qp
+                                continue
+                            }
+                            r.reconcile_wakes()
+                            r.begin_post_route()
+                            pump = r.poll_and_begin_route()
+                        }
+                        .Draw { slot } => {
+                            let leased = r.take_slot(slot)
+                            if move leased is .Some(lw) {
+                                defer r.restore_slot(slot, move lw)
+                                draw(s, mut lw.session.scene.draft)
+                            }
+                            pump = r.after_draw()
+                        }
+                        .On { slot, msg } => {
+                            let sink = r.begin_on_any(slot)
+                            on(mut s, move msg, mut sink)
+                            pump = r.end_on_any(slot, move sink)
+                        }
+                        .ShellChange { .. } => {
+                            pump = .Done
+                        }
+                    }
+                }
+                clean = true
+            }
+            0u8
         }
     }
 }

@@ -1,0 +1,213 @@
+namespace plasmoji_browse.verify
+
+// The text side of a picture: every element with its role, words,
+// position and colors, then what the linters found. Committed under
+// expected/, because text survives a macOS font update better than
+// pixels and a reviewer can read the difference.
+
+/// Text this short is a label, not a paragraph: it belongs on one line.
+const LABEL_MAX_CHARS: u64 = 32
+
+pub fn describe(scenario: Scenario, scene: ui.Scene<plasmoji_browse.Msg>) -> str {
+    let out = "${scenario.name}: ${scenario.about}\n\n"
+    out.push("elements (x,y wxh in points; indented under their container)\n")
+    let decl = scene.slab.v.decl
+    let depth: Vec<u64> = []
+    for i in 0..decl.len() {
+        let parent = decl.parent[i]
+        depth.push(if parent == ui.NO_NODE { 0 } else { depth[parent.to_u64()] + 1 })
+        for _d in 0..depth[i] {
+            out.push("  ")
+        }
+        out.push(element(scene, i))
+        out.push("\n")
+    }
+    out.push("\nlint\n")
+    let found = lint(scene)
+    if found.is_empty() {
+        out.push("nothing found\n")
+    }
+    for line in found {
+        out.push("${line}\n")
+    }
+    move out
+}
+
+/// One element: `button "Settings" 12,132 136x32 13pt semibold #ffffff on #4a2533`.
+priv fn element(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+    let decl = scene.slab.v.decl
+    let out = role(scene, i)
+    let text = words(scene, i)
+    if !text.is_empty() {
+        out.push(" \"${text}\"")
+    }
+    let rect = scene.slab.shown.presented[i]
+    out.push(" ${place(rect)}")
+    if hidden(scene, i) {
+        out.push(" out of view")
+    }
+    let style = decl.styles[decl.style[i].to_u64()]
+    if decl.text_len[i] > 0 && !(decl.kind[i] is .Icon) {
+        out.push(" ${num(decl.font[i].size_pt)}pt ${weight(decl.font[i].face)}")
+        match style.color {
+            .Some(c) => out.push(" ${hex(c)}")
+            .None => {}
+        }
+    }
+    match style.bg {
+        .Some(c) => out.push(" on ${hex(c)}")
+        .None => {}
+    }
+    if style.border_w > 0.0 {
+        match style.border {
+            .Some(c) => out.push(" border ${num(style.border_w)} ${hex(c)}")
+            .None => {}
+        }
+    }
+    move out
+}
+
+/// The accessibility role, or in parentheses what is drawn but silent.
+priv fn role(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+    match scene.a11y.node(scene.slab.v.decl.id[i]) {
+        .Some(sem) => sem.role.name().clone()
+        .None => match scene.slab.v.decl.kind[i] {
+            .Spacer => "(shape)"
+            .Icon => "(icon)"
+            .Text => "(text)"
+            _ => "(box)"
+        }
+    }
+}
+
+/// The text it draws; for a field its value, or its hint when empty.
+priv fn words(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+    let decl = scene.slab.v.decl
+    let own = std.text.from_utf8_slice(
+        decl.bytes.slice(decl.text_at[i].to_u64(), (decl.text_at[i] + decl.text_len[i]).to_u64()).view_of(),
+    ) ?? ""
+    own.replace("\n", "⏎")
+}
+
+priv fn hidden(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+    let clip = scene.slab.shown.clip[i]
+    let rect = scene.slab.shown.presented[i]
+    let clipped = !ui.engine.is_no_clip(clip)
+    clipped && (rect.y >= clip.y + clip.h || rect.y + rect.h <= clip.y)
+}
+
+priv fn lint(scene: ui.Scene<plasmoji_browse.Msg>) -> Vec<str> {
+    let found = ui.lint_layout(scene, ui.LayoutLintConfig.strict())
+    ui.lint_contrast(scene, ui.ContrastConfig {}, mut found)
+    let out: Vec<str> = []
+    for f in found {
+        out.push("${f.rule.slug()}: ${name_of(scene, f.node.to_u64())} ${place(f.rect)}: ${f.detail} (${num(f.measured)}, limit ${num(f.limit)})")
+    }
+    let decl = scene.slab.v.decl
+    for i in 0..decl.len() {
+        if is_wrapped_label(scene, i) {
+            out.push("wrapped_label: ${name_of(scene, i)} ${place(scene.slab.shown.presented[i])}: a label meant for one line takes more")
+        }
+        if is_unnamed_button(scene, i) {
+            out.push("unnamed_button: ${owner_of(scene, i)} ${place(scene.slab.shown.presented[i])}: a screen reader has nothing to say but \"button\"")
+        }
+    }
+    move out
+}
+
+/// The built-in linter accepts any text that fits its box, so it misses
+/// a word broken in the middle.
+priv fn is_wrapped_label(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+    let decl = scene.slab.v.decl
+    if !(decl.kind[i] is .Text | .Button) || role(scene, i) == "text field" {
+        return false
+    }
+    let count: u64 = 0
+    for _c in words(scene, i).chars() {
+        count += 1
+    }
+    // Two lines are at least 2.2 times the font size, one at most 1.5.
+    let pad = decl.pad[i]
+    if !pad.specified {
+        pad = decl.styles[decl.style[i].to_u64()].pad
+    }
+    let inner = scene.slab.shown.presented[i].h - pad.top - pad.bottom
+    count <= LABEL_MAX_CHARS && inner > decl.font[i].size_pt * 1.9
+}
+
+priv fn is_unnamed_button(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+    match scene.a11y.node(scene.slab.v.decl.id[i]) {
+        .Some(sem) => sem.role == .Button && name_of(scene, i) == "button"
+        .None => false
+    }
+}
+
+/// The nearest container with words in it tells which button it is.
+priv fn owner_of(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+    let decl = scene.slab.v.decl
+    let at = decl.parent[i]
+    while at != ui.NO_NODE {
+        let name = name_of(scene, at.to_u64())
+        if name.contains("\"") {
+            return "button in ${name}"
+        }
+        at = decl.parent[at.to_u64()]
+    }
+    "button"
+}
+
+/// A finding names its element by the nearest words, not by number.
+priv fn name_of(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+    let decl = scene.slab.v.decl
+    if i >= decl.len() {
+        return "window"
+    }
+    for j in i..decl.end[i].to_u64() {
+        let text = words(scene, j)
+        if !text.is_empty() && !(decl.kind[j] is .Icon) {
+            return "${role(scene, i)} \"${text}\""
+        }
+    }
+    role(scene, i)
+}
+
+priv fn place(r: ui.Rect) -> str {
+    "${num(r.x)},${num(r.y)} ${num(r.w)}x${num(r.h)}"
+}
+
+/// Rounded to half a point, so a sub-pixel change is not a difference.
+priv fn num(v: f32) -> str {
+    let halves = std.f32.round(v * 2.0).to_i64()
+    let sign = if halves < 0 { "-" } else { "" }
+    let size = if halves < 0 { -halves } else { halves }
+    "${sign}${size / 2}${if size % 2 == 1 { ".5" } else { "" }}"
+}
+
+priv fn weight(face: u8) -> str {
+    match face {
+        ui.FACE_REGULAR => "regular"
+        ui.FACE_MEDIUM => "medium"
+        ui.FACE_SEMIBOLD => "semibold"
+        ui.FACE_BOLD => "bold"
+        _ => "face ${face}"
+    }
+}
+
+priv fn hex(c: ui.Color) -> str {
+    let digits = "0123456789abcdef"
+    let out = "#"
+    for channel in [c.r, c.g, c.b] {
+        let encoded = if channel <= 0.0031308 {
+            channel * 12.92
+        } else {
+            1.055 * std.f32.pow(channel, 1.0 / 2.4) - 0.055
+        }
+        let byte = std.f32.round(std.num.clamp<f32>(encoded, 0.0, 1.0) * 255.0).to_u64()
+        out.push(digits[(byte / 16)..(byte / 16 + 1)])
+        out.push(digits[(byte % 16)..(byte % 16 + 1)])
+    }
+    if c.a < 1.0 {
+        out.push(" ${num(c.a * 100.0)}%")
+    }
+    move out
+}

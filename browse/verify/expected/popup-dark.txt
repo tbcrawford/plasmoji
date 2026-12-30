@@ -1,0 +1,31 @@
+popup-dark: The popup after :smi, second row chosen, dark
+
+elements (x,y wxh in points)
+popup 0,0 480x284
+  text "😄" 8,10 36x26 20pt
+  text ":smile:" 50,14 150x18 13pt
+  text "grinning face with smiling eyes" 208,15 258x18 12pt
+  text "😏" 8,44 36x26 20pt
+  text ":smirk:" 50,48 150x18 13pt selected
+  text "smirking face" 208,49 258x18 12pt
+  text "😃" 8,78 36x26 20pt
+  text ":smiley:" 50,82 150x18 13pt
+  text "grinning face with big eyes" 208,83 258x18 12pt
+  text "😸" 8,112 36x26 20pt
+  text ":smile_cat:" 50,116 150x18 13pt
+  text "grinning cat with smiling eyes" 208,117 258x18 12pt
+  text "😼" 8,146 36x26 20pt
+  text ":smirk_cat:" 50,150 150x18 13pt
+  text "cat with wry smile" 208,151 258x18 12pt
+  text "😺" 8,180 36x26 20pt
+  text ":smiley_cat:" 50,184 150x18 13pt
+  text "grinning cat" 208,185 258x18 12pt
+  text "😈" 8,214 36x26 20pt
+  text ":smiling_imp:" 50,218 150x18 13pt
+  text "smiling face with horns" 208,219 258x18 12pt
+  text "🥲" 8,248 36x26 20pt
+  text ":smiling_face_with_tear:" 50,252 195x18 13pt
+  text "smiling face with tear" 253,253 213x18 12pt
+
+lint
+nothing found

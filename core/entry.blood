@@ -73,8 +73,9 @@ pub fn encode_codepoint(cp: u32) -> str {
 }
 
 /// Apply a Fitzpatrick skin tone (1=light .. 5=dark, 0=none) to an emoji that
-/// supports it: insert the modifier after the first codepoint, dropping a
-/// variation selector that would otherwise block it.
+/// supports it: insert the modifier after the first codepoint and after any
+/// second person (🧑/👨/👩) following a ZWJ, dropping a variation selector
+/// that would otherwise block it.
 pub fn apply_skin_tone(e: Entry, tone: u64) -> str {
     if tone == 0 || tone > 5 || !e.skin_tones {
         return e.emoji.clone()
@@ -82,6 +83,7 @@ pub fn apply_skin_tone(e: Entry, tone: u64) -> str {
     let modifier = encode_codepoint((0x1F3FA + tone).to_u32())
     let out = ""
     let seen: u64 = 0
+    let prev_zwj = false
     for c in e.emoji.chars() {
         seen += 1
         if seen == 1 {
@@ -91,9 +93,13 @@ pub fn apply_skin_tone(e: Entry, tone: u64) -> str {
             // drop VS16 right after the base
         } else if c >= 0x1F3FB && c <= 0x1F3FF {
             // drop any existing modifier
+        } else if prev_zwj && (c == 0x1F9D1 || c == 0x1F468 || c == 0x1F469) {
+            out.push(encode_codepoint(c))
+            out.push(modifier)
         } else {
             out.push(encode_codepoint(c))
         }
+        prev_zwj = c == 0x200D
     }
     move out
 }
@@ -131,6 +137,14 @@ test "skin tone applies only where supported" {
             checked += 1
             assert apply_skin_tone(e, 1) == "🤷🏻"
         }
+        if primary_alias(e) == "people_holding_hands" {
+            checked += 1
+            assert apply_skin_tone(e, 3) == "🧑🏽‍🤝‍🧑🏽"
+        }
+        if primary_alias(e) == "couple_with_heart_woman_man" {
+            checked += 1
+            assert apply_skin_tone(e, 2) == "👩🏼‍❤️‍👨🏼"
+        }
     }
-    assert checked == 3
+    assert checked == 5
 }

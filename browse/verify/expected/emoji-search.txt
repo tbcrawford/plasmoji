@@ -1,0 +1,40 @@
+emoji-search: Search with results
+
+elements (x,y wxh in points; indented under their container)
+group 0,0 720x640 on #111113
+  group 0,0 160x640 on #151517 border 1 #27272a
+    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    group 12,69 136x12
+    button 12,85 136x32 on #441723
+      (shape) 20,93 16x16
+      text "Emoji" 44,93 34.5x15.5 13pt semibold #ffffff
+    button 12,121 136x32
+      (shape) 20,129 16x16
+      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+    button 12,157 136x32
+      (shape) 20,165 16x16
+      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
+    button 12,193 136x32
+      (shape) 20,201 16x16
+      text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
+    (shape) 12,229 136x352
+    group 12,585 136x22
+      text "●" 20,589 11.5x14 12pt semibold #4ade80
+      text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
+    text "Plasmoji 0.1.0" 12,611 71x13 11pt regular #a1a1aa
+  group 160,0 560x640
+    group 184,24 512x32
+      (shape) 184,32 16x16
+      text field "launch" 208,24 488x32 13pt regular on #18181b border 1 #27272a
+    group 184,68 512x17.5
+      text "Results for “launch”" 184,68 143.5x17.5 15pt semibold
+      (shape) 335.5,68 234.5x17.5
+      text "1 shown · click to copy" 578,70.5 118x13 11pt regular #a1a1aa
+    scroll area 184,97.5 512x522.5
+      grid 184,97.5 512x67
+        button 184,97.5 78.5x67 on #18181b
+          text "🚀" 207.5,105.5 32x33 28pt regular
+          text ":rocket:" 188,142.5 70.5x14 11pt regular #a1a1aa
+
+lint
+pill_pad_asymmetry: button "Emoji" 20,85 58.5x32: asymmetric or cramped horizontal padding in rounded pill container (-61.5, limit 3)

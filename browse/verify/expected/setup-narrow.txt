@@ -1,0 +1,70 @@
+setup-narrow: Setup at 600x480
+
+elements (x,y wxh in points; indented under their container)
+group 0,0 600x480 on #111113
+  group 0,0 160x480 on #151517 border 1 #27272a
+    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    group 12,69 136x12
+    button 12,85 136x32
+      (shape) 20,93 16x16
+      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+    button 12,121 136x32
+      (shape) 20,129 16x16
+      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+    button 12,157 136x32
+      (shape) 20,165 16x16
+      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
+    button 12,193 136x32 on #441723
+      (shape) 20,201 16x16
+      text "Setup" 44,201 37x15.5 13pt semibold #ffffff
+    (shape) 12,229 136x192
+    group 12,425 136x22
+      text "●" 20,429 11.5x14 12pt semibold #fbbf24
+      text "Needs permission" 37.5,429.5 94x13 11pt regular #a1a1aa
+    text "Plasmoji 0.1.0" 12,451 71x13 11pt regular #a1a1aa
+  group 160,0 440x480
+    scroll area 184,24 392x436
+      group 184,24 392x771
+        group 184,24 392x134.5 on #18181b border 1 #27272a
+          text "🩸" 355.5,40 49x52 44pt regular
+          text "Welcome to Plasmoji" 283,98 194.5x23.5 20pt bold
+          text "Type :smile, press Enter, get 😄." 281.5,127.5 197.5x15.5 13pt regular #a1a1aa
+        group 184,170.5 392x246
+          text "ACCESSIBILITY" 184,170.5 84x13 11pt semibold #a1a1aa
+          text "Lets Plasmoji see :shortcodes: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,189.5 392x30.5 13pt regular #a1a1aa
+          group 184,226.5 392x190.5 on #18181b border 1 #27272a
+            text "1.  Click the button below — System Settings opens at the right pane." 196,238.5 368x30.5 13pt regular
+            text "2.  Turn on the switch next to Plasmoji." 196,277 233x15.5 13pt regular
+            text "3.  Come back here. This page notices on its own — no relaunch." 196,300 368x30.5 13pt regular
+            group 196,339 368x27.5
+              button "Open Accessibility Settings" 196,339 205x27.5 13pt semibold #ffffff on #d41446
+              button "Check again" 409,339 100.5x27.5 13pt medium on #18181b border 1 #27272a
+            text "Waiting for the switch… the menu bar droplet has a ! until then." 196,374 368x30.5 13pt regular #a1a1aa
+        group 184,428.5 392x205
+          text "TRY IT" 184,428.5 35.5x13 11pt semibold #a1a1aa
+          text "In any app — Notes, Mail, your editor:" 184,447.5 225.5x15.5 13pt regular #a1a1aa
+          group 184,469 392x164.5 out of view on #18181b border 1 #27272a
+            text ":smile  then Enter  →  😄" 196,481 150x15.5 out of view 13pt regular
+            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,504.5 339x15.5 out of view 13pt regular
+            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,527.5 354.5x15.5 out of view 13pt regular
+            text field "Try typing :smile: here…" 196,551 368x32 out of view 13pt regular on #18181b border 1 #27272a
+            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,591 368x30.5 out of view 13pt regular #a1a1aa
+        group 184,645.5 392x149.5 out of view
+          text "DIAGNOSTICS" 184,645.5 78x13 out of view 11pt semibold #a1a1aa
+          text "For support questions; you should never need these day to day." 184,664.5 384x15.5 out of view 13pt regular #a1a1aa
+          group 184,686 392x109 out of view on #18181b border 1 #27272a
+            group 196,698 368x15.5 out of view
+              text "Daemon" 196,698 120x15.5 out of view 13pt regular #a1a1aa
+              text "running, waiting for Accessibility" 328,698 196x15.5 out of view 13pt regular
+            group 196,721 368x15.5 out of view
+              text "Version" 196,721 120x15.5 out of view 13pt regular #a1a1aa
+              text "Plasmoji 0.1.0" 328,721 82x15.5 out of view 13pt regular
+            group 196,744.5 368x15.5 out of view
+              text "Emoji available" 196,744.5 120x15.5 out of view 13pt regular #a1a1aa
+              text "1870 (built-in + custom)" 328,744.5 145.5x15.5 out of view 13pt regular
+            group 196,768 368x15.5 out of view
+              text "Settings storage" 196,768 120x15.5 out of view 13pt regular #a1a1aa
+              text "build/shots/work/state/setup-narrow" 328,768 219.5x15.5 out of view 13pt regular
+
+lint
+pill_pad_asymmetry: button "Setup" 20,193 61x32: asymmetric or cramped horizontal padding in rounded pill container (-59, limit 3)

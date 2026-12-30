@@ -13,17 +13,17 @@ the closing `:` inserts 😄. Arrow keys choose, Escape cancels, mouse works too
 
 ## Install (macOS)
 
-You need Blood 0.0.28 (the workspace pins it; `blood update` gets you there)
+You need Blood (the version is pinned in `workspace.blood`)
 and Xcode Command Line Tools. Then:
 
 ```sh
-./scripts/update-macos.sh
+./tool install
 ```
 
-That one command builds the app, stops any running copy, installs it to
-/Applications, and relaunches it — for first install and every update
-after. (Prefer the Rocket ritual? `./scripts/build-macos.sh` still makes
-a DMG you can drag from.)
+That builds the app, signs it, swaps it into /Applications and relaunches
+it, for the first install and every update after. The previous app is kept
+in `build/previous.app`, and a failed copy leaves the installed one alone.
+(Prefer the Rocket ritual? `./tool dmg` makes a DMG you can drag from.)
 
 Launch Plasmoji from Applications. It lives in the menu bar as a monochrome
 droplet that tints itself to match your menu bar (no Dock icon), and the
@@ -33,18 +33,17 @@ other apps and insert the emoji, same as Rocket. The Setup tab explains why,
 opens System Settings at the right pane, and notices the moment you flip the
 switch — no relaunch. Until then the menu bar droplet wears a small `!`.
 
-Note on permissions: there's no Developer ID, so `update-macos.sh`
-creates a one-time self-signed "Plasmoji Local Signing" certificate in
-your login keychain and signs every build with it. That keeps the app's
-signing identity stable, so your Accessibility grant survives updates.
-The first update that switches to it needs one last remove-and-re-add in
-the Accessibility list; the script tells you when. If certificate
-creation fails, it falls back to ad-hoc signing and completes anyway.
+Note on permissions: there's no Developer ID, so the app is signed ad-hoc
+with an explicit requirement, `identifier "com.tyler.plasmoji"`. Unlike a
+plain ad-hoc signature, that stays the same from build to build, so the
+Accessibility grant should survive updates. Coming from a build made
+before `./tool`, remove Plasmoji from the Accessibility list and add it
+again once; `./tool install` tells you when.
 
 ## Install (Linux)
 
 ```sh
-./scripts/build-linux.sh   # installs to ~/.local/bin
+./tool install             # installs to ~/.local/bin
 plasmoji                   # daemon (X11: full type-anywhere)
 plasmoji browse            # the Plasmoji window; bind this to a hotkey on Wayland
 ```
@@ -103,28 +102,42 @@ The daemon and window coordinate through small files in the config
 directory: settings storage the daemon hot-reloads, a status heartbeat for
 the Setup tab, tab requests from the menu, and the onboarded marker.
 
+## Development
+
 ```sh
-blood test    # core + daemon logic
-blood check
-blood lint
+./tool verify           # the gate: check, shots and e2e; read build/INDEX.md after
+./tool check            # typecheck, lint, test
+./tool shots            # draw every scenario and compare with browse/verify/expected
+./tool e2e              # type at the real daemon in a private process
+./tool watch            # on save: rebuild, render every tab to build/preview/
+./tool watch --window   # on save: rebuild and relaunch the window
+./tool run settings     # the whole app, isolated from the installed one
 ```
+
+`./tool run` builds `build/Plasmoji Dev.app` with its own bundle id, its
+own settings (`build/dev-config`) and `;` as the trigger, so it can run
+next to the installed app. It is never installed, and it uses the
+Accessibility grant of the terminal you start it from. `watch` needs
+[watchexec](https://github.com/watchexec/watchexec).
+
+Two variables do the isolating, and work with any build:
+`PLASMOJI_CONFIG_DIR` moves the settings folder, and (macOS)
+`PLASMOJI_TARGET_PID` confines the daemon to one process: it watches and
+types into that process only, and refuses to start if the PID is invalid.
 
 ## Updating Blood
 
 Plasmoji pins its Blood version in `workspace.blood`; `blood update`
 alone does not move the project. One command does the whole bump
-(install compiler, re-lock packages, migration rewrites, pin, gates):
+(install compiler, re-lock packages, migration rewrites, pin, checks):
 
 ```sh
-scripts/update-blood.sh            # latest release
-scripts/update-blood.sh 0.0.29     # or a specific version
+./tool blood            # latest release
+./tool blood 0.0.29     # or a specific version
 ```
 
 ## Honest limitations
 
-- Built and tested on Linux; the macOS shell and window are verified by
-  compilation and logic tests there, and by running on a Mac (see
-  TESTING.md) — pixel-level UI polish is judged on the Mac.
 - Caret positioning falls back to the mouse pointer in apps that don't
   expose it via Accessibility (some Electron/Java apps) — same as Rocket.
 - No GIF *library* like Rocket Pro's 150 prefabs; bring your own in
@@ -133,6 +146,7 @@ scripts/update-blood.sh 0.0.29     # or a specific version
 
 ## Credits
 
-MIT. Emoji data © GitHub, Inc. (gemoji, MIT). UI icons from
+MIT (see [LICENSE](LICENSE)). Emoji data © GitHub, Inc. (gemoji, MIT; see
+[core/LICENSE-gemoji.txt](core/LICENSE-gemoji.txt)). UI icons from
 [Lucide](https://lucide.dev) (ISC; see
 [browse/icons/LICENSE-lucide.txt](browse/icons/LICENSE-lucide.txt)).

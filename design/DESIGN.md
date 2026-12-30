@@ -48,7 +48,7 @@ the switch. Border 1pt everywhere; selected segment 1.5pt accent.
 |---|---|---|
 | `ICON_INLINE` | 14 | affordances inside rows/buttons (plus, x, check, chevron) |
 | `ICON_NAV` | 16 | sidebar navigation |
-| `ICON_APP` | 24 | real app icons in lists (row height 40 − padding) |
+| `ICON_APP` | 24 | real app icons in lists |
 | `ICON_EMPTY` | 32 | empty-state icon |
 
 UI iconography is **Lucide** (ISC license; SVG sources in
@@ -60,8 +60,7 @@ apps' own bundle icons.
 ## Icon rendering (proven mechanisms — do not improvise)
 
 pkg/ui has exactly four icon kinds, and only these render what
-you expect (verified against pkg/ui source + Tyler's Mac,
-2026-12-30):
+you expect (verified against the pkg/ui source and on macOS):
 
 - **Chrome icons: canvas strokes.** `scripts/gen_icons.py`
   compiles each Lucide SVG's 24×24 stroke geometry into
@@ -74,8 +73,7 @@ you expect (verified against pkg/ui source + Tyler's Mac,
   `iconForFile:` — a bundle resolves to its real app icon.
 - **`IconKind.File` on a loose file is a trap.** It shows the
   Finder icon *for* that file: a `.png` or `.icns` renders as a
-  generic document, never its contents (every icon on Tyler's
-  2026-12-30 screenshot). On Linux it is a placeholder glyph.
+  generic document, never its contents. On Linux it is a placeholder glyph.
   Never point it at image assets, and never at an `.icns` inside
   a bundle — the bundle path is the icon.
 - `IconKind.Symbol` is SF Symbols on macOS with a small Unicode
@@ -85,7 +83,7 @@ you expect (verified against pkg/ui source + Tyler's Mac,
   platforms. Linux app lists show monogram tiles (no host
   file-icon lookup exists there).
 
-Layout corollary, same screenshot: `Box.w` defaults to **Fill**.
+Layout corollary: `Box.w` defaults to **Fill**.
 A helper row that should hug its content (icon actions, chips)
 must say `w: .Hug`, or beside a `v.space()` the two Fill children
 split the leftover width and the affordance floats mid-row,
@@ -99,7 +97,6 @@ shifting with label length.
 | `CONTROL_BUTTON_H` | 28 | primary/ghost/danger via padding |
 | `CONTROL_FIELD_H` | 32 | search and form fields |
 | `CONTROL_CHIP_H` | 28 | category + kind chips |
-| `CONTROL_ROW_H` | 40 | list rows (app/shortcode/picker) |
 | `TOGGLE_W` × `TOGGLE_H` | 38 × 22 | macOS switch proportions, knob 18, inset 2 |
 
 ## Layout
@@ -109,3 +106,26 @@ Segmented controls, chips, tiles, and bars are always flex/fill —
 fixed widths only for the label column (`LABEL_COL_W` 120), icon
 boxes, and the toggle. Nothing may clip at 600pt window width:
 controls shrink proportionally instead of overflowing.
+
+## Settled choices
+
+Decided over many rounds of review. Change them on purpose, not by
+accident.
+
+- Section labels sit outside the cards, and an Add action sits in its
+  section's header row, never in a footer row of its own.
+- Accent pink is only for selection, the switch and the primary button.
+- The user-facing word for excluded apps is "pause".
+- The app picker is a page with one way out (Done). Bundle IDs stay
+  behind "Add by bundle ID…".
+- Stats rows show the alias and its share, not the formal emoji name.
+
+## pkg/ui label traps
+
+- A hug-sized styled button can lose its label on macOS. Build
+  segments and kind chips as a container with a text child and
+  `on_click`.
+- `View.toggle_on` is only a button with a label. With an empty label
+  it draws a black square, so the switch is built from rects.
+- Judge the real rendered window, never an imitation of it: an HTML
+  mock-up draws labels and icons that pkg/ui does not.

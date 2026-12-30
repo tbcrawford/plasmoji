@@ -1,7 +1,7 @@
 namespace plasmoji_browse
 
-// Installed-app discovery for the excluded-apps picker. Tyler should
-// never need to know what a bundle ID is: Plasmoji lists apps by the
+// Installed-app discovery for the excluded-apps picker. Nobody should
+// need to know what a bundle ID is: Plasmoji lists apps by the
 // name on their icon, and quietly stores the identifier the daemon
 // matches against. macOS reads .app bundles; Linux reads .desktop
 // files. Parsing is pure and tested; scanning is the only effect.
@@ -11,7 +11,7 @@ namespace plasmoji_browse
 /// its icon lives. On macOS that is the .app bundle path itself:
 /// pkg/ui's file icon is NSWorkspace iconForFile, which resolves a
 /// bundle to its real app icon but a loose .icns/.png inside it to
-/// a generic document (proven on Tyler's Mac, 2026-12-30). Linux
+/// a generic document. Linux
 /// has no equivalent host lookup (file icons render as a
 /// placeholder glyph), so icon_path stays empty there and the UI
 /// shows a monogram tile instead of a fake icon.
@@ -315,7 +315,7 @@ test "picker filter is case-insensitive substring" {
 }
 
 test "icon path is the bundle even when the plist names an icns" {
-    // Regression (2026-12-30): pointing the file icon at
+    // Regression: pointing the file icon at
     // Contents/Resources/<name>.icns rendered a generic document
     // for every app on macOS; the bundle path renders the real
     // icon. CFBundleIconFile must not change that.

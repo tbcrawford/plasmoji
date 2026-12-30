@@ -1,0 +1,124 @@
+emoji-fresh: Emoji tab before anything was inserted: popular emoji
+
+elements (x,y wxh in points; indented under their container)
+group 0,0 720x640 on #111113
+  group 0,0 160x640 on #151517 border 1 #27272a
+    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    group 12,69 136x12
+    button 12,85 136x32 on #441723
+      (shape) 20,93 16x16
+      text "Emoji" 44,93 34.5x15.5 13pt semibold #ffffff
+    button 12,121 136x32
+      (shape) 20,129 16x16
+      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+    button 12,157 136x32
+      (shape) 20,165 16x16
+      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
+    button 12,193 136x32
+      (shape) 20,201 16x16
+      text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
+    (shape) 12,229 136x352
+    group 12,585 136x22
+      text "●" 20,589 11.5x14 12pt semibold #4ade80
+      text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
+    text "Plasmoji 0.1.0" 12,611 71x13 11pt regular #a1a1aa
+  group 160,0 560x640
+    group 184,24 512x32
+      (shape) 184,32 16x16
+      text field "Search emoji… try smile, launch, blood" 208,24 488x32 13pt regular on #18181b border 1 #27272a
+    group 184,68 512x26
+      button "✨ For you" 184,68 122x26 12pt semibold #ffffff on #18181b border 1 #fb2c5d
+      button "😄 Smileys" 314,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "👋 People" 444,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "🐶 Animals" 574,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+    group 184,106 512x26
+      button "🍕 Food" 184,106 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "🚀 Travel" 357.5,106 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "⚽ Activities" 530.5,106 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+    group 184,144.5 512x26
+      button "💡 Objects" 184,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "❤️ Symbols" 357.5,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "🏳️ Flags" 530.5,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+    group 184,182.5 512x17.5
+      text "Popular" 184,182.5 55x17.5 15pt semibold
+      (shape) 247,182.5 314.5x17.5
+      text "24 shown · click to copy" 569.5,185 126.5x13 11pt regular #a1a1aa
+    scroll area 184,212 512x408
+      grid 184,212 512x292
+        button 184,212 78.5x67 on #18181b
+          text "😄" 207.5,220 32x33 28pt regular
+          text ":smile:" 188,257 70.5x14 11pt regular #a1a1aa
+        button 270.5,212 78.5x67 on #18181b
+          text "😂" 294,220 32x33 28pt regular
+          text ":joy:" 274.5,257 70.5x14 11pt regular #a1a1aa
+        button 357.5,212 78.5x67 on #18181b
+          text "❤️" 380.5,220 32x33 28pt regular
+          text ":heart:" 361.5,257 70.5x14 11pt regular #a1a1aa
+        button 444,212 78.5x67 on #18181b
+          text "👍" 467.5,220 32x33 28pt regular
+          text ":+1:" 448,257 70.5x14 11pt regular #a1a1aa
+        button 530.5,212 78.5x67 on #18181b
+          text "🔥" 554,220 32x33 28pt regular
+          text ":fire:" 534.5,257 70.5x14 11pt regular #a1a1aa
+        button 617.5,212 78.5x67 on #18181b
+          text "🎉" 640.5,220 32x33 28pt regular
+          text ":tada:" 621.5,257 70.5x14 11pt regular #a1a1aa
+        button 184,287 78.5x67 on #18181b
+          text "🚀" 207.5,295 32x33 28pt regular
+          text ":rocket:" 188,332 70.5x14 11pt regular #a1a1aa
+        button 270.5,287 78.5x67 on #18181b
+          text "👀" 294,295 32x33 28pt regular
+          text ":eyes:" 274.5,332 70.5x14 11pt regular #a1a1aa
+        button 357.5,287 78.5x67 on #18181b
+          text "🤔" 380.5,295 32x33 28pt regular
+          text ":thinking:" 361.5,332 70.5x14 11pt regular #a1a1aa
+        button 444,287 78.5x67 on #18181b
+          text "🙏" 467.5,295 32x33 28pt regular
+          text ":pray:" 448,332 70.5x14 11pt regular #a1a1aa
+        button 530.5,287 78.5x67 on #18181b
+          text "👏" 554,295 32x33 28pt regular
+          text ":clap:" 534.5,332 70.5x14 11pt regular #a1a1aa
+        button 617.5,287 78.5x67 on #18181b
+          text "👋" 640.5,295 32x33 28pt regular
+          text ":wave:" 621.5,332 70.5x14 11pt regular #a1a1aa
+        button 184,362 78.5x67 on #18181b
+          text "👌" 207.5,370 32x33 28pt regular
+          text ":ok_hand:" 188,407 70.5x14 11pt regular #a1a1aa
+        button 270.5,362 78.5x67 on #18181b
+          text "💪" 294,370 32x33 28pt regular
+          text ":muscle:" 274.5,407 70.5x14 11pt regular #a1a1aa
+        button 357.5,362 78.5x67 on #18181b
+          text "✨" 380.5,370 32x33 28pt regular
+          text ":sparkles:" 361.5,407 70.5x14 11pt regular #a1a1aa
+        button 444,362 78.5x67 on #18181b
+          text "💯" 467.5,370 32x33 28pt regular
+          text ":100:" 448,407 70.5x14 11pt regular #a1a1aa
+        button 530.5,362 78.5x67 on #18181b
+          text "😆" 554,370 32x33 28pt regular
+          text ":laughing:" 534.5,407 70.5x14 11pt regular #a1a1aa
+        button 617.5,362 78.5x67 on #18181b
+          text "😉" 640.5,370 32x33 28pt regular
+          text ":wink:" 621.5,407 70.5x14 11pt regular #a1a1aa
+        button 184,437 78.5x67 on #18181b
+          text "😭" 207.5,445 32x33 28pt regular
+          text ":sob:" 188,482 70.5x14 11pt regular #a1a1aa
+        button 270.5,437 78.5x67 on #18181b
+          text "😅" 294,445 32x33 28pt regular
+          text ":sweat_smile:" 274.5,482 70.5x14 11pt regular #a1a1aa
+        button 357.5,437 78.5x67 on #18181b
+          text "🤩" 380.5,445 32x33 28pt regular
+          text ":star_struck:" 361.5,482 70.5x14 11pt regular #a1a1aa
+        button 444,437 78.5x67 on #18181b
+          text "🤣" 467.5,445 32x33 28pt regular
+          text ":rofl:" 448,482 70.5x14 11pt regular #a1a1aa
+        button 530.5,437 78.5x67 on #18181b
+          text "🥺" 554,445 32x33 28pt regular
+          text ":pleading_face:" 534.5,482 70.5x14 11pt regular #a1a1aa
+        button 617.5,437 78.5x67 on #18181b
+          text "🥳" 640.5,445 32x33 28pt regular
+          text ":partying_face:" 621.5,482 70.5x14 11pt regular #a1a1aa
+
+lint
+pill_pad_asymmetry: button "Emoji" 20,85 58.5x32: asymmetric or cramped horizontal padding in rounded pill container (-61.5, limit 3)
+content_overflow: text ":pleading_face:" 534.5,482 81x14: single-line text advance exceeds inner box width (81, limit 70.5)
+content_overflow: text ":partying_face:" 621.5,482 79.5x14: single-line text advance exceeds inner box width (79.5, limit 70.5)

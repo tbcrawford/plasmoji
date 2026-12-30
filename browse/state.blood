@@ -112,7 +112,14 @@ pub enum Msg {
 /// Load config, stats, daemon status, and decide where to land:
 /// an explicit tab request wins, then first-run Setup, else Emoji.
 pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    let dir = config_dir()
+    load_state_in(move config_dir())
+}
+
+/// `load_state` from a given folder, so the verify harness can load one
+/// folder per scenario in a single process.
+pub fn load_state_in(move dir: str) -> State
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+{
     std.sys.Fs.make_dir_all(dir) ?? {}
     let config_path = std.path.join(dir, "config.txt")
     let cfg = plasmoji_core.config_parse(std.sys.Fs.read_text(config_path) ?? "")
@@ -170,10 +177,22 @@ pub fn rebuild_entries(mut s: State) {
     s.entries = entries
 }
 
+/// Write a file via a sibling temporary file and atomic rename so
+/// polling processes never observe a truncated or half-written file.
+pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
+    let tmp = "${path}.tmp"
+    try {
+        std.sys.write_text(tmp, content)?
+        std.sys.Fs.rename(tmp, path)?
+    } catch {
+        std.sys.IoError { .. } => std.sys.Fs.remove(tmp) ?? {}
+    }
+}
+
 /// Persist settings. The daemon notices within ~2 seconds and applies
 /// them live; there is no Save button because there is nothing to save.
 pub fn save_config(mut s: State) needs { std.sys.Fs } {
-    std.sys.write_text(s.config_path, plasmoji_core.config_serialize(s.cfg)) ?? {}
+    write_atomic(s.config_path, plasmoji_core.config_serialize(s.cfg))
     s.saved_note = "Saved — applies everywhere within a couple of seconds."
 }
 

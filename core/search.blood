@@ -57,6 +57,8 @@ pub fn search(
             if a.score > b.score { .Less } else { .Greater }
         } else if a.alias.len() != b.alias.len() {
             if a.alias.len() < b.alias.len() { .Less } else { .Greater }
+        } else if a.custom != b.custom {
+            if a.custom { .Less } else { .Greater }
         } else {
             .Equal
         }
@@ -217,6 +219,25 @@ test "skin tone flows into hits" {
     assert hits[0].emoji == "👍🏾"
 }
 
+test "custom entry wins over built-in with same alias" {
+    let entries = builtin_entries()
+    entries.push(Entry {
+        emoji: "🩸",
+        aliases: ["shrug"],
+        name: "custom shortcut",
+        category: "Custom",
+        tags: [],
+        skin_tones: false,
+        custom: true,
+        insert_text: "mine",
+        image_path: "",
+    })
+    let usage: Map<str, u64> = Map.new()
+    let hits = search(entries, "shrug", 4, 0, true, usage)
+    assert hits[0].custom
+    assert hit_insert_text(hits[0]) == "mine"
+}
+
 /// Curated crowd-pleasers for the browse window's default view, shown
 /// until the user has usage stats of their own. Aliases, in order.
 pub fn popular_aliases() -> Vec<str> {
@@ -228,34 +249,12 @@ pub fn popular_aliases() -> Vec<str> {
     ]
 }
 
-/// Browse categories in display order (dataset category names, plus the
-/// user's own customs last).
-pub fn category_names() -> Vec<str> {
-    [
-        "Smileys & Emotion", "People & Body", "Animals & Nature",
-        "Food & Drink", "Travel & Places", "Activities", "Objects",
-        "Symbols", "Flags", "Custom",
-    ]
-}
-
-test "popular aliases and categories exist in the dataset" {
+test "popular aliases exist in the dataset" {
     let entries = builtin_entries()
     for alias in popular_aliases() {
         let found = false
         for e in entries {
             if e.aliases.contains(alias) {
-                found = true
-            }
-        }
-        assert found
-    }
-    for name in category_names() {
-        if name == "Custom" {
-            continue
-        }
-        let found = false
-        for e in entries {
-            if e.category == name {
                 found = true
             }
         }

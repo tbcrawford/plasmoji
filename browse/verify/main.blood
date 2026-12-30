@@ -1,0 +1,281 @@
+namespace plasmoji_browse.verify
+
+// Renders the real window offscreen, one PNG and one text description
+// per scenario (`./tool shots`). No OS window, no permissions. It runs
+// only inside the folders `./tool` prepares: the stubs for `pbcopy` and
+// `open` must come first on PATH, or a click would reach the user's
+// clipboard and System Settings.
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        provide { ui.WindowHost } { run() }
+    }
+}
+
+priv fn say(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.write_out("${s}\n") ?? {}
+}
+
+/// `plasmoji-verify list`, or `plasmoji-verify SCENARIO...`.
+priv fn run() -> u8
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+{
+    let args = std.os.args()
+    let all = scenarios()
+    if (args.get_cloned(0) ?? "") == "list" {
+        for s in all {
+            say("${s.name}\t${s.about}")
+        }
+        return 0
+    }
+    let out = std.sys.Env.var("PLASMOJI_SHOTS") ?? ""
+    let stubs = std.sys.Env.var("PLASMOJI_STUBS") ?? ""
+    let path = std.sys.Env.var("PATH") ?? ""
+    if out.is_empty() || stubs.is_empty() || !path.starts_with("${stubs}:") {
+        say("run this through ./tool shots")
+        return 2
+    }
+    let failed = false
+    for name in args {
+        let known = false
+        for s in all {
+            if s.name == name {
+                known = true
+                let problem = render(s, out)
+                if !problem.is_empty() {
+                    say("${s.name}: ${problem}")
+                    failed = true
+                }
+            }
+        }
+        if !known {
+            say("${name}: no such scenario")
+            failed = true
+        }
+    }
+    if failed { 1 } else { 0 }
+}
+
+/// Empty when the picture and its description were written, else why not.
+priv fn render(scenario: Scenario, out: str) -> str
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+{
+    let dir = std.path.join(out, "work/state/${scenario.name}")
+    let state = prepare(scenario, dir) ?? return "could not write ${dir}"
+    let shell = ui.Window.open(scenario.w, scenario.h, "verify", .Dark, ui.SurfaceMode.Headless {})
+    if !shell.is_open() {
+        return "no GPU to render with"
+    }
+    defer shell.close()
+    let scene = ui.Scene.new<plasmoji_browse.Msg>(scenario.w, scenario.h)
+    let now: u64 = 0
+    frame(state, mut scene, mut shell)
+    for step in scenario.steps {
+        let problem = take_step(step, dir, mut state, mut scene, mut shell, mut now)
+        if !problem.is_empty() {
+            return problem
+        }
+        frame(state, mut scene, mut shell)
+    }
+    if !shell.screenshot(std.path.join(out, "${scenario.name}.png")) {
+        return "could not write the PNG"
+    }
+    std.sys.write_text(std.path.join(out, "${scenario.name}.txt"), describe(scenario, scene))
+        ?? return "could not write the description"
+    ""
+}
+
+/// Fill the scenario's empty folder and load the window from it.
+priv fn prepare(scenario: Scenario, dir: str) -> plasmoji_browse.State
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+    fails { std.sys.IoError }
+{
+    // Whatever an earlier run left would be the starting point otherwise.
+    std.sys.Fs.remove_tree(dir) ?? {}
+    std.sys.Fs.make_dir_all(dir)?
+    if scenario.folder == .Used {
+        std.sys.write_text(std.path.join(dir, "config.txt"), USED_CONFIG)?
+        std.sys.write_text(std.path.join(dir, "stats.txt"), USED_STATS)?
+    }
+    if scenario.folder != .FirstRun {
+        std.sys.write_text(std.path.join(dir, "onboarded"), "yes\n")?
+    }
+    if !scenario.status.is_empty() {
+        write_status(dir, scenario.status)?
+    }
+    let state = plasmoji_browse.load_state_in(dir.clone())
+    state.installed_apps = installed_apps()
+    state.apps_loaded = true
+    state.tab = scenario.tab
+    move state
+}
+
+priv fn write_status(dir: str, accessibility: str)
+    needs { std.sys.Fs }
+    fails { std.sys.IoError }
+{
+    std.sys.write_text(
+        std.path.join(dir, "status.txt"),
+        "accessibility=${accessibility}\nversion=${plasmoji_core.VERSION}\n",
+    )?
+}
+
+/// A fixed list, because what is really installed differs per Mac. The
+/// first four have a real icon; the others show the monogram.
+priv fn installed_apps() -> Vec<plasmoji_browse.InstalledApp> {
+    let apps: Vec<plasmoji_browse.InstalledApp> = []
+    for app in [
+        ("Calculator", "com.apple.calculator", "/System/Applications/Calculator.app"),
+        ("Notes", "com.apple.Notes", "/System/Applications/Notes.app"),
+        ("Preview", "com.apple.Preview", "/System/Applications/Preview.app"),
+        ("Terminal", "com.apple.Terminal", "/System/Applications/Utilities/Terminal.app"),
+        ("A Text Editor With a Remarkably Long Name for Programmers", "com.example.longname", ""),
+        ("Zoë’s Éditeur", "com.example.zoe", ""),
+    ] {
+        apps.push(plasmoji_browse.InstalledApp {
+            name: app.0.clone(),
+            id: app.1.clone(),
+            icon_path: app.2.clone(),
+        })
+    }
+    move apps
+}
+
+/// Draw what the window shows now, as the app's own loop would.
+priv fn frame(
+    state: plasmoji_browse.State,
+    mut scene: ui.Scene<plasmoji_browse.Msg>,
+    mut shell: ui.Window,
+) needs { ui.WindowHost } {
+    scene.invalidate()
+    let kind = scene.step_host_with(state, mut shell, plasmoji_browse.draw)
+    let _ = shell.present_offscreen(mut scene, kind, true)
+}
+
+/// Empty when the step worked, else what stopped it.
+priv fn take_step(
+    step: Step,
+    dir: str,
+    mut state: plasmoji_browse.State,
+    mut scene: ui.Scene<plasmoji_browse.Msg>,
+    mut shell: ui.Window,
+    mut now: u64,
+) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost } {
+    match step {
+        .Click(path) => {
+            let id = key_at(path)
+            if !reveal(id, mut state, mut scene, mut shell) {
+                return "no control within reach at ${path}"
+            }
+            send(mut state, mut scene, ui.Input.Activate { id })
+        }
+        .Type(path, text) => {
+            let id = key_at(path)
+            if !reveal(id, mut state, mut scene, mut shell) {
+                return "no field within reach at ${path}"
+            }
+            send(mut state, mut scene, ui.Input.Focus { id })
+            send(mut state, mut scene, ui.Input.Commit { text: text.clone() })
+        }
+        .Scroll(dy) => scroll(dy, mut state, mut scene)
+        .Wait(seconds) => {
+            for _i in 0..seconds {
+                now += 1_000_000_000
+                let sink = ui.dispatch_prepare(mut scene)
+                plasmoji_browse.on(mut state, plasmoji_browse.Msg.Tick, mut sink)
+                ui.dispatch_enqueue(mut scene, move sink)
+                send(mut state, mut scene, ui.Input.Tick { now_ns: now })
+                frame(state, mut scene, mut shell)
+            }
+        }
+        .Status(accessibility) => {
+            write_status(dir, accessibility) ?? return "could not write status.txt"
+        }
+    }
+    ""
+}
+
+priv fn key_at(path: str) -> ui.Id {
+    let id = ui.key("root")
+    for part in path.split("/") {
+        id = id.child(part)
+    }
+    id
+}
+
+priv fn scroll(
+    dy: f32,
+    mut state: plasmoji_browse.State,
+    mut scene: ui.Scene<plasmoji_browse.Msg>,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let window = scene.slab.shown.presented[0]
+    send(mut state, mut scene, ui.Input.Wheel {
+        x: window.w - 60.0,
+        y: window.h / 2.0,
+        dy,
+        precise: true,
+    })
+}
+
+/// Scroll an element into view, as a person would before clicking it:
+/// the window ignores a click on something outside the visible part.
+/// False when it does not exist or stays out of view.
+priv fn reveal(
+    id: ui.Id,
+    mut state: plasmoji_browse.State,
+    mut scene: ui.Scene<plasmoji_browse.Msg>,
+    mut shell: ui.Window,
+) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, ui.WindowHost } {
+    let off = distance(scene, id) ?? return false
+    if off == 0.0 {
+        return true
+    }
+    scroll(off, mut state, mut scene)
+    frame(state, mut scene, mut shell)
+    (distance(scene, id) ?? return false) == 0.0
+}
+
+/// How far to scroll until the element's middle is visible; 0 when it is.
+priv fn distance(scene: ui.Scene<plasmoji_browse.Msg>, id: ui.Id) -> Option<f32> {
+    let decl = scene.slab.v.decl
+    for i in 0..decl.len() {
+        if decl.id[i] == id {
+            let clip = scene.slab.shown.clip[i]
+            let rect = scene.slab.shown.presented[i]
+            let middle = rect.y + rect.h / 2.0
+            if ui.engine.is_no_clip(clip) || (middle > clip.y && middle < clip.y + clip.h) {
+                return .Some(0.0)
+            }
+            return .Some(middle - (clip.y + clip.h / 2.0))
+        }
+    }
+    .None
+}
+
+/// Route one input through the window's own draw and update. By hand,
+/// because `Scene.input_with` takes no callback that needs file access.
+priv fn send(
+    mut state: plasmoji_browse.State,
+    mut scene: ui.Scene<plasmoji_browse.Msg>,
+    move input: ui.Input,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let (driver, pump) = ui.engine.InputDriver.begin_input(mut scene, input, 0u64)
+    let done = false
+    defer { if !done { driver.abort(mut scene) } }
+    loop {
+        match move pump {
+            .Done => break
+            .Draw => {
+                plasmoji_browse.draw(state, mut scene.draft)
+                pump = driver.after_draw(mut scene)
+            }
+            .On { msg } => {
+                let sink = ui.dispatch_prepare(mut scene)
+                plasmoji_browse.on(mut state, move msg, mut sink)
+                ui.dispatch_enqueue(mut scene, move sink)
+                pump = driver.after_on(mut scene)
+            }
+        }
+    }
+    done = true
+}

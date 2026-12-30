@@ -4,10 +4,6 @@ namespace plasmoji
 // Blood. No arguments runs the daemon (menu bar on macOS); the window
 // (browse/) is where people configure it. See README.md.
 
-pub fn version() -> str {
-    "0.1.0"
-}
-
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         provide { Shell } {
@@ -31,7 +27,7 @@ priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, Shell } {
         "config" => cli_config()
         "doctor" => cli_doctor()
         "version" | "--version" => {
-            out("plasmoji ${version()} (Blood 0.0.28)\n")
+            out("plasmoji ${plasmoji_core.VERSION}\n")
             0
         }
         _ => {

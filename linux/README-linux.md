@@ -9,7 +9,7 @@ watching keystrokes typed into other apps.
 ## Install
 
 ```sh
-scripts/build-linux.sh            # or: scripts/build-linux.sh --autostart
+./tool install            # or: ./tool install --autostart
 ```
 
 Installs `plasmoji` and `plasmoji-browse` to `~/.local/bin`, plus a

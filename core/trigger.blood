@@ -177,11 +177,6 @@ priv fn trigger_char_key(mut t: Trigger, ch: u32, result_count: u64) -> Action {
     .Hide
 }
 
-/// True while the popup should be swallowing Enter/Tab/arrows/Escape.
-pub fn trigger_popup_open(t: Trigger, result_count: u64) -> bool {
-    t.active && !t.query.is_empty() && result_count > 0
-}
-
 test "typing :smile and Enter inserts the top hit" {
     let t = trigger_new(58)
     assert trigger_key(mut t, .Char { ch: 58 }, 0) == .None

@@ -1,0 +1,10 @@
+popup-one-dark: The popup with a single match, dark
+
+elements (x,y wxh in points)
+popup 0,0 480x46
+  text "🚀" 8,10 36x26 20pt
+  text ":rocket:" 50,14 150x18 13pt selected
+  text "rocket" 208,15 258x18 12pt
+
+lint
+nothing found

@@ -30,12 +30,21 @@ priv fn hero(s: State, mut v: ui.View<Msg>, st: Styles) {
         v.text("drop", "🩸", drop)
         v.text(
             "welcome",
-            if s.onboarded { "Plasmoji is set up" } else { "Welcome to Plasmoji" },
+            if !s.onboarded {
+                "Welcome to Plasmoji"
+            } else {
+                match s.permission {
+                    .Granted => "Plasmoji is set up"
+                    .Waiting => "Accessibility permission needed"
+                    .Unavailable => "Picker-only mode"
+                    .Unknown => "Plasmoji daemon not running"
+                }
+            },
             st.title,
         )
         v.text(
             "pitch",
-            "Type ${trigger_text(s)}smile${trigger_text(s)}, press Enter, get 😄.",
+            "Type ${trigger_text(s)}smile, press Enter, get 😄.",
             st.muted,
         )
     }
@@ -126,7 +135,7 @@ priv fn linux_card(s: State, mut v: ui.View<Msg>, st: Styles) {
             )
             _ => v.text(
                 "state",
-                "No daemon seen yet. Run `plasmoji` in a terminal, or enable autostart with scripts/build-linux.sh --autostart.",
+                "No daemon seen yet. Run `plasmoji` in a terminal, or enable autostart with ./tool install --autostart.",
                 st.body,
             )
         }
@@ -146,7 +155,7 @@ priv fn try_it_card(s: State, mut v: ui.View<Msg>, st: Styles) {
         "TRY IT",
         "In any app — Notes, Mail, your editor:",
     ) { mut v =>
-        v.text("ex1", "${t}smile${t}  then Enter  →  😄", st.body)
+        v.text("ex1", "${t}smile  then Enter  →  😄", st.body)
         v.text("ex2", "${t}thumbsup${t}  (closing trigger inserts immediately)  →  👍", st.body)
         v.text("ex3", "${t}smi  then ↓ ↓ Enter picks the third match; Escape cancels", st.body)
         v.field(
@@ -161,7 +170,7 @@ priv fn try_it_card(s: State, mut v: ui.View<Msg>, st: Styles) {
         }
         v.text(
             "ex4",
-            "Make it yours in Settings: your trigger, skin tone, excluded apps, and custom shortcodes like ${t}shrug${t}.",
+            "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like ${t}shrug${t}.",
             st.muted,
         )
     }
@@ -186,9 +195,9 @@ priv fn diagnostics_card(s: State, mut v: ui.View<Msg>, st: Styles) {
             st,
             "Version",
             if s.daemon_version.is_empty() {
-                "Plasmoji 0.1.0 (Blood 0.0.28)"
+                "Plasmoji ${plasmoji_core.VERSION}"
             } else {
-                "Plasmoji ${s.daemon_version} (Blood 0.0.28)"
+                "Plasmoji ${s.daemon_version}"
             },
         )
         diag_row(mut v, st, "Emoji available", "${s.entries.len()} (built-in + custom)")

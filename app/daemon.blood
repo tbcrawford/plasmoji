@@ -49,7 +49,12 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
         open_window(p, "setup")
     }
 
+    let paused = false
     let rc = Shell.init()
+    if rc == -3 {
+        out("PLASMOJI_TARGET_PID does not name a process Plasmoji can be confined to; not starting.\n")
+        return 2
+    }
     if rc == -1 {
         // Permission missing (macOS Accessibility). Stay alive in the
         // menu bar, keep the menu working, and retry until granted;
@@ -67,9 +72,22 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
             }
             let parts = event.split("\t")
             if (parts.get_cloned(0) ?? "") == "menu" {
-                if handle_menu(p, parse_menu_action(parts.get_cloned(1) ?? "")) {
-                    clear_status(p)
-                    return 0
+                let action = parse_menu_action(parts.get_cloned(1) ?? "")
+                match action {
+                    .Pause => {
+                        paused = true
+                        Shell.set_paused(1i32)
+                    }
+                    .Resume => {
+                        paused = false
+                        Shell.set_paused(0i32)
+                    }
+                    _ => {
+                        if handle_menu(p, action) {
+                            clear_status(p)
+                            return 0
+                        }
+                    }
                 }
             }
             ticks += 1
@@ -90,7 +108,6 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
     out("🩸 Plasmoji is running. Type :smile: anywhere.\n")
     let trigger = plasmoji_core.trigger_new(cfg.trigger_char)
     let hits: Vec<plasmoji_core.Hit> = []
-    let paused = false
     let frontmost = shell_frontmost_app()
     let idle_ticks: u64 = 0
     loop {
@@ -126,8 +143,8 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                     .Pause => {
                         paused = true
                         Shell.set_paused(1i32)
+                        let _ = cancel_trigger(mut trigger)
                         Shell.hide_popup()
-                        trigger.active = false
                     }
                     .Resume => {
                         paused = false
@@ -148,8 +165,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
             }
             "app" => {
                 frontmost = parts.get_cloned(1) ?? ""
-                if plasmoji_core.config_is_excluded(cfg, frontmost) && trigger.active {
-                    trigger.active = false
+                if cancel_trigger(mut trigger) {
                     Shell.hide_popup()
                 }
             }
@@ -251,7 +267,18 @@ priv fn insert_hit(
         Shell.insert_file(std.bytes.of_str(h.image_path), delete_chars.to_i32())
     }
     plasmoji_core.stats_record(mut usage, h.alias)
-    std.sys.write_text(p.stats, plasmoji_core.stats_serialize(usage)) ?? {}
+    write_atomic(p.stats, plasmoji_core.stats_serialize(usage))
+}
+
+/// Cancel any in-progress trigger (e.g. on app switch or pause).
+/// Returns true if a trigger was active so the caller hides the popup.
+pub fn cancel_trigger(mut trigger: plasmoji_core.Trigger) -> bool {
+    if !trigger.active {
+        return false
+    }
+    trigger.active = false
+    trigger.query = ""
+    true
 }
 
 /// Shell key name + modifiers -> core Key. Ctrl/Alt/Cmd chords reset the
@@ -295,6 +322,19 @@ test "menu actions parse, including the legacy config item" {
     assert parse_menu_action("pause") == .Pause
     assert parse_menu_action("quit") == .Quit
     assert parse_menu_action("bogus") == .Unknown
+}
+
+test "cancel_trigger resets active trigger and reports whether popup was open" {
+    let t = plasmoji_core.trigger_new(58)
+    assert !cancel_trigger(mut t)
+    let _ = plasmoji_core.trigger_key(mut t, .Char { ch: 58 }, 0)
+    let _ = plasmoji_core.trigger_key(mut t, .Char { ch: 115 }, 0)
+    assert t.active
+    assert t.query == "s"
+    assert cancel_trigger(mut t)
+    assert !t.active
+    assert t.query == ""
+    assert !cancel_trigger(mut t)
 }
 
 test "popup lines are tab-separated rows" {

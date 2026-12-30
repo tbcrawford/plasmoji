@@ -7,3 +7,6 @@
 *.o
 *.obj
 /plasmoji
+build/
+dist/
+.DS_Store

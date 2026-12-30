@@ -15,7 +15,9 @@
 #import <Carbon/Carbon.h>
 
 #include <dispatch/dispatch.h>
+#include <errno.h>
 #include <math.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -26,10 +28,11 @@
  * (otherwise inserted emoji/backspaces would feed the trigger). */
 static const int64_t kPlasmojiSyntheticMark = 0x504C41534D4F4A49LL; /* "PLASMOJI" */
 
-static const CGFloat kPopupWidth = 420.0;
+static const CGFloat kPopupWidth = 480.0;
 static const CGFloat kPopupRowHeight = 34.0;
 static const CGFloat kPopupPadding = 6.0;
 static const NSInteger kPopupMaxRows = 12;
+static const short kPlasmojiWakeupSubtype = 0x504D;
 
 /* ------------------------------------------------------------------ */
 /* Event queue                                                         */
@@ -45,6 +48,18 @@ static void PlasmojiEnqueue(NSString *event) {
     [gQueueLock lock];
     [gQueue addObject:event];
     [gQueueLock unlock];
+    if (NSApp != nil) {
+        NSEvent *wake = [NSEvent otherEventWithType:NSEventTypeApplicationDefined
+                                           location:NSZeroPoint
+                                      modifierFlags:0
+                                          timestamp:0
+                                       windowNumber:0
+                                            context:nil
+                                            subtype:kPlasmojiWakeupSubtype
+                                              data1:0
+                                              data2:0];
+        [NSApp postEvent:wake atStart:NO];
+    }
 }
 
 static NSString *PlasmojiDequeue(void) {
@@ -103,6 +118,105 @@ static NSMenuItem *gPauseItem = nil;
 static NSImage *gDropImage = nil;
 static BOOL gWaitingForPermission = NO;
 static NSString *gLastFrontmost = nil;
+static int gInsertDepth = 0;
+static pid_t gInsertFrontmostPid = 0;
+static CFMutableArrayRef gHeldEvents = NULL;
+
+static BOOL PlasmojiIsConfined(void);
+static pid_t PlasmojiTargetPid(void);
+
+static pid_t PlasmojiCurrentFrontmostPid(void) {
+    if (PlasmojiIsConfined()) {
+        return PlasmojiTargetPid();
+    }
+    return [NSWorkspace sharedWorkspace].frontmostApplication.processIdentifier;
+}
+
+static void PlasmojiPumpWait(NSTimeInterval seconds) {
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while ([until timeIntervalSinceNow] > 0) {
+        NSTimeInterval rem = [until timeIntervalSinceNow];
+        if (rem <= 0) {
+            break;
+        }
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, rem, true);
+    }
+}
+
+static void PlasmojiPostEvent(CGEventRef event);
+
+static void PlasmojiDiscardHeldEvents(void) {
+    if (gHeldEvents != NULL) {
+        CFArrayRemoveAllValues(gHeldEvents);
+    }
+}
+
+static void PlasmojiFlushHeldEvents(void) {
+    if (gHeldEvents == NULL) {
+        return;
+    }
+    CFIndex count = CFArrayGetCount(gHeldEvents);
+    if (count == 0) {
+        return;
+    }
+    if (gPaused || IsSecureEventInputEnabled() ||
+        PlasmojiCurrentFrontmostPid() != gInsertFrontmostPid) {
+        CFArrayRemoveAllValues(gHeldEvents);
+        return;
+    }
+    CFArrayRef snapshot = CFArrayCreateCopy(NULL, gHeldEvents);
+    CFArrayRemoveAllValues(gHeldEvents);
+    if (snapshot == NULL) {
+        return;
+    }
+    for (CFIndex i = 0; i < count; i++) {
+        CGEventRef ev = (CGEventRef)CFArrayGetValueAtIndex(snapshot, i);
+        PlasmojiPostEvent(ev);
+    }
+    CFRelease(snapshot);
+}
+
+static void PlasmojiBeginInsert(void) {
+    if (gInsertDepth == 0) {
+        gInsertFrontmostPid = PlasmojiCurrentFrontmostPid();
+    }
+    gInsertDepth++;
+}
+
+static void PlasmojiEndInsert(void) {
+    if (gInsertDepth > 0) {
+        gInsertDepth--;
+    }
+    if (gInsertDepth == 0) {
+        PlasmojiFlushHeldEvents();
+    }
+}
+
+/* The one process PLASMOJI_TARGET_PID confines the daemon to: 0 when the
+ * variable is unset (watch every app), -1 when it is set but does not
+ * name another live process of this user. Read once, so the answer
+ * cannot change under a running tap. */
+static pid_t PlasmojiTargetPid(void) {
+    static pid_t target = 0;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const char *text = getenv("PLASMOJI_TARGET_PID");
+        if (text == NULL) {
+            return;
+        }
+        char *end = NULL;
+        errno = 0;
+        long value = strtol(text, &end, 10);
+        BOOL valid = errno == 0 && end != text && *end == '\0' && value > 1 &&
+                     value <= INT_MAX && value != getpid() && kill((pid_t)value, 0) == 0;
+        target = valid ? (pid_t)value : -1;
+    });
+    return target;
+}
+
+static BOOL PlasmojiIsConfined(void) {
+    return PlasmojiTargetPid() != 0;
+}
 
 @class PlasmojiPopupView;
 static NSPanel *gPanel = nil;
@@ -134,6 +248,38 @@ static PlasmojiPopupView *gPopupView = nil;
     if (point.y >= kPopupPadding && row >= 0 && row < (NSInteger)self.rows.count) {
         PlasmojiEnqueue([NSString stringWithFormat:@"click\t%ld", (long)row]);
     }
+}
+
+- (NSAccessibilityRole)accessibilityRole {
+    return NSAccessibilityListRole;
+}
+
+- (NSString *)accessibilityLabel {
+    return @"Emoji suggestions";
+}
+
+- (NSArray *)accessibilityChildren {
+    NSMutableArray *children = [NSMutableArray arrayWithCapacity:self.rows.count];
+    NSRect bounds = self.bounds;
+    NSInteger count = (NSInteger)self.rows.count;
+    for (NSInteger i = 0; i < count; i++) {
+        NSArray<NSString *> *row = self.rows[(NSUInteger)i];
+        NSString *emoji = row.count > 0 ? row[0] : @"";
+        NSString *alias = row.count > 1 ? row[1] : @"";
+        NSString *desc = row.count > 2 ? row[2] : @"";
+        NSRect rowRect = NSMakeRect(kPopupPadding,
+                                    kPopupPadding + (CGFloat)i * kPopupRowHeight,
+                                    bounds.size.width - 2.0 * kPopupPadding,
+                                    kPopupRowHeight);
+        NSAccessibilityElement *elem = [NSAccessibilityElement
+            accessibilityElementWithRole:NSAccessibilityButtonRole
+                                   frame:rowRect
+                                   label:[NSString stringWithFormat:@"%@ %@, %@", emoji, alias, desc]
+                                  parent:self];
+        elem.accessibilitySelected = (i == self.selected);
+        [children addObject:elem];
+    }
+    return children;
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
@@ -185,16 +331,28 @@ static PlasmojiPopupView *gPopupView = nil;
         NSString *alias = row.count > 1 ? row[1] : @"";
         NSString *desc = row.count > 2 ? row[2] : @"";
 
+        CGFloat aliasX = rowRect.origin.x + 44.0;
+        CGFloat rightEdge = rowRect.origin.x + rowRect.size.width - 8.0;
+        CGFloat availW = rightEdge - aliasX;
+        CGFloat aliasNeeded = ceil([alias sizeWithAttributes:@{NSFontAttributeName: aliasFont}].width) + 2.0;
+        CGFloat descNeeded = ceil([desc sizeWithAttributes:@{NSFontAttributeName: descFont}].width) + 2.0;
+        CGFloat minAliasW = 150.0;
+        CGFloat maxAliasW = availW - MIN(descNeeded + 10.0, 120.0);
+        if (maxAliasW < minAliasW) {
+            maxAliasW = minAliasW;
+        }
+        CGFloat aliasW = MAX(minAliasW, MIN(aliasNeeded, maxAliasW));
+        CGFloat descX = aliasX + aliasW + 8.0;
+        CGFloat descW = MAX(0.0, rightEdge - descX);
+
         [emoji drawInRect:NSMakeRect(rowRect.origin.x + 2.0, rowRect.origin.y + 4.0, 36.0, 26.0)
            withAttributes:@{NSFontAttributeName: emojiFont,
                             NSParagraphStyleAttributeName: center}];
-        [alias drawInRect:NSMakeRect(rowRect.origin.x + 44.0, textY, 150.0, 18.0)
+        [alias drawInRect:NSMakeRect(aliasX, textY, aliasW, 18.0)
            withAttributes:@{NSFontAttributeName: aliasFont,
                             NSForegroundColorAttributeName: primary,
                             NSParagraphStyleAttributeName: truncate}];
-        CGFloat descX = rowRect.origin.x + 200.0;
-        [desc drawInRect:NSMakeRect(descX, textY + 1.0,
-                                    rowRect.origin.x + rowRect.size.width - descX - 8.0, 18.0)
+        [desc drawInRect:NSMakeRect(descX, textY + 1.0, descW, 18.0)
           withAttributes:@{NSFontAttributeName: descFont,
                            NSForegroundColorAttributeName: secondary,
                            NSParagraphStyleAttributeName: truncate}];
@@ -300,13 +458,22 @@ static PlasmojiMenuTarget *gMenuTarget = nil;
 /* Synthetic input                                                     */
 /* ------------------------------------------------------------------ */
 
+static void PlasmojiPostEvent(CGEventRef event) {
+    pid_t target = PlasmojiTargetPid();
+    if (target == 0) {
+        CGEventPost(kCGHIDEventTap, event);
+    } else if (target > 0) {
+        CGEventPostToPid(target, event);
+    }
+}
+
 static void PlasmojiPostKey(CGKeyCode keycode, BOOL keyDown, CGEventFlags flags) {
     CGEventSourceRef source = CGEventSourceCreate(kCGEventSourceStatePrivate);
     CGEventRef event = CGEventCreateKeyboardEvent(source, keycode, keyDown);
     if (event != NULL) {
         CGEventSetFlags(event, flags);
         CGEventSetIntegerValueField(event, kCGEventSourceUserData, kPlasmojiSyntheticMark);
-        CGEventPost(kCGHIDEventTap, event);
+        PlasmojiPostEvent(event);
         CFRelease(event);
     }
     if (source != NULL) {
@@ -318,10 +485,10 @@ static void PlasmojiDeleteChars(int deleteChars) {
     for (int i = 0; i < deleteChars; i++) {
         PlasmojiPostKey(51, YES, 0); /* delete/backspace */
         PlasmojiPostKey(51, NO, 0);
-        usleep(1500);
+        PlasmojiPumpWait(0.0015);
     }
     if (deleteChars > 0) {
-        usleep(20000); /* let the app settle before inserting */
+        PlasmojiPumpWait(0.020); /* let slower apps (Electron, browsers, terminals) settle before inserting */
     }
 }
 
@@ -351,6 +518,21 @@ static CGEventRef PlasmojiTapCallback(CGEventTapProxy proxy, CGEventType type,
     }
     if (CGEventGetIntegerValueField(event, kCGEventSourceUserData) == kPlasmojiSyntheticMark) {
         return event; /* our own synthetic typing */
+    }
+    if (gInsertDepth > 0) {
+        if (PlasmojiCurrentFrontmostPid() != gInsertFrontmostPid) {
+            PlasmojiDiscardHeldEvents();
+            return event;
+        }
+        if (gHeldEvents == NULL) {
+            gHeldEvents = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+        }
+        CGEventRef copy = CGEventCreateCopy(event);
+        if (copy != NULL) {
+            CFArrayAppendValue(gHeldEvents, copy);
+            CFRelease(copy);
+        }
+        return NULL;
     }
 
     CGKeyCode keycode = (CGKeyCode)CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode);
@@ -438,6 +620,9 @@ static CGEventRef PlasmojiTapCallback(CGEventTapProxy proxy, CGEventType type,
 /* ------------------------------------------------------------------ */
 
 static void PlasmojiFrontmostChanged(NSNotification *notification) {
+    if (gInsertDepth > 0) {
+        PlasmojiDiscardHeldEvents();
+    }
     NSRunningApplication *app = notification.userInfo[NSWorkspaceApplicationKey];
     NSString *bundleID = app.bundleIdentifier;
     if (bundleID.length > 0 && ![bundleID isEqualToString:gLastFrontmost]) {
@@ -459,6 +644,11 @@ static void PlasmojiSetUpApp(void) {
     [app setActivationPolicy:NSApplicationActivationPolicyAccessory];
 
     gMenuTarget = [[PlasmojiMenuTarget alloc] init];
+
+    if (PlasmojiIsConfined()) {
+        [app finishLaunching];
+        return; /* no menu bar item, and the user's app switches are not ours to see */
+    }
 
     gStatusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
     PlasmojiRefreshStatusItem();
@@ -521,6 +711,10 @@ static void PlasmojiSetUpApp(void) {
 
 int plasmoji_shell_init(void) {
     @autoreleasepool {
+        pid_t target = PlasmojiTargetPid();
+        if (target < 0) {
+            return -3; /* never fall back to watching every app */
+        }
         PlasmojiSetUpApp();
         if (gTapInstalled) {
             return 0;
@@ -531,6 +725,7 @@ int plasmoji_shell_init(void) {
          * on every retry would spam the dialog. The badged title tells
          * the user the app is alive but not yet watching. */
         static BOOL prompted = NO;
+        prompted = prompted || PlasmojiIsConfined();
         NSDictionary *options = @{(__bridge id)kAXTrustedCheckOptionPrompt: prompted ? @NO : @YES};
         prompted = YES;
         if (!AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options)) {
@@ -538,25 +733,33 @@ int plasmoji_shell_init(void) {
             PlasmojiRefreshStatusItem();
             return -1;
         }
-        gWaitingForPermission = NO;
-        PlasmojiRefreshStatusItem();
 
         CGEventMask mask = CGEventMaskBit(kCGEventKeyDown);
-        gTap = CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap,
-                                kCGEventTapOptionDefault, mask,
-                                PlasmojiTapCallback, NULL);
+        gTap = target > 0
+            ? CGEventTapCreateForPid(target, kCGHeadInsertEventTap,
+                                     kCGEventTapOptionDefault, mask,
+                                     PlasmojiTapCallback, NULL)
+            : CGEventTapCreate(kCGSessionEventTap, kCGHeadInsertEventTap,
+                               kCGEventTapOptionDefault, mask,
+                               PlasmojiTapCallback, NULL);
         if (gTap == NULL) {
+            gWaitingForPermission = YES;
+            PlasmojiRefreshStatusItem();
             return -1;
         }
         gTapSource = CFMachPortCreateRunLoopSource(NULL, gTap, 0);
         if (gTapSource == NULL) {
             CFRelease(gTap);
             gTap = NULL;
+            gWaitingForPermission = YES;
+            PlasmojiRefreshStatusItem();
             return -1;
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), gTapSource, kCFRunLoopCommonModes);
         CGEventTapEnable(gTap, true);
         gTapInstalled = YES;
+        gWaitingForPermission = NO;
+        PlasmojiRefreshStatusItem();
         return 0;
     }
 }
@@ -567,24 +770,42 @@ int plasmoji_shell_next_event(int timeout_ms, char *buf, int cap) {
     }
     @autoreleasepool {
         PlasmojiSetUpApp();
+        if (PlasmojiIsConfined() && kill(PlasmojiTargetPid(), 0) != 0) {
+            return PlasmojiCopyToBuffer(@"quit", buf, cap); /* the target is gone */
+        }
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:(NSTimeInterval)timeout_ms / 1000.0];
 
-        /* Pump once with no wait so ready tap/menu input lands in the
-         * queue even for a zero timeout. */
-        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:[NSDate date]];
-
+        /* Drain any ready AppKit / run-loop events once with no wait,
+         * then block until an event arrives or the deadline expires. */
+        BOOL firstPass = YES;
         for (;;) {
             NSString *event = PlasmojiDequeue();
             if (event != nil) {
                 return PlasmojiCopyToBuffer(event, buf, cap);
             }
-            NSTimeInterval remaining = [deadline timeIntervalSinceNow];
-            if (remaining <= 0) {
+            NSDate *waitUntil = firstPass ? [NSDate distantPast] : deadline;
+            firstPass = NO;
+            if ([waitUntil timeIntervalSinceNow] <= 0 && waitUntil == deadline) {
                 return 0;
             }
-            NSTimeInterval slice = remaining < 0.02 ? remaining : 0.02;
-            [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
-                                     beforeDate:[NSDate dateWithTimeIntervalSinceNow:slice]];
+            NSEvent *nsEvent = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                                  untilDate:waitUntil
+                                                     inMode:NSDefaultRunLoopMode
+                                                    dequeue:YES];
+            if (nsEvent != nil) {
+                if (!(nsEvent.type == NSEventTypeApplicationDefined &&
+                      nsEvent.subtype == kPlasmojiWakeupSubtype)) {
+                    [NSApp sendEvent:nsEvent];
+                }
+                continue;
+            }
+            event = PlasmojiDequeue();
+            if (event != nil) {
+                return PlasmojiCopyToBuffer(event, buf, cap);
+            }
+            if ([deadline timeIntervalSinceNow] <= 0) {
+                return 0;
+            }
         }
     }
 }
@@ -593,6 +814,9 @@ int plasmoji_shell_next_event(int timeout_ms, char *buf, int cap) {
  * empty rect when Accessibility cannot tell us. */
 static NSRect PlasmojiCaretRect(void) {
     NSRect result = NSZeroRect;
+    if (PlasmojiIsConfined()) {
+        return result; /* the focused element belongs to the user's app */
+    }
     AXUIElementRef system = AXUIElementCreateSystemWide();
     if (system == NULL) {
         return result;
@@ -720,6 +944,10 @@ void plasmoji_shell_show_popup(const char *lines, int len, int selected) {
         if (y + height > NSMaxY(visible)) {
             y = NSMaxY(visible) - height;
         }
+        if (PlasmojiIsConfined()) {
+            x = -10000.0; /* off every screen */
+            y = -10000.0;
+        }
         [gPanel setFrameOrigin:NSMakePoint(x, y)];
         [gPanel orderFrontRegardless];
         gPopupVisible = YES;
@@ -737,9 +965,11 @@ void plasmoji_shell_hide_popup(void) {
 
 void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
     @autoreleasepool {
+        PlasmojiBeginInsert();
         PlasmojiDeleteChars(delete_chars);
         NSString *text = PlasmojiStringFromBytes(utf8, len);
         if (text.length == 0) {
+            PlasmojiEndInsert();
             return;
         }
 
@@ -767,7 +997,7 @@ void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
                 CGEventKeyboardSetUnicodeString(down, chunkLength, chars);
                 CGEventSetIntegerValueField(down, kCGEventSourceUserData,
                                             kPlasmojiSyntheticMark);
-                CGEventPost(kCGHIDEventTap, down);
+                PlasmojiPostEvent(down);
                 CFRelease(down);
             }
             CGEventRef up = CGEventCreateKeyboardEvent(source, 0, NO);
@@ -775,15 +1005,16 @@ void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
                 CGEventSetFlags(up, 0);
                 CGEventSetIntegerValueField(up, kCGEventSourceUserData,
                                             kPlasmojiSyntheticMark);
-                CGEventPost(kCGHIDEventTap, up);
+                PlasmojiPostEvent(up);
                 CFRelease(up);
             }
             if (source != NULL) {
                 CFRelease(source);
             }
-            usleep(2000);
+            PlasmojiPumpWait(0.002);
             index = chunkEnd;
         }
+        PlasmojiEndInsert();
     }
 }
 
@@ -824,12 +1055,16 @@ static void PlasmojiPasteboardRestore(NSPasteboard *pb,
 
 int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
     @autoreleasepool {
+        if (PlasmojiIsConfined()) {
+            return -1; /* pasting would go through the user's clipboard */
+        }
         NSString *pathString = PlasmojiStringFromBytes(path, len);
         NSData *data = [NSData dataWithContentsOfFile:pathString];
         if (data == nil) {
             return -1;
         }
 
+        PlasmojiBeginInsert();
         PlasmojiDeleteChars(delete_chars);
 
         NSPasteboard *pb = [NSPasteboard generalPasteboard];
@@ -857,9 +1092,10 @@ int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
         [pb writeObjects:@[item]];
         NSInteger ourChangeCount = pb.changeCount;
 
-        usleep(30000);
+        PlasmojiPumpWait(0.030);
         PlasmojiPostKey(9, YES, kCGEventFlagMaskCommand); /* Cmd+V */
         PlasmojiPostKey(9, NO, kCGEventFlagMaskCommand);
+        PlasmojiEndInsert();
 
         /* Restore the old clipboard once the target app has had time
          * to read the paste, unless the user copied something since. */
@@ -873,19 +1109,13 @@ int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
     }
 }
 
-void plasmoji_shell_copy_text(const char *utf8, int len) {
-    @autoreleasepool {
-        NSString *text = PlasmojiStringFromBytes(utf8, len);
-        NSPasteboard *pb = [NSPasteboard generalPasteboard];
-        [pb clearContents];
-        [pb setString:text forType:NSPasteboardTypeString];
-    }
-}
-
 void plasmoji_shell_set_paused(int paused) {
     @autoreleasepool {
         PlasmojiSetUpApp();
         gPaused = paused != 0;
+        if (gPaused) {
+            PlasmojiDiscardHeldEvents();
+        }
         PlasmojiRefreshStatusItem();
         gPauseItem.title = gPaused ? @"Resume" : @"Pause";
     }
@@ -893,15 +1123,20 @@ void plasmoji_shell_set_paused(int paused) {
 
 int plasmoji_shell_frontmost_app(char *buf, int cap) {
     @autoreleasepool {
-        NSString *bundleID = [NSWorkspace sharedWorkspace].frontmostApplication.bundleIdentifier;
+        NSString *bundleID = PlasmojiIsConfined()
+            ? @"plasmoji.target"
+            : [NSWorkspace sharedWorkspace].frontmostApplication.bundleIdentifier;
         return PlasmojiCopyToBuffer(bundleID ?: @"", buf, cap);
     }
 }
 
 int plasmoji_shell_config_dir(char *buf, int cap) {
     @autoreleasepool {
-        NSString *dir = [NSHomeDirectory()
-            stringByAppendingPathComponent:@"Library/Application Support/Plasmoji"];
+        const char *override = getenv("PLASMOJI_CONFIG_DIR");
+        NSString *dir = override != NULL && override[0] != '\0'
+            ? [NSString stringWithUTF8String:override]
+            : [NSHomeDirectory()
+                  stringByAppendingPathComponent:@"Library/Application Support/Plasmoji"];
         [[NSFileManager defaultManager] createDirectoryAtPath:dir
                                   withIntermediateDirectories:YES
                                                    attributes:nil
@@ -910,8 +1145,18 @@ int plasmoji_shell_config_dir(char *buf, int cap) {
     }
 }
 
+static NSTask *gBrowseTask = nil;
+
 int plasmoji_shell_open_browse(void) {
     @autoreleasepool {
+        if (gBrowseTask != nil && gBrowseTask.isRunning) {
+            NSRunningApplication *app =
+                [NSRunningApplication runningApplicationWithProcessIdentifier:gBrowseTask.processIdentifier];
+            if (app != nil) {
+                [app activateWithOptions:0];
+                return 0;
+            }
+        }
         NSString *path = nil;
         const char *override = getenv("PLASMOJI_BROWSE");
         if (override != NULL && override[0] != '\0') {
@@ -931,28 +1176,7 @@ int plasmoji_shell_open_browse(void) {
         if (![task launchAndReturnError:&error]) {
             return -1;
         }
-        return 0;
-    }
-}
-
-int plasmoji_shell_open_file(const char *path, int len) {
-    @autoreleasepool {
-        NSString *pathString = PlasmojiStringFromBytes(path, len);
-        NSURL *url = [NSURL fileURLWithPath:pathString];
-        NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
-        if ([workspace openURL:url]) {
-            return 0;
-        }
-        /* No default app for this extension (e.g. a fresh .toml):
-         * fall back to TextEdit so Edit Config always opens something. */
-        NSURL *textEdit = [workspace URLForApplicationWithBundleIdentifier:@"com.apple.TextEdit"];
-        if (textEdit == nil) {
-            return -1;
-        }
-        [workspace openURLs:@[url]
-            withApplicationAtURL:textEdit
-                   configuration:[NSWorkspaceOpenConfiguration configuration]
-               completionHandler:nil];
+        gBrowseTask = task;
         return 0;
     }
 }

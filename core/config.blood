@@ -105,7 +105,7 @@ priv fn parse_custom(mut cfg: Config, line: str, is_image: bool) {
     })
 }
 
-priv fn unescape(s: str) -> str {
+pub fn unescape(s: str) -> str {
     let out = ""
     let escaped = false
     for c in s.chars() {
@@ -132,7 +132,7 @@ priv fn unescape(s: str) -> str {
     move out
 }
 
-priv fn escape(s: str) -> str {
+pub fn escape(s: str) -> str {
     let out = ""
     for c in s.chars() {
         match c {

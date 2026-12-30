@@ -4,8 +4,13 @@ namespace plasmoji_browse
 // opening the system Accessibility pane. Everything else is pure UI.
 
 /// Per-user config directory. Must match the daemon's shell_config_dir
-/// (macOS: ~/Library/Application Support/Plasmoji, Linux: XDG config).
+/// (macOS: ~/Library/Application Support/Plasmoji, Linux: XDG config;
+/// PLASMOJI_CONFIG_DIR overrides both).
 pub fn config_dir() -> str needs { std.sys.Env } {
+    let override = std.sys.Env.var("PLASMOJI_CONFIG_DIR") ?? ""
+    if !override.is_empty() {
+        return override
+    }
     let home = std.sys.Env.var("HOME") ?? ""
     if std.os.target() is .MacOs {
         "${home}/Library/Application Support/Plasmoji"

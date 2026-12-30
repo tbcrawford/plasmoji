@@ -15,11 +15,23 @@ pub struct Paths {
     tab_request: str
 }
 
+/// Write a file via a sibling temporary file and atomic rename so
+/// polling processes never observe a truncated or half-written file.
+pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
+    let tmp = "${path}.tmp"
+    try {
+        std.sys.write_text(tmp, content)?
+        std.sys.Fs.rename(tmp, path)?
+    } catch {
+        std.sys.IoError { .. } => std.sys.Fs.remove(tmp) ?? {}
+    }
+}
+
 pub fn paths() -> Paths needs { std.sys.Fs, Shell } {
     let dir = shell_config_dir()
     let config = std.path.join(dir, "config.txt")
     if !(std.sys.Fs.exists(config) ?? false) {
-        std.sys.write_text(config, plasmoji_core.config_template()) ?? {}
+        write_atomic(config, plasmoji_core.config_template())
     }
     Paths {
         dir: dir.clone(),
@@ -58,10 +70,10 @@ pub fn is_onboarded(p: Paths) -> bool needs { std.sys.Fs } {
 /// change and refreshed every couple of seconds while running, so the
 /// Setup tab's status is never stale for long.
 pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
-    std.sys.write_text(
+    write_atomic(
         p.status,
-        "accessibility=${accessibility}\nversion=${version()}\n",
-    ) ?? {}
+        "accessibility=${accessibility}\nversion=${plasmoji_core.VERSION}\n",
+    )
 }
 
 /// On quit, withdraw the heartbeat so Setup honestly reports the
@@ -73,5 +85,5 @@ pub fn clear_status(p: Paths) needs { std.sys.Fs } {
 /// Ask the window to land on a tab (emoji|stats|settings|setup),
 /// whether it is about to open or already open and polling.
 pub fn request_tab(p: Paths, tab: str) needs { std.sys.Fs } {
-    std.sys.write_text(p.tab_request, "${tab}\n") ?? {}
+    write_atomic(p.tab_request, "${tab}\n")
 }

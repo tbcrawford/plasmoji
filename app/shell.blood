@@ -10,12 +10,10 @@ pub extern service Shell {
     fn hide_popup() = "plasmoji_shell_hide_popup"
     fn insert(text: [u8], delete_chars: i32) = "plasmoji_shell_insert"
     fn insert_file(path: [u8], delete_chars: i32) -> i32 = "plasmoji_shell_insert_file"
-    fn copy_text(text: [u8]) = "plasmoji_shell_copy_text"
     fn set_paused(paused: i32) = "plasmoji_shell_set_paused"
     fn frontmost_app(mut buf: [u8]) -> i32 = "plasmoji_shell_frontmost_app"
     fn config_dir(mut buf: [u8]) -> i32 = "plasmoji_shell_config_dir"
     fn open_browse() -> i32 = "plasmoji_shell_open_browse"
-    fn open_file(path: [u8]) -> i32 = "plasmoji_shell_open_file"
 }
 
 /// Read a NUL-terminated-ish buffer the shell filled, given its length.

@@ -88,7 +88,11 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     v.row("grid-head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
         v.text("heading", heading, st.heading)
         v.space()
-        v.text("count", "${hits.len()} shown · click to copy", st.small)
+        v.text(
+            "count",
+            if hits.is_empty() { "0 shown" } else { "${hits.len()} shown · click to copy" },
+            st.small,
+        )
     }
     if hits.is_empty() {
         if s.category == "Custom" {
@@ -126,7 +130,7 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
                     ui.Box { align: .Center, gap: SPACE_XS, style: st.tile },
                 ) { mut v =>
                     v.text("emoji", h.emoji.clone(), st.tile_emoji)
-                    v.text("alias", ":${short_alias(h.alias)}:", st.tile_alias)
+                    v.text_box("alias", ":${h.alias}:", .Fill, .Fixed(14.0), st.tile_alias)
                 }
                 v.on_click(Msg.CopyHit(i))
             }
@@ -140,7 +144,7 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
 /// share of the row so both rows span the window edge to edge.
 priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
     let chips: Vec<(str, str)> = [
-        ("", "✨ For You"),
+        ("", "✨ For you"),
         ("Smileys & Emotion", "😄 Smileys"),
         ("People & Body", "👋 People"),
         ("Animals & Nature", "🐶 Animals"),
@@ -154,9 +158,11 @@ priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
     if !s.cfg.custom.is_empty() {
         chips.push(("Custom", "🩸 Custom"))
     }
-    let first_row = (chips.len() + 1) / 2
-    chip_row(s, mut v, st, chips, 0, first_row)
-    chip_row(s, mut v, st, chips, first_row, chips.len())
+    let row1: u64 = 4
+    let row2: u64 = if chips.len() > 10 { 8 } else { 7 }
+    chip_row(s, mut v, st, chips, 0, row1)
+    chip_row(s, mut v, st, chips, row1, row2)
+    chip_row(s, mut v, st, chips, row2, chips.len())
 }
 
 priv fn chip_row(
@@ -180,12 +186,4 @@ priv fn chip_row(
             )
         }
     }
-}
-
-/// Tile-width alias: long names ellipsize instead of overflowing.
-priv fn short_alias(alias: str) -> str {
-    if alias.len() <= 14 {
-        return alias.clone()
-    }
-    "${alias[0..13]}…"
 }
