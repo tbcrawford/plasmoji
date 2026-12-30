@@ -1,0 +1,92 @@
+namespace plasmoji_core
+
+// Usage counts: how often each alias was inserted. Persisted as one
+// `alias count` line per alias in stats.txt; the daemon records, the
+// Stats tab and search ranking read.
+
+/// Usage stats: one `alias count` per line.
+pub fn stats_parse(text: str) -> Map<str, u64> {
+    let usage: Map<str, u64> = Map.new()
+    for line in text.lines() {
+        let parts = line.trim().split(" ")
+        if parts.len() == 2 {
+            let count = std.num.parse_u64(parts[1]) ?? 0
+            if count > 0 {
+                usage.insert(parts[0].clone(), count)
+            }
+        }
+    }
+    move usage
+}
+
+pub fn stats_serialize(usage: Map<str, u64>) -> str {
+    let rows: Vec<(str, u64)> = []
+    usage.for_each { alias, count => rows.push((alias.clone(), count)) }
+    rows.sort_by { a, b =>
+        if a.1 != b.1 {
+            if a.1 > b.1 { .Less } else { .Greater }
+        } else {
+            .Equal
+        }
+    }
+    let out = ""
+    for row in rows {
+        out.push("${row.0} ${row.1}\n")
+    }
+    move out
+}
+
+pub fn stats_record(mut usage: Map<str, u64>, alias: str) {
+    let count = usage.get_cloned(alias) ?? 0
+    usage.insert(alias.clone(), count + 1)
+}
+
+/// Most-used aliases, highest count first (ties broken by alias so the
+/// order is stable). Feeds the Stats tab.
+pub fn stats_top(usage: Map<str, u64>, limit: u64) -> Vec<(str, u64)> {
+    let rows: Vec<(str, u64)> = []
+    usage.for_each { alias, count => rows.push((alias.clone(), count)) }
+    rows.sort_by { a, b =>
+        if a.1 != b.1 {
+            if a.1 > b.1 { .Less } else { .Greater }
+        } else if a.0 != b.0 {
+            if a.0 < b.0 { .Less } else { .Greater }
+        } else {
+            .Equal
+        }
+    }
+    if rows.len() > limit {
+        rows.slice(0, limit)
+    } else {
+        move rows
+    }
+}
+
+/// Total emoji inserted, for the stats view.
+pub fn stats_total(usage: Map<str, u64>) -> u64 {
+    let total = 0
+    usage.for_each { _alias, count => total += count }
+    total
+}
+
+test "stats round-trip sorted by count" {
+    let usage = stats_parse("smile 3\nrocket 10\n")
+    stats_record(mut usage, "smile")
+    assert stats_total(usage) == 14
+    assert stats_serialize(usage) == "rocket 10\nsmile 4\n"
+}
+
+test "stats top sorts by count then alias" {
+    let usage = stats_parse("smile 3\nrocket 10\nheart 10\n")
+    let top = stats_top(usage, 2)
+    assert top.len() == 2
+    assert top[0].0 == "heart"
+    assert top[1].0 == "rocket"
+}
+
+/// How many different aliases have ever been inserted.
+pub fn stats_distinct(usage: Map<str, u64>) -> u64 {
+    let distinct: u64 = 0
+    usage.for_each { _alias, _count => distinct += 1 }
+    distinct
+}

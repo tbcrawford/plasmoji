@@ -1,0 +1,77 @@
+namespace plasmoji
+
+// Files the daemon and the window share, all in the per-user config
+// directory. config.txt is settings storage (written by the Settings
+// tab, hot-reloaded here); status.txt is the daemon's heartbeat for
+// the Setup tab; tab-request.txt lets a menu item land the window on
+// a specific tab; `onboarded` marks first-run setup as done.
+
+pub struct Paths {
+    dir: str
+    config: str
+    stats: str
+    status: str
+    onboarded: str
+    tab_request: str
+}
+
+pub fn paths() -> Paths needs { std.sys.Fs, Shell } {
+    let dir = shell_config_dir()
+    let config = std.path.join(dir, "config.txt")
+    if !(std.sys.Fs.exists(config) ?? false) {
+        std.sys.write_text(config, plasmoji_core.config_template()) ?? {}
+    }
+    Paths {
+        dir: dir.clone(),
+        config,
+        stats: std.path.join(dir, "stats.txt"),
+        status: std.path.join(dir, "status.txt"),
+        onboarded: std.path.join(dir, "onboarded"),
+        tab_request: std.path.join(dir, "tab-request.txt"),
+    }
+}
+
+pub fn load_config(p: Paths) -> (plasmoji_core.Config, str)
+    needs { std.sys.Fs }
+{
+    let text = std.sys.Fs.read_text(p.config) ?? ""
+    (plasmoji_core.config_parse(text), text)
+}
+
+pub fn load_usage(p: Paths) -> Map<str, u64> needs { std.sys.Fs } {
+    plasmoji_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
+}
+
+pub fn all_entries(cfg: plasmoji_core.Config) -> Vec<plasmoji_core.Entry> {
+    let entries = plasmoji_core.builtin_entries()
+    for e in cfg.custom {
+        entries.push(e.clone())
+    }
+    move entries
+}
+
+pub fn is_onboarded(p: Paths) -> bool needs { std.sys.Fs } {
+    std.sys.Fs.exists(p.onboarded) ?? false
+}
+
+/// Tell the window how type-anywhere is doing. Written on every state
+/// change and refreshed every couple of seconds while running, so the
+/// Setup tab's status is never stale for long.
+pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
+    std.sys.write_text(
+        p.status,
+        "accessibility=${accessibility}\nversion=${version()}\n",
+    ) ?? {}
+}
+
+/// On quit, withdraw the heartbeat so Setup honestly reports the
+/// daemon as not running instead of showing a stale "granted".
+pub fn clear_status(p: Paths) needs { std.sys.Fs } {
+    std.sys.Fs.remove(p.status) ?? {}
+}
+
+/// Ask the window to land on a tab (emoji|stats|settings|setup),
+/// whether it is about to open or already open and polling.
+pub fn request_tab(p: Paths, tab: str) needs { std.sys.Fs } {
+    std.sys.write_text(p.tab_request, "${tab}\n") ?? {}
+}

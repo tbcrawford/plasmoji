@@ -1,0 +1,4 @@
+Workspace {
+    members: ["core", "app", "browse"]
+    toolchain: "0.0.28"
+}

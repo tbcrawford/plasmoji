@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Plasmoji
+GenericName=Emoji Typer
+Comment=Type :smile: anywhere and get the emoji (Slack-style, system-wide on X11)
+Exec=plasmoji
+Icon=plasmoji
+Terminal=false
+Categories=Utility;TextTools;
+Keywords=emoji;picker;unicode;shortcode;
+StartupNotify=false
+X-GNOME-Autostart-enabled=true

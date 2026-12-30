@@ -1,0 +1,8 @@
+Package {
+    name: "plasmoji_core"
+    version: "0.1.0"
+    caps: []
+    deps: [
+        Dep { name: "fuzzy", source: .Blood },
+    ]
+}

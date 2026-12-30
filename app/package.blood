@@ -1,0 +1,22 @@
+Package {
+    name: "plasmoji"
+    version: "0.1.0"
+    entry: "plasmoji.main"
+    caps: [.Env, .Stdio, .Fs, .Process]
+    deps: [
+        Dep { name: "plasmoji_core" },
+    ]
+    ffi: Ffi {
+        symbols: ["plasmoji_shell_*"]
+        macos: Link {
+            c_sources: ["native/macos.m"]
+            c_flags: ["-std=c23", "-fobjc-arc", "-Wall", "-Wextra"]
+            frameworks: ["AppKit", "Foundation", "ApplicationServices", "Carbon"]
+        }
+        linux: Link {
+            c_sources: ["native/linux.c"]
+            c_flags: ["-std=c11", "-Wall", "-Wextra"]
+            libs: ["X11", "dl"]
+        }
+    }
+}

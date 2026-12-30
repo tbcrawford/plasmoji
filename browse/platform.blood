@@ -1,0 +1,63 @@
+namespace plasmoji_browse
+
+// The window's only OS contact: where files live, the clipboard, and
+// opening the system Accessibility pane. Everything else is pure UI.
+
+/// Per-user config directory. Must match the daemon's shell_config_dir
+/// (macOS: ~/Library/Application Support/Plasmoji, Linux: XDG config).
+pub fn config_dir() -> str needs { std.sys.Env } {
+    let home = std.sys.Env.var("HOME") ?? ""
+    if std.os.target() is .MacOs {
+        "${home}/Library/Application Support/Plasmoji"
+    } else {
+        let xdg = std.sys.Env.var("XDG_CONFIG_HOME") ?? ""
+        if xdg.is_empty() {
+            "${home}/.config/plasmoji"
+        } else {
+            "${xdg}/plasmoji"
+        }
+    }
+}
+
+pub fn is_macos() -> bool {
+    std.os.target() is .MacOs
+}
+
+/// Copy text with whatever clipboard tool the platform provides.
+pub fn copy_to_clipboard(text: str) -> bool
+    needs { std.sys.Process, std.sys.Env }
+{
+    let tools: Vec<(str, Vec<str>)> = if is_macos() {
+        [("pbcopy", [])]
+    } else if !(std.sys.Env.var("WAYLAND_DISPLAY") is .None) {
+        [("wl-copy", []), ("xclip", ["-selection", "clipboard"])]
+    } else {
+        [("xclip", ["-selection", "clipboard"]), ("xsel", ["--clipboard", "--input"])]
+    }
+    for tool in tools {
+        let cmd = std.sys.command(tool.0)
+        for arg in tool.1 {
+            std.sys.arg(mut cmd, arg)
+        }
+        let child = std.sys.spawn_stdin(cmd) ?? continue
+        child.write_all(std.bytes.of_str(text)) ?? {}
+        let output = child.close() ?? continue
+        if output.status is .Code { code: 0 } {
+            return true
+        }
+    }
+    false
+}
+
+/// Open System Settings straight at Privacy & Security → Accessibility,
+/// so onboarding is one click from the toggle that matters.
+pub fn open_accessibility_settings() needs { std.sys.Process } {
+    if is_macos() {
+        let cmd = std.sys.command("open")
+        std.sys.arg(
+            mut cmd,
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+        )
+        let _output = std.sys.Process.run_status(cmd) ?? return
+    }
+}

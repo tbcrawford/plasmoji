@@ -1,0 +1,347 @@
+namespace plasmoji_browse
+
+// Every knob, in the window, in as few words as possible. Grouped
+// cards, label-left/control-right rows, helper text only where it
+// prevents a mistake. Changes save instantly; the daemon applies
+// them live. Excluded apps are picked by name — bundle IDs are
+// Plasmoji's problem, not the user's.
+
+pub fn draw_settings(s: State, mut v: ui.View<Msg>, st: Styles) {
+    if s.picker_open {
+        draw_app_picker(s, mut v, st)
+        return
+    }
+    page_head(
+        mut v,
+        st,
+        "Settings",
+        if s.saved_note.is_empty() { "" } else { "Saved" },
+    )
+    v.scroll("settings-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("sections", ui.Box { gap: SPACE_XL }) { mut v =>
+            typing_section(s, mut v, st)
+            exclusions_section(s, mut v, st)
+            customs_section(s, mut v, st)
+        }
+    }
+}
+
+priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section(mut v, st, "typing", "TYPING", "") { mut v =>
+        v.row("trigger-row", ui.Box { align: .Center, gap: SPACE_MD }) { mut v =>
+            v.col("trigger-words", ui.Box { w: .Fixed(LABEL_COL_W), gap: 1.0 }) { mut v =>
+                v.text("trigger-label", "Trigger", st.body)
+                v.text(
+                    "trigger-preview",
+                    "${trigger_text(s)}smile${trigger_text(s)} → 😄",
+                    st.small,
+                )
+            }
+            segmented(mut v, st, "triggers", [
+                (":", s.cfg.trigger_char == 58, Msg.SetTrigger(58)),
+                (";", s.cfg.trigger_char == 59, Msg.SetTrigger(59)),
+                (".", s.cfg.trigger_char == 46, Msg.SetTrigger(46)),
+                ("/", s.cfg.trigger_char == 47, Msg.SetTrigger(47)),
+            ])
+            v.field(
+                "trigger-field",
+                "Other",
+                s.trigger_custom.clone(),
+                ui.FieldSpec { w: .Fixed(FIELD_OTHER_W), h: .Fixed(CONTROL_FIELD_H), style: st.field },
+                |move text| Msg.SetTriggerCustom(move text),
+            )
+        }
+        divider(mut v, st, "div-skin")
+        setting_row(mut v, st, "skin-row", "Skin tone") { mut v =>
+            segmented(mut v, st, "skins", [
+                ("👍", s.cfg.skin_tone == 0, Msg.SetSkinTone(0)),
+                ("👍🏻", s.cfg.skin_tone == 1, Msg.SetSkinTone(1)),
+                ("👍🏼", s.cfg.skin_tone == 2, Msg.SetSkinTone(2)),
+                ("👍🏽", s.cfg.skin_tone == 3, Msg.SetSkinTone(3)),
+                ("👍🏾", s.cfg.skin_tone == 4, Msg.SetSkinTone(4)),
+                ("👍🏿", s.cfg.skin_tone == 5, Msg.SetSkinTone(5)),
+            ])
+        }
+        divider(mut v, st, "div-fuzzy")
+        v.row("fuzzy-row", ui.Box { align: .Center, gap: SPACE_MD }) { mut v =>
+            v.col("fuzzy-words", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                v.text("fuzzy-label", "Fuzzy matching", st.body)
+                v.text(
+                    "fuzzy-hint",
+                    "${trigger_text(s)}thmbup${trigger_text(s)} still finds 👍",
+                    st.small,
+                )
+            }
+            switch(mut v, st, "fuzzy", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
+        }
+    }
+}
+
+priv fn exclusions_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section_action(mut v, st, SectionHead { key: "exclusions", title: "PAUSE PLASMOJI IN", blurb: "", action_label: "Add app…" }, Msg.OpenPicker) { mut v =>
+        if s.cfg.excluded_apps.is_empty() {
+            v.text("none", "None — Plasmoji works in every app.", st.muted)
+        }
+        for i in 0..s.cfg.excluded_apps.len() {
+            let app = s.cfg.excluded_apps[i]
+            v.row("excluded${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                app_icon(mut v, st, "excluded-icon${i}", find_app(app.clone(), s.installed_apps), app_display_name(app.clone(), s.installed_apps))
+                v.text(
+                    "label",
+                    app_display_name(app.clone(), s.installed_apps),
+                    st.body,
+                )
+                v.space()
+                icon_action(mut v, st, "remove${i}", "x", "", Msg.RemoveExclusion(i))
+            }
+            if i + 1 < s.cfg.excluded_apps.len() {
+                divider(mut v, st, "div-excluded${i}")
+            }
+        }
+    }
+}
+
+/// The app picker: every installed app by name, searchable, one
+/// click to exclude. Already-excluded apps say so instead of
+/// offering a second Add.
+priv fn draw_app_picker(s: State, mut v: ui.View<Msg>, st: Styles) {
+    page_head(mut v, st, "Pause in apps", "")
+    v.field(
+        "picker-search",
+        "Search apps…",
+        s.picker_query.clone(),
+        ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+        |move text| Msg.SetPickerQuery(move text),
+    )
+    let apps = filter_apps(s.installed_apps, s.picker_query)
+    v.scroll("picker-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("picker-rows", ui.Box { gap: 2.0, style: st.card }) { mut v =>
+            if apps.is_empty() {
+                v.text(
+                    "picker-none",
+                    if s.installed_apps.is_empty() {
+                        "No installed apps found."
+                    } else {
+                        "Nothing matches “${s.picker_query.trim()}”."
+                    },
+                    st.muted,
+                )
+            }
+            let shown = if apps.len() > 200 { 200 } else { apps.len() }
+            for i in 0..shown {
+                let app = apps[i]
+                let excluded = s.cfg.excluded_apps.contains(app.id)
+                v.row(
+                    "app${i}",
+                    ui.Box { align: .Center, gap: SPACE_SM, style: st.list_row },
+                ) { mut v =>
+                    app_icon(mut v, st, "app-icon${i}", .Some(app.clone()), app.name.clone())
+                    v.text("name", app.name.clone(), st.body)
+                    v.space()
+                    if excluded {
+                        ui_icon(mut v, "state-icon", "check", ICON_INLINE, accent())
+                        v.text("state", "Paused", st.banner_text)
+                    } else {
+                        ui_icon(mut v, "state-icon", "plus", ICON_INLINE, ui.Theme.dark().muted)
+                        v.text("state", "Add", st.muted)
+                    }
+                }
+                v.on_click(Msg.PickApp(app.id.clone()))
+            }
+        }
+    }
+    if s.manual_open {
+        v.row("manual-add", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+            v.field(
+                "exclude-field",
+                if is_macos() {
+                    "Bundle ID, e.g. com.apple.Terminal"
+                } else {
+                    "Window class, e.g. Alacritty"
+                },
+                s.exclude_add.clone(),
+                ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+                |move text| Msg.SetExcludeAdd(move text),
+            )
+            v.button_styled("exclude-apply", "Add", st.ghost, Msg.AddExclusion)
+        }
+        if !s.form_error.is_empty() {
+            error_text(mut v, st, s.form_error)
+        }
+    }
+    v.row("picker-actions", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.button_styled(
+            "manual-toggle",
+            if s.manual_open { "Hide" } else { "Add by bundle ID…" },
+            st.ghost,
+            Msg.ToggleManual,
+        )
+        v.space()
+        v.text("picker-count", "${s.cfg.excluded_apps.len()} paused", st.muted)
+        v.button_styled("picker-done", "Done", st.ghost, Msg.ClosePicker)
+    }
+}
+
+priv fn customs_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section_action(mut v, st, SectionHead { key: "customs", title: "YOUR SHORTCODES", blurb: "", action_label: "Add shortcode…" }, Msg.ToggleCustomForm) { mut v =>
+        if s.cfg.custom.is_empty() && !s.custom_form_open {
+            v.text("none", "None yet", st.muted)
+        }
+        for i in 0..s.cfg.custom.len() {
+            let e = s.cfg.custom[i]
+            let alias = plasmoji_core.primary_alias(e)
+            let is_image = !e.image_path.is_empty()
+            v.row("custom${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                ui_icon(mut v, "glyph", if is_image { "image" } else { "type" }, ICON_NAV, ui.Theme.dark().muted)
+                v.col("names", ui.Box { gap: 1.0 }) { mut v =>
+                    v.text("alias", "${trigger_text(s)}${alias}${trigger_text(s)}", st.body)
+                    v.text(
+                        "value",
+                        preview(if is_image { file_name(e.image_path.clone()) } else { e.insert_text.clone() }),
+                        st.small,
+                    )
+                }
+                v.space()
+                ui_icon(mut v, "chevron", "chevron-right", ICON_INLINE, ui.Theme.dark().muted)
+                icon_action(mut v, st, "delete${i}", "trash-2", "", Msg.RemoveCustom(i))
+            }
+            v.on_click(Msg.EditCustom(i))
+            if i + 1 < s.cfg.custom.len() {
+                divider(mut v, st, "div-custom${i}")
+            }
+        }
+        if s.custom_form_open {
+            custom_form(s, mut v, st)
+        }
+    }
+}
+
+priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.row("custom-kind", ui.Box { gap: SPACE_SM }) { mut v =>
+        chip(
+            mut v,
+            st,
+            "kind-text",
+            "type",
+            "Text",
+            s.custom_kind == CustomKind.Text,
+            Msg.SetCustomKind(CustomKind.Text),
+        )
+        chip(
+            mut v,
+            st,
+            "kind-image",
+            "image",
+            "Image / GIF",
+            s.custom_kind == CustomKind.Image,
+            Msg.SetCustomKind(CustomKind.Image),
+        )
+    }
+    v.field(
+        "custom-alias",
+        "Shortcode name, e.g. shrug",
+        s.custom_alias.clone(),
+        ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+        |move text| Msg.SetCustomAlias(move text),
+    )
+    v.field(
+        "custom-value",
+        if s.custom_kind == CustomKind.Image {
+            "Path to the image or GIF file"
+        } else {
+            "Text to insert — \\n makes a new line"
+        },
+        s.custom_value.clone(),
+        ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+        |move text| Msg.SetCustomValue(move text),
+    )
+    if !s.form_error.is_empty() {
+        error_text(mut v, st, s.form_error)
+    }
+    v.row("custom-add", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.button_styled("add-custom", "Add shortcode", st.primary, Msg.AddCustom)
+        v.button_styled("cancel-custom", "Cancel", st.ghost, Msg.ToggleCustomForm)
+    }
+}
+
+priv fn error_text(mut v: ui.View<Msg>, st: Styles, text: str) {
+    let error_style = v.style(ui.Style {
+        color: .Some(accent()),
+        font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
+    })
+    v.text("form-error", text, error_style)
+}
+
+/// One-line preview that never splits a character in half.
+priv fn preview(text: str) -> str {
+    let flat = text.replace("\n", " ⏎ ").replace("\t", " ⇥ ")
+    let out = ""
+    let count: u64 = 0
+    for c in flat.chars() {
+        if count >= 56 {
+            out.push("…")
+            break
+        }
+        out.push(plasmoji_core.encode_codepoint(c))
+        count += 1
+    }
+    move out
+}
+
+/// The app's real icon when we know its bundle (pkg/ui's file icon
+/// is NSWorkspace iconForFile: a .app path resolves to the real
+/// app icon, anything else to a generic document — so only bundle
+/// paths are ever handed to it), else a monogram tile: first
+/// letter on a quiet surface, so lists still scan.
+priv fn app_icon(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    app: Option<InstalledApp>,
+    name: str,
+) {
+    let icon_path = match app {
+        .Some(found) => found.icon_path.clone()
+        .None => ""
+    }
+    if icon_path.ends_with(".app") {
+        v.icon(
+            key,
+            icon_path,
+            ui.Size { w: ICON_APP, h: ICON_APP },
+            ui.IconSpec { kind: ui.IconKind.File, tint: ui.IconTint.Native {} },
+        )
+        return
+    }
+    let initial = ""
+    for c in name.chars() {
+        initial = plasmoji_core.encode_codepoint(c)
+        break
+    }
+    let tile = v.style(ui.Style {
+        bg: .Some(ui.Theme.dark().border),
+        color: .Some(ui.Theme.dark().muted),
+        font: ui.Font.aligned(TYPE_BODY, ui.FACE_SEMIBOLD, .Center),
+        radius: RADIUS_CONTROL - 1.0,
+    })
+    let _ = st
+    v.text_box(key, initial, .Fixed(ICON_APP), .Fixed(ICON_APP), tile)
+}
+
+/// The installed app behind an excluded identifier, when the scan
+/// found it (it usually did — that's how it got excluded).
+priv fn find_app(id: str, apps: Vec<InstalledApp>) -> Option<InstalledApp> {
+    for app in apps {
+        if app.id == id {
+            return .Some(app.clone())
+        }
+    }
+    .None
+}
+
+/// Last path component, for previews: "party.gif", not the whole
+/// filesystem biography.
+priv fn file_name(path: str) -> str {
+    let parts = path.split("/")
+    parts.get_cloned(parts.len() - 1) ?? path.clone()
+}

@@ -1,0 +1,649 @@
+namespace plasmoji_browse
+
+// Shared look and chrome: design tokens, palette, styles, sidebar,
+// and the small widgets every tab is built from. One place decides
+// what Plasmoji looks like; tabs only decide what goes where.
+// The sizing specification is design/DESIGN.md — tokens below are
+// its single source in code. No magic numbers elsewhere.
+
+// --- Design tokens (design/DESIGN.md) ------------------------------
+// Type scale (macOS-like; 13pt body is the system size).
+pub const TYPE_CAPTION: f32 = 11.0
+pub const TYPE_LABEL: f32 = 12.0
+pub const TYPE_BODY: f32 = 13.0
+pub const TYPE_HEADING: f32 = 15.0
+pub const TYPE_BRAND: f32 = 16.0
+pub const TYPE_TITLE: f32 = 20.0
+pub const TYPE_STAT: f32 = 24.0
+pub const TYPE_TILE_EMOJI: f32 = 28.0
+pub const TYPE_HERO_EMOJI: f32 = 44.0
+// Spacing scale, base unit 4.
+pub const SPACE_XS: f32 = 4.0
+pub const SPACE_SM: f32 = 8.0
+pub const SPACE_MD: f32 = 12.0
+pub const SPACE_LG: f32 = 16.0
+pub const SPACE_XL: f32 = 20.0
+pub const SPACE_XXL: f32 = 24.0
+// Radii.
+pub const RADIUS_CONTROL: f32 = 8.0
+pub const RADIUS_CARD: f32 = 12.0
+// Icon sizes: Lucide UI icons, real app icons, empty states.
+pub const ICON_INLINE: f32 = 14.0
+pub const ICON_NAV: f32 = 16.0
+pub const ICON_APP: f32 = 24.0
+pub const ICON_EMPTY: f32 = 32.0
+// Control heights and the macOS-proportioned switch.
+pub const CONTROL_SEGMENTED_H: f32 = 28.0
+pub const CONTROL_FIELD_H: f32 = 32.0
+pub const CONTROL_ROW_H: f32 = 40.0
+pub const TOGGLE_W: f32 = 38.0
+pub const TOGGLE_H: f32 = 22.0
+pub const TOGGLE_KNOB: f32 = 18.0
+// Layout.
+pub const SIDEBAR_W: f32 = 160.0
+pub const LABEL_COL_W: f32 = 120.0
+pub const FIELD_OTHER_W: f32 = 72.0
+pub const WINDOW_W: f32 = 720.0
+pub const WINDOW_H: f32 = 640.0
+
+/// Plasma pink-red: the droplet, distilled.
+pub fn accent() -> ui.Color {
+    ui.Color.from_rgb(0xfb2c5du32, 1.0)
+}
+
+pub fn accent_soft() -> ui.Color {
+    ui.Color.mix_srgb(ui.Theme.dark().bg, accent(), 0.22)
+}
+
+pub fn good() -> ui.Color {
+    ui.Color.from_rgb(0x4ade80u32, 1.0)
+}
+
+pub fn warn() -> ui.Color {
+    ui.Color.from_rgb(0xfbbf24u32, 1.0)
+}
+
+pub fn ink() -> ui.Color {
+    ui.Color.from_rgb(0xf5f5f7u32, 1.0)
+}
+
+/// Every style the window uses, interned once per frame.
+pub struct Styles {
+    root: ui.StyleId
+    title: ui.StyleId
+    subtitle: ui.StyleId
+    heading: ui.StyleId
+    body: ui.StyleId
+    muted: ui.StyleId
+    small: ui.StyleId
+    section_label: ui.StyleId
+    card: ui.StyleId
+    sidebar: ui.StyleId
+    brand: ui.StyleId
+    nav: ui.StyleId
+    nav_active: ui.StyleId
+    content: ui.StyleId
+    page_title: ui.StyleId
+    divider: ui.StyleId
+    list_row: ui.StyleId
+    track: ui.StyleId
+    segment: ui.StyleId
+    segment_on: ui.StyleId
+    chip: ui.StyleId
+    chip_active: ui.StyleId
+    tile: ui.StyleId
+    tile_emoji: ui.StyleId
+    tile_alias: ui.StyleId
+    primary: ui.StyleId
+    ghost: ui.StyleId
+    danger: ui.StyleId
+    field: ui.StyleId
+    bar: ui.StyleId
+    bar_track: ui.StyleId
+    banner: ui.StyleId
+    banner_text: ui.StyleId
+}
+
+pub fn styles(mut v: ui.View<Msg>) -> Styles {
+    let t = ui.Theme.dark()
+    let white = ui.Color.from_rgb(0xffffffu32, 1.0)
+    Styles {
+        root: v.style(ui.Style { bg: .Some(t.bg) }),
+        title: v.style(ui.Style { font: ui.Font.sized(TYPE_TITLE, ui.FACE_BOLD) }),
+        subtitle: v.style(ui.Style {
+            color: .Some(t.muted),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
+        }),
+        heading: v.style(ui.Style {
+            font: ui.Font.sized(TYPE_HEADING, ui.FACE_SEMIBOLD),
+        }),
+        body: v.style(ui.Style { font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR) }),
+        muted: v.style(ui.Style {
+            color: .Some(t.muted),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
+        }),
+        small: v.style(ui.Style {
+            color: .Some(t.muted),
+            font: ui.Font.sized(TYPE_CAPTION, ui.FACE_REGULAR),
+        }),
+        section_label: v.style(ui.Style {
+            color: .Some(t.muted),
+            font: ui.Font.sized(TYPE_CAPTION, ui.FACE_SEMIBOLD),
+        }),
+        card: v.style(ui.Style {
+            bg: .Some(t.surface),
+            border: .Some(t.border),
+            border_w: 1.0,
+            radius: RADIUS_CARD,
+            pad: ui.Insets.all(SPACE_MD),
+        }),
+        sidebar: v.style(ui.Style {
+            bg: .Some(ui.Color.mix_srgb(t.bg, t.surface, 0.55)),
+            border: .Some(t.border),
+            border_w: 1.0,
+            // Top padding clears the macOS traffic lights (the one
+            // justified off-scale value; see DESIGN.md).
+            pad: ui.Insets {
+                left: SPACE_MD,
+                top: 46.0,
+                right: SPACE_MD,
+                bottom: SPACE_LG,
+            },
+        }),
+        brand: v.style(ui.Style { font: ui.Font.sized(TYPE_BRAND, ui.FACE_BOLD) }),
+        nav: v.style(ui.Style {
+            color: .Some(t.muted),
+            hover_bg: .Some(accent_soft()),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_SM, SPACE_SM),
+        }),
+        nav_active: v.style(ui.Style {
+            bg: .Some(accent_soft()),
+            color: .Some(white),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_SEMIBOLD),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_SM, SPACE_SM),
+        }),
+        content: v.style(ui.Style {
+            pad: ui.Insets {
+                left: SPACE_XXL,
+                top: SPACE_XXL,
+                right: SPACE_XXL,
+                bottom: SPACE_XL,
+            },
+        }),
+        page_title: v.style(ui.Style {
+            font: ui.Font.sized(TYPE_TITLE, ui.FACE_BOLD),
+        }),
+        divider: v.style(ui.Style { bg: .Some(t.border) }),
+        list_row: v.style(ui.Style {
+            hover_bg: .Some(accent_soft()),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_SM, SPACE_SM),
+        }),
+        track: v.style(ui.Style {
+            bg: .Some(ui.Color.mix_srgb(t.surface, t.border, 0.45)),
+            border: .Some(t.border),
+            border_w: 1.0,
+            radius: RADIUS_CONTROL + 2.0,
+            pad: ui.Insets.all(3.0),
+        }),
+        segment: v.style(ui.Style {
+            hover_bg: .Some(accent_soft()),
+            radius: RADIUS_CONTROL - 1.0,
+        }),
+        segment_on: v.style(ui.Style {
+            bg: .Some(accent_soft()),
+            border: .Some(accent()),
+            border_w: 1.5,
+            radius: RADIUS_CONTROL - 1.0,
+        }),
+        chip: v.style(ui.Style {
+            bg: .Some(t.surface),
+            border: .Some(t.border),
+            border_w: 1.0,
+            color: .Some(t.muted),
+            font: ui.Font.aligned(TYPE_LABEL, ui.FACE_MEDIUM, .Center),
+            corners: .Capsule,
+            pad: ui.Insets.xy(SPACE_MD, SPACE_XS + 2.0),
+        }),
+        chip_active: v.style(ui.Style {
+            bg: .Some(t.surface),
+            border: .Some(accent()),
+            border_w: 1.0,
+            color: .Some(white),
+            font: ui.Font.aligned(TYPE_LABEL, ui.FACE_SEMIBOLD, .Center),
+            corners: .Capsule,
+            pad: ui.Insets.xy(SPACE_MD, SPACE_XS + 2.0),
+        }),
+        tile: v.style(ui.Style {
+            bg: .Some(t.surface),
+            hover_bg: .Some(accent_soft()),
+            radius: RADIUS_CARD,
+            pad: ui.Insets.xy(SPACE_XS, SPACE_SM),
+        }),
+        tile_emoji: v.style(ui.Style {
+            font: ui.Font.aligned(TYPE_TILE_EMOJI, ui.FACE_REGULAR, .Center),
+        }),
+        tile_alias: v.style(ui.Style {
+            color: .Some(t.muted),
+            font: ui.Font.aligned(TYPE_CAPTION, ui.FACE_REGULAR, .Center),
+        }),
+        primary: v.style(ui.Style {
+            bg: .Some(accent()),
+            hover_bg: .Some(ui.Color.mix_srgb(accent(), white, 0.12)),
+            color: .Some(white),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_SEMIBOLD),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_LG, SPACE_XS + 2.0),
+        }),
+        ghost: v.style(ui.Style {
+            bg: .Some(t.surface),
+            hover_bg: .Some(accent_soft()),
+            border: .Some(t.border),
+            border_w: 1.0,
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_MD, SPACE_XS + 2.0),
+        }),
+        danger: v.style(ui.Style {
+            hover_bg: .Some(accent_soft()),
+            color: .Some(t.muted),
+            font: ui.Font.sized(TYPE_LABEL, ui.FACE_MEDIUM),
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_SM, SPACE_XS + 2.0),
+        }),
+        field: v.style(ui.Style {
+            bg: .Some(t.surface),
+            border: .Some(t.border),
+            border_w: 1.0,
+            radius: RADIUS_CONTROL,
+            pad: ui.Insets.xy(SPACE_MD, SPACE_SM),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
+        }),
+        bar: v.style(ui.Style { bg: .Some(accent()), radius: SPACE_XS }),
+        bar_track: v.style(ui.Style { bg: .Some(t.border), radius: SPACE_XS }),
+        banner: v.style(ui.Style {
+            bg: .Some(accent_soft()),
+            border: .Some(accent()),
+            border_w: 1.0,
+            radius: RADIUS_CARD,
+            pad: ui.Insets.xy(SPACE_MD, SPACE_SM),
+        }),
+        banner_text: v.style(ui.Style {
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
+        }),
+    }
+}
+
+/// One Lucide UI icon, inked to match surrounding text. Drawn as
+/// canvas strokes from the generated geometry in icons.blood —
+/// IconKind.File would show the Finder icon for a PNG path (a
+/// generic document), never the icon itself. See DESIGN.md.
+pub fn ui_icon(
+    mut v: ui.View<Msg>,
+    key: str,
+    name: str,
+    size: f32,
+    color: ui.Color,
+) {
+    v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
+        paint_lucide_icon(mut c, name, size, color)
+    })
+}
+
+/// Root layout: sidebar navigation, content fills the rest. The
+/// System Settings pattern — navigation and status never compete
+/// with the page for vertical space.
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let st = styles(mut v)
+    v.row("root", ui.Box { h: .Fill, style: st.root }) { mut v =>
+        sidebar(s, mut v, st)
+        v.col(
+            "content",
+            ui.Box { w: .Fill, h: .Fill, gap: SPACE_MD, style: st.content },
+        ) { mut v =>
+            match s.tab {
+                .Emoji => draw_emoji(s, mut v, st)
+                .Stats => draw_stats(s, mut v, st)
+                .Settings => draw_settings(s, mut v, st)
+                .Setup => draw_setup(s, mut v, st)
+            }
+        }
+    }
+}
+
+priv fn sidebar(s: State, mut v: ui.View<Msg>, st: Styles) {
+    let tabs: Vec<(Tab, str, str)> = [
+        (.Emoji, "smile", "Emoji"),
+        (.Stats, "chart-column", "Stats"),
+        (.Settings, "settings", "Settings"),
+        (.Setup, "sparkles", "Setup"),
+    ]
+    v.col(
+        "sidebar",
+        ui.Box { w: .Fixed(SIDEBAR_W), h: .Fill, gap: SPACE_XS, style: st.sidebar },
+    ) { mut v =>
+        v.text("brand", "🩸 Plasmoji", st.brand)
+        v.rect("brand-gap", ui.Box { h: .Fixed(SPACE_MD) })
+        for pair in tabs {
+            let active = s.tab == pair.0
+            let style = if active { st.nav_active } else { st.nav }
+            let color = if active {
+                ui.Color.from_rgb(0xffffffu32, 1.0)
+            } else {
+                ui.Theme.dark().muted
+            }
+            v.row(
+                "nav-${pair.2}",
+                ui.Box { w: .Fill, align: .Center, gap: SPACE_SM, style },
+            ) { mut v =>
+                ui_icon(mut v, "icon", pair.1.clone(), ICON_NAV, color)
+                v.text("label", pair.2.clone(), style)
+            }
+            v.on_click(Msg.ShowTab(pair.0))
+        }
+        v.space()
+        sidebar_status(s, mut v, st)
+        v.text("version", "Plasmoji 0.1.0", st.small)
+    }
+}
+
+/// Live daemon state at the sidebar's foot: green means
+/// type-anywhere works right now.
+priv fn sidebar_status(s: State, mut v: ui.View<Msg>, st: Styles) {
+    let (label, color) = match s.permission {
+        .Granted => ("Watching", good())
+        .Waiting => ("Needs permission", warn())
+        .Unavailable => ("Picker only", ui.Theme.dark().muted)
+        .Unknown => ("Daemon not seen", ui.Theme.dark().muted)
+    }
+    let dot = v.style(ui.Style {
+        color: .Some(color),
+        font: ui.Font.sized(TYPE_LABEL, ui.FACE_SEMIBOLD),
+    })
+    v.row(
+        "status",
+        ui.Box {
+            align: .Center,
+            gap: SPACE_XS + 2.0,
+            pad: ui.Insets.xy(SPACE_SM, SPACE_XS),
+        },
+    ) { mut v =>
+        v.text("dot", "●", dot)
+        v.text("label", label, st.small)
+    }
+}
+
+/// Page heading with an optional quiet note on the right.
+pub fn page_head(mut v: ui.View<Msg>, st: Styles, title: str, note: str) {
+    v.row("page-head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.text("page-title", title, st.page_title)
+        v.space()
+        if !note.is_empty() {
+            v.text("page-note", note, st.small)
+        }
+    }
+}
+
+/// Hairline between rows inside a card.
+pub fn divider(mut v: ui.View<Msg>, st: Styles, key: str) {
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st.divider })
+}
+
+/// Label-left, control-right: the settings row. The label column is
+/// fixed so controls align down the card; the control flexes.
+pub fn setting_row(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    label: str,
+    control: |mut ui.View<Msg>| -> (),
+) {
+    v.row(key, ui.Box { align: .Center, gap: SPACE_MD }) { mut v =>
+        v.text_box("label", label, .Fixed(LABEL_COL_W), .Hug, st.body)
+        control(mut v)
+    }
+}
+
+/// A titled card: section label, one-line explanation, controls.
+pub fn section(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    title: str,
+    blurb: str,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(key, ui.Box { gap: SPACE_XS + 2.0 }) { mut v =>
+        v.text("title", title, st.section_label)
+        if !blurb.is_empty() {
+            v.text("blurb", blurb, st.muted)
+        }
+        v.col("card", ui.Box { gap: SPACE_SM, style: st.card }) { mut v =>
+            body(mut v)
+        }
+    }
+}
+
+/// One segmented track: options share a container, the selected
+/// segment is outlined and filled. Segments FLEX to the available
+/// width (fill sizing, like the category chips) so the control can
+/// never clip at narrow window widths — fixed segment widths cut
+/// the last options off on Tyler's smaller window (2026-12-30).
+/// Each segment is a container with a text label and a click
+/// handler, because hug-sized styled buttons did not render their
+/// labels on macOS.
+pub fn segmented(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    options: Vec<(str, bool, Msg)>,
+) {
+    v.row(
+        key,
+        ui.Box { w: .Fill, h: .Fixed(CONTROL_SEGMENTED_H), gap: 2.0, style: st.track },
+    ) { mut v =>
+        for i in 0..options.len() {
+            let option = options[i]
+            let style = if option.1 { st.segment_on } else { st.segment }
+            let label_style = v.style(ui.Style {
+                color: .Some(if option.1 {
+                    ui.Color.from_rgb(0xffffffu32, 1.0)
+                } else {
+                    ink()
+                }),
+                font: ui.Font.aligned(TYPE_HEADING, ui.FACE_SEMIBOLD, .Center),
+            })
+            v.row(
+                "${key}-${i}",
+                ui.Box { w: .Fill, h: .Fill, align: .Center, style },
+            ) { mut v =>
+                v.text_box("label", option.0.clone(), .Fill, .Hug, label_style)
+            }
+            v.on_click(option.2.clone())
+        }
+    }
+}
+
+/// An on/off switch at macOS proportions (38×22, knob 18): pill
+/// track, white knob, accent when on. Hand-built from rects —
+/// `View.toggle_on` is only a button with a label, and an empty
+/// label rendered as a plain black square.
+pub fn switch(mut v: ui.View<Msg>, st: Styles, key: str, on: bool, move msg: Msg) {
+    let t = ui.Theme.dark()
+    let track = v.style(ui.Style {
+        bg: .Some(if on { accent() } else { t.border }),
+        corners: .Capsule,
+        pad: ui.Insets.all(2.0),
+    })
+    let knob = v.style(ui.Style {
+        bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
+        corners: .Capsule,
+    })
+    v.row(
+        key,
+        ui.Box { w: .Fixed(TOGGLE_W), h: .Fixed(TOGGLE_H), align: .Center, style: track },
+    ) { mut v =>
+        if on {
+            v.space()
+        }
+        v.rect("knob", ui.Box { w: .Fixed(TOGGLE_KNOB), h: .Fixed(TOGGLE_KNOB), style: knob })
+        if !on {
+            v.space()
+        }
+    }
+    v.on_click(move msg)
+    let _ = st
+}
+
+/// A selectable pill with an optional Lucide icon (custom-entry
+/// kind, …). Container + icon + text + click, like `segmented`,
+/// so the label always renders.
+pub fn chip(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    icon_name: str,
+    label: str,
+    active: bool,
+    move msg: Msg,
+) {
+    let style = if active { st.chip_active } else { st.chip }
+    let color = if active {
+        ui.Color.from_rgb(0xffffffu32, 1.0)
+    } else {
+        ink()
+    }
+    let label_style = v.style(ui.Style {
+        color: .Some(color),
+        font: ui.Font.aligned(TYPE_LABEL, ui.FACE_SEMIBOLD, .Center),
+    })
+    // Hug, not the Fill default: a Fill chip row inside another
+    // row splits the leftover width with any spacer beside it.
+    v.row(
+        key,
+        ui.Box { w: .Hug, align: .Center, gap: SPACE_XS + 2.0, style },
+    ) { mut v =>
+        if !icon_name.is_empty() {
+            ui_icon(mut v, "icon", icon_name, ICON_INLINE, color)
+        }
+        v.text_box("label", label, .Hug, .Hug, label_style)
+    }
+    v.on_click(move msg)
+}
+
+/// A selectable pill that stretches to fill its share of the row, so a
+/// row of them spans the full window width edge to edge. Category
+/// chips keep their emoji — emoji are the content there.
+pub fn chip_fill(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    label: str,
+    active: bool,
+    move msg: Msg,
+) {
+    let style = if active { st.chip_active } else { st.chip }
+    v.button_box(key, label, .Fill, .Hug, style, move msg)
+}
+
+/// Icon + text action (Add app…, Done, …): container + icon + text
+/// + click, sized to the button token.
+pub fn icon_action(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    icon_name: str,
+    label: str,
+    move msg: Msg,
+) {
+    // Hug, not the Fill default (Box.w defaults to Fill): as a
+    // second Fill child beside v.space() this row split the
+    // leftover width with the spacer, so the icon floated
+    // mid-card and shifted with each row's label length — the
+    // cascading remove icons on Tyler's screenshot (2026-12-30).
+    v.row(
+        key,
+        ui.Box { w: .Hug, align: .Center, gap: SPACE_XS, style: st.danger },
+    ) { mut v =>
+        ui_icon(mut v, "icon", icon_name, ICON_INLINE, ui.Theme.dark().muted)
+        v.text("label", label, st.danger)
+    }
+    v.on_click(move msg)
+}
+
+/// Friendly nothing-here-yet state: icon or emoji, plain words,
+/// no dead end. `icon` names a Lucide icon; empty means `emoji`.
+pub struct EmptyState {
+    emoji: str
+    icon: str
+    title: str
+    blurb: str
+}
+
+pub fn empty_state(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    key: str,
+    empty: EmptyState,
+) {
+    v.col(
+        key,
+        ui.Box {
+            align: .Center,
+            gap: SPACE_XS + 2.0,
+            style: st.card,
+            pad: ui.Insets.all(SPACE_XXL),
+        },
+    ) { mut v =>
+        if empty.icon.is_empty() {
+            let glyph = v.style(ui.Style {
+                font: ui.Font.aligned(TYPE_HERO_EMOJI, ui.FACE_REGULAR, .Center),
+            })
+            v.text("emoji", empty.emoji.clone(), glyph)
+        } else {
+            ui_icon(
+                mut v,
+                "icon",
+                empty.icon.clone(),
+                ICON_EMPTY,
+                ui.Theme.dark().muted,
+            )
+        }
+        v.text("title", empty.title.clone(), st.heading)
+        v.text("blurb", empty.blurb.clone(), st.muted)
+    }
+}
+
+/// A section whose Add action lives in the header row, so lists do
+/// not spend a footer row on a single button.
+pub struct SectionHead {
+    key: str
+    title: str
+    blurb: str
+    action_label: str
+}
+
+pub fn section_action(
+    mut v: ui.View<Msg>,
+    st: Styles,
+    head: SectionHead,
+    move action: Msg,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    v.col(head.key.clone(), ui.Box { gap: SPACE_XS + 2.0 }) { mut v =>
+        v.row("head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+            v.text("title", head.title.clone(), st.section_label)
+            v.space()
+            icon_action(mut v, st, "action", "plus", head.action_label.clone(), move action)
+        }
+        if !head.blurb.is_empty() {
+            v.text("blurb", head.blurb.clone(), st.muted)
+        }
+        v.col("card", ui.Box { gap: SPACE_SM, style: st.card }) { mut v =>
+            body(mut v)
+        }
+    }
+}

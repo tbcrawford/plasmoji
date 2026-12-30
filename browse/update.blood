@@ -1,0 +1,241 @@
+namespace plasmoji_browse
+
+// Every state change in one exhaustive match. Settings mutate `cfg`
+// and persist immediately; the daemon hot-reloads within ~2 seconds.
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env }
+{
+    match move msg {
+        .Tick => {
+            refresh_status(mut s)
+            s.usage = plasmoji_core.stats_parse(
+                std.sys.Fs.read_text(std.path.join(s.dir, "stats.txt")) ?? "",
+            )
+            match take_tab_request(s.dir.clone()) {
+                .Some(tab) => s.tab = tab
+                .None => {}
+            }
+            cmds.after(std.time.seconds(1), Msg.Tick)
+        }
+        .ShowTab(tab) => {
+            s.tab = tab
+            s.copied = ""
+            s.picker_open = false
+            refresh_status(mut s)
+            if tab == Tab.Settings {
+                ensure_apps(mut s)
+            }
+        }
+        .SetQuery(text) => {
+            s.query = text
+            s.copied = ""
+        }
+        .PickCategory(category) => {
+            s.category = category
+            s.copied = ""
+        }
+        .CopyHit(index) => {
+            let (hits, _heading) = visible_hits(s)
+            if index < hits.len() {
+                let h = hits[index]
+                if copy_to_clipboard(plasmoji_core.hit_insert_text(h)) {
+                    s.copied = h.emoji.clone()
+                }
+            }
+        }
+        .SetTrigger(code) => {
+            s.cfg.trigger_char = code
+            save_config(mut s)
+        }
+        .SetTriggerCustom(text) => {
+            s.trigger_custom = text
+            // One character is a complete answer: apply it immediately,
+            // no separate Use button to hunt for.
+            match first_char(s.trigger_custom.trim()) {
+                .Some(code) => {
+                    if s.trigger_custom.trim().len() == plasmoji_core.encode_codepoint(code).len() {
+                        s.cfg.trigger_char = code
+                        save_config(mut s)
+                    }
+                }
+                .None => {}
+            }
+        }
+        .ApplyTriggerCustom => {
+            let first = first_char(s.trigger_custom.trim())
+            match first {
+                .Some(code) => {
+                    s.cfg.trigger_char = code
+                    s.trigger_custom = ""
+                    s.form_error = ""
+                    save_config(mut s)
+                }
+                .None => s.form_error = "Type one character to use as the trigger."
+            }
+        }
+        .SetSkinTone(tone) => {
+            s.cfg.skin_tone = tone
+            save_config(mut s)
+        }
+        .SetFuzzy(on) => {
+            s.cfg.fuzzy = on
+            save_config(mut s)
+        }
+        .SetExcludeAdd(text) => s.exclude_add = text
+        .AddExclusion => {
+            let app = s.exclude_add.trim().clone()
+            if app.is_empty() {
+                s.form_error = "Enter the app's identifier first."
+            } else if s.cfg.excluded_apps.contains(app) {
+                s.form_error = "${app_display_name(app, s.installed_apps)} is already excluded."
+            } else {
+                s.cfg.excluded_apps.push(app)
+                s.exclude_add = ""
+                s.form_error = ""
+                save_config(mut s)
+            }
+        }
+        .RemoveExclusion(index) => {
+            if index < s.cfg.excluded_apps.len() {
+                s.cfg.excluded_apps = without(s.cfg.excluded_apps, index)
+                save_config(mut s)
+            }
+        }
+        .OpenPicker => {
+            ensure_apps(mut s)
+            s.picker_open = true
+            s.picker_query = ""
+            s.form_error = ""
+        }
+        .ClosePicker => s.picker_open = false
+        .SetPickerQuery(text) => s.picker_query = text
+        .PickApp(id) => {
+            // Picker rows toggle: click adds, click again removes.
+            if s.cfg.excluded_apps.contains(id) {
+                let kept: Vec<str> = []
+                for app in s.cfg.excluded_apps {
+                    if app != id {
+                        kept.push(app.clone())
+                    }
+                }
+                s.cfg.excluded_apps = kept
+            } else {
+                s.cfg.excluded_apps.push(id)
+            }
+            save_config(mut s)
+        }
+        .ToggleManual => s.manual_open = !s.manual_open
+        .ToggleCustomForm => s.custom_form_open = !s.custom_form_open
+        .SetCustomKind(kind) => s.custom_kind = kind
+        .SetCustomAlias(text) => s.custom_alias = text
+        .SetCustomValue(text) => s.custom_value = text
+        .AddCustom => add_custom(mut s)
+        .EditCustom(index) => {
+            if index < s.cfg.custom.len() {
+                let e = s.cfg.custom[index]
+                s.custom_kind = if e.image_path.is_empty() {
+                    CustomKind.Text
+                } else {
+                    CustomKind.Image
+                }
+                s.custom_alias = plasmoji_core.primary_alias(e)
+                s.custom_value = if e.image_path.is_empty() {
+                    e.insert_text.clone()
+                } else {
+                    e.image_path.clone()
+                }
+                s.custom_form_open = true
+                s.form_error = ""
+            }
+        }
+        .RemoveCustom(index) => {
+            if index < s.cfg.custom.len() {
+                s.cfg.custom = without(s.cfg.custom, index)
+                rebuild_entries(mut s)
+                save_config(mut s)
+            }
+        }
+        .OpenAccessibilitySettings => open_accessibility_settings()
+        .RefreshStatus => refresh_status(mut s)
+        .SetPractice(text) => s.practice = text
+        .GetStarted => {
+            std.sys.write_text(std.path.join(s.dir, "onboarded"), "yes\n") ?? {}
+            s.onboarded = true
+            s.tab = Tab.Emoji
+        }
+    }
+    // The first interaction starts the once-a-second heartbeat that
+    // keeps permission status, stats, and tab requests live.
+    if !s.ticking {
+        s.ticking = true
+        cmds.after(std.time.seconds(1), Msg.Tick)
+    }
+}
+
+priv fn add_custom(mut s: State) needs { std.sys.Fs } {
+    let alias = plasmoji_core.normalize_query(s.custom_alias)
+    let value = s.custom_value.trim().clone()
+    if alias.is_empty() {
+        s.form_error = "Give the shortcode a name, like shrug."
+        return
+    }
+    if value.is_empty() {
+        s.form_error = if s.custom_kind == CustomKind.Image {
+            "Add the path to the image or GIF file."
+        } else {
+            "Add the text this shortcode should insert."
+        }
+        return
+    }
+    // Saving over an existing alias replaces it: that is the edit flow.
+    let kept: Vec<plasmoji_core.Entry> = []
+    for e in s.cfg.custom {
+        if !e.aliases.contains(alias) {
+            kept.push(e.clone())
+        }
+    }
+    s.cfg.custom = kept
+    let is_image = s.custom_kind == CustomKind.Image
+    s.cfg.custom.push(plasmoji_core.Entry {
+        emoji: if is_image { "🖼️" } else { "🩸" },
+        aliases: [alias.clone()],
+        name: if is_image { "custom image" } else { "custom shortcut" },
+        category: "Custom",
+        tags: [],
+        skin_tones: false,
+        custom: true,
+        insert_text: if is_image { "" } else { unescape_form(value) },
+        image_path: if is_image { value } else { "" },
+    })
+    s.custom_alias = ""
+    s.custom_value = ""
+    s.form_error = ""
+    s.custom_form_open = false
+    rebuild_entries(mut s)
+    save_config(mut s)
+}
+
+/// The form speaks the same \n / \t shorthand the storage format does,
+/// so a signature can be typed on one line.
+priv fn unescape_form(text: str) -> str {
+    text.replace("\\n", "\n").replace("\\t", "\t")
+}
+
+priv fn first_char(text: str) -> Option<u32> {
+    for c in text.chars() {
+        let code: u32 = c
+        return .Some(code)
+    }
+    .None
+}
+
+priv fn without<T: std.Clone>(items: Vec<T>, index: u64) -> Vec<T> {
+    let out: Vec<T> = []
+    for i in 0..items.len() {
+        if i != index {
+            out.push(items[i].clone())
+        }
+    }
+    move out
+}

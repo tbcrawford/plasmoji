@@ -1,0 +1,311 @@
+namespace plasmoji
+
+// The daemon: shell events in, popup/insert actions out. All decisions
+// (trigger state, search, exclusions, stats) are made here in Blood;
+// the native shell only watches keys, draws the popup, and inserts.
+
+/// What the menu bar asked for, parsed once at the boundary.
+@derive(Copy, Eq)
+pub enum MenuAction {
+    OpenWindow
+    OpenSettings
+    Pause
+    Resume
+    Quit
+    Unknown
+}
+
+pub fn parse_menu_action(item: str) -> MenuAction {
+    match item {
+        "browse" => .OpenWindow
+        // "config" is the pre-Settings-tab menu item; old shells and
+        // muscle memory both land in the right place.
+        "settings" | "config" => .OpenSettings
+        "pause" => .Pause
+        "resume" => .Resume
+        "quit" => .Quit
+        _ => .Unknown
+    }
+}
+
+/// Open the window on a tab. The tab-request file covers both a fresh
+/// window (read on load) and one already open (polled every second).
+priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, Shell } {
+    request_tab(p, tab)
+    let _rc = Shell.open_browse()
+}
+
+pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
+    let p = paths()
+    let loaded = load_config(p)
+    let cfg = loaded.0
+    let config_text = loaded.1
+    let usage = load_usage(p)
+    let entries = all_entries(cfg)
+
+    // First run ever: open the window on Setup so granting
+    // Accessibility is a guided flow, not a mystery prompt.
+    if !is_onboarded(p) {
+        open_window(p, "setup")
+    }
+
+    let rc = Shell.init()
+    if rc == -1 {
+        // Permission missing (macOS Accessibility). Stay alive in the
+        // menu bar, keep the menu working, and retry until granted;
+        // exiting here looks exactly like "nothing happens" when the
+        // app is launched from Finder.
+        write_status(p, "waiting")
+        out("Plasmoji is waiting for Accessibility permission.\n")
+        out("Open Plasmoji and follow the Setup tab.\n")
+        let ticks: u64 = 0
+        while rc == -1 {
+            let event = shell_next_event(500)
+            if event == "quit" {
+                clear_status(p)
+                return 0
+            }
+            let parts = event.split("\t")
+            if (parts.get_cloned(0) ?? "") == "menu" {
+                if handle_menu(p, parse_menu_action(parts.get_cloned(1) ?? "")) {
+                    clear_status(p)
+                    return 0
+                }
+            }
+            ticks += 1
+            if ticks >= 4 {
+                ticks = 0
+                write_status(p, "waiting")
+                rc = Shell.init()
+            }
+        }
+    }
+    if rc != 0 {
+        write_status(p, "unavailable")
+        out("Plasmoji could not start watching the keyboard (code ${rc}).\n")
+        out("Run `plasmoji doctor` for what to fix.\n")
+        return 2
+    }
+    write_status(p, "granted")
+    out("🩸 Plasmoji is running. Type :smile: anywhere.\n")
+    let trigger = plasmoji_core.trigger_new(cfg.trigger_char)
+    let hits: Vec<plasmoji_core.Hit> = []
+    let paused = false
+    let frontmost = shell_frontmost_app()
+    let idle_ticks: u64 = 0
+    loop {
+        let event = shell_next_event(500)
+        if event.is_empty() {
+            idle_ticks += 1
+            if idle_ticks >= 4 {
+                idle_ticks = 0
+                // Heartbeat for the Setup tab, and pick up settings
+                // changes the window just saved.
+                write_status(p, "granted")
+                let fresh = load_config(p)
+                if fresh.1 != config_text {
+                    config_text = fresh.1
+                    cfg = fresh.0
+                    entries = all_entries(cfg)
+                    trigger.trigger_char = cfg.trigger_char
+                }
+            }
+            continue
+        }
+        let parts = event.split("\t")
+        let kind = parts.get_cloned(0) ?? ""
+        match kind {
+            "quit" => {
+                Shell.hide_popup()
+                clear_status(p)
+                return 0
+            }
+            "menu" => {
+                let action = parse_menu_action(parts.get_cloned(1) ?? "")
+                match action {
+                    .Pause => {
+                        paused = true
+                        Shell.set_paused(1i32)
+                        Shell.hide_popup()
+                        trigger.active = false
+                    }
+                    .Resume => {
+                        paused = false
+                        Shell.set_paused(0i32)
+                    }
+                    .Quit => {
+                        Shell.hide_popup()
+                        clear_status(p)
+                        return 0
+                    }
+                    _ => {
+                        if handle_menu(p, action) {
+                            clear_status(p)
+                            return 0
+                        }
+                    }
+                }
+            }
+            "app" => {
+                frontmost = parts.get_cloned(1) ?? ""
+                if plasmoji_core.config_is_excluded(cfg, frontmost) && trigger.active {
+                    trigger.active = false
+                    Shell.hide_popup()
+                }
+            }
+            "click" => {
+                let index = std.num.parse_u64(parts.get_cloned(1) ?? "") ?? 0
+                if trigger.active && index < hits.len() {
+                    insert_hit(hits[index], trigger.query.len() + 1, mut usage, p)
+                    trigger.active = false
+                    trigger.query = ""
+                    Shell.hide_popup()
+                }
+            }
+            "key" => {
+                if paused || plasmoji_core.config_is_excluded(cfg, frontmost) {
+                    continue
+                }
+                let name = parts.get_cloned(1) ?? ""
+                let mods = std.num.parse_u64(parts.get_cloned(2) ?? "") ?? 0
+                let key = decode_key(name, mods)
+                let action = plasmoji_core.trigger_key(mut trigger, key, hits.len())
+                match action {
+                    .None => {}
+                    .Hide => Shell.hide_popup()
+                    .Show { query, selected } => {
+                        hits = plasmoji_core.search(
+                            entries,
+                            query,
+                            8,
+                            cfg.skin_tone,
+                            cfg.fuzzy,
+                            usage,
+                        )
+                        if hits.is_empty() {
+                            Shell.hide_popup()
+                        } else {
+                            Shell.show_popup(
+                                std.bytes.of_str(popup_lines(hits)),
+                                selected.to_i32(),
+                            )
+                        }
+                    }
+                    .Insert { index, delete_chars } => {
+                        if index < hits.len() {
+                            insert_hit(hits[index], delete_chars, mut usage, p)
+                        }
+                        Shell.hide_popup()
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Menu actions that don't touch daemon state. Returns true on quit
+/// (only reachable from the waiting-for-permission loop).
+priv fn handle_menu(p: Paths, action: MenuAction) -> bool
+    needs { std.sys.Fs, Shell }
+{
+    match action {
+        .OpenWindow => {
+            open_window(p, if is_onboarded(p) { "emoji" } else { "setup" })
+            false
+        }
+        .OpenSettings => {
+            open_window(p, "settings")
+            false
+        }
+        .Quit => true
+        _ => false
+    }
+}
+
+priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
+    let out_text = ""
+    let first = true
+    for h in hits {
+        if !first {
+            out_text.push("\n")
+        }
+        first = false
+        out_text.push("${h.emoji}\t:${h.alias}:\t${h.name}")
+    }
+    move out_text
+}
+
+priv fn insert_hit(
+    h: plasmoji_core.Hit,
+    delete_chars: u64,
+    mut usage: Map<str, u64>,
+    p: Paths,
+) needs { std.sys.Fs, Shell } {
+    if h.image_path.is_empty() {
+        Shell.insert(
+            std.bytes.of_str(plasmoji_core.hit_insert_text(h)),
+            delete_chars.to_i32(),
+        )
+    } else {
+        Shell.insert_file(std.bytes.of_str(h.image_path), delete_chars.to_i32())
+    }
+    plasmoji_core.stats_record(mut usage, h.alias)
+    std.sys.write_text(p.stats, plasmoji_core.stats_serialize(usage)) ?? {}
+}
+
+/// Shell key name + modifiers -> core Key. Ctrl/Alt/Cmd chords reset the
+/// trigger (they are shortcuts, not typing); Shift alone is typing.
+pub fn decode_key(name: str, mods: u64) -> plasmoji_core.Key {
+    if mods & 14 != 0 {
+        return .Other
+    }
+    match name {
+        "backspace" => .Backspace
+        "enter" => .Enter
+        "tab" => .Tab
+        "escape" => .Escape
+        "up" => .Up
+        "down" => .Down
+        "other" => .Other
+        _ => {
+            let ch: u32 = 0
+            for c in name.chars() {
+                let code: u32 = c
+                ch = code
+                break
+            }
+            if ch == 0 { .Other } else { .Char { ch } }
+        }
+    }
+}
+
+test "key decoding" {
+    assert decode_key("a", 0) == .Char { ch: 97 }
+    assert decode_key(":", 1) == .Char { ch: 58 }
+    assert decode_key("enter", 0) == .Enter
+    assert decode_key("a", 8) == .Other
+    assert decode_key("other", 0) == .Other
+}
+
+test "menu actions parse, including the legacy config item" {
+    assert parse_menu_action("browse") == .OpenWindow
+    assert parse_menu_action("settings") == .OpenSettings
+    assert parse_menu_action("config") == .OpenSettings
+    assert parse_menu_action("pause") == .Pause
+    assert parse_menu_action("quit") == .Quit
+    assert parse_menu_action("bogus") == .Unknown
+}
+
+test "popup lines are tab-separated rows" {
+    let usage: Map<str, u64> = Map.new()
+    let hits = plasmoji_core.search(
+        plasmoji_core.builtin_entries(),
+        "smile",
+        2,
+        0,
+        true,
+        usage,
+    )
+    assert popup_lines(hits).starts_with("😄\t:smile:\t")
+}

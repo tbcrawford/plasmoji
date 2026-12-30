@@ -1,0 +1,238 @@
+namespace plasmoji_core
+
+/// Keys the shell reports, normalized across macOS and Linux.
+@derive(Copy, Eq)
+pub enum Key {
+    Char { ch: u32 }
+    Backspace
+    Enter
+    Tab
+    Escape
+    Up
+    Down
+    Other
+}
+
+/// What the shell should do after a key. The typed characters themselves
+/// have already reached the user's app (Rocket-style); choosing a hit
+/// deletes `delete_chars` of them and inserts the replacement.
+@derive(Eq)
+pub enum Action {
+    None
+    Show { query: str, selected: u64 }
+    Hide
+    Insert { index: u64, delete_chars: u64 }
+}
+
+/// The `:shortcode:` typing state machine. Pure: feed keys, get actions.
+/// `result_count` is how many hits the current query produced, so Enter
+/// with no results falls through to the app instead of being swallowed.
+pub struct Trigger {
+    pub active: bool
+    pub query: str
+    pub selected: u64
+    pub prev_was_boundary: bool
+    pub trigger_char: u32
+}
+
+pub fn trigger_new(trigger_char: u32) -> Trigger {
+    Trigger {
+        active: false,
+        query: "",
+        selected: 0,
+        prev_was_boundary: true,
+        trigger_char,
+    }
+}
+
+priv fn is_query_char(ch: u32) -> bool {
+    (ch >= 97 && ch <= 122)
+        || (ch >= 65 && ch <= 90)
+        || (ch >= 48 && ch <= 57)
+        || ch == 95
+        || ch == 43
+        || ch == 45
+}
+
+priv fn is_boundary(ch: u32) -> bool {
+    ch == 32 || ch == 10 || ch == 9 || ch == 40 || ch == 91 || ch == 123
+        || ch == 34 || ch == 39
+}
+
+pub fn trigger_key(mut t: Trigger, key: Key, result_count: u64) -> Action {
+    match key {
+        .Char { ch } => trigger_char_key(mut t, ch, result_count)
+        .Backspace => {
+            if !t.active {
+                t.prev_was_boundary = true
+                .None
+            } else if t.query.is_empty() {
+                t.active = false
+                .Hide
+            } else {
+                t.query = t.query[0..(t.query.len() - 1)].clone()
+                t.selected = 0
+                if t.query.is_empty() {
+                    .Hide
+                } else {
+                    .Show { query: t.query.clone(), selected: 0 }
+                }
+            }
+        }
+        .Enter | .Tab => {
+            if t.active && result_count > 0 && !t.query.is_empty() {
+                let index = if t.selected < result_count { t.selected } else { 0 }
+                let delete_chars = t.query.len() + 1
+                t.active = false
+                t.query = ""
+                t.selected = 0
+                t.prev_was_boundary = false
+                .Insert { index, delete_chars }
+            } else {
+                if t.active {
+                    t.active = false
+                    t.query = ""
+                }
+                t.prev_was_boundary = true
+                .None
+            }
+        }
+        .Escape => {
+            if t.active {
+                t.active = false
+                t.query = ""
+                t.selected = 0
+                .Hide
+            } else {
+                .None
+            }
+        }
+        .Down => {
+            if t.active && result_count > 0 {
+                t.selected = (t.selected + 1) % result_count
+                .Show { query: t.query.clone(), selected: t.selected }
+            } else {
+                .None
+            }
+        }
+        .Up => {
+            if t.active && result_count > 0 {
+                t.selected = if t.selected == 0 {
+                    result_count - 1
+                } else {
+                    t.selected - 1
+                }
+                .Show { query: t.query.clone(), selected: t.selected }
+            } else {
+                .None
+            }
+        }
+        .Other => {
+            let was_active = t.active
+            t.active = false
+            t.query = ""
+            t.selected = 0
+            t.prev_was_boundary = true
+            if was_active { .Hide } else { .None }
+        }
+    }
+}
+
+priv fn trigger_char_key(mut t: Trigger, ch: u32, result_count: u64) -> Action {
+    if !t.active {
+        if ch == t.trigger_char && t.prev_was_boundary {
+            t.active = true
+            t.query = ""
+            t.selected = 0
+        }
+        t.prev_was_boundary = is_boundary(ch)
+        return .None
+    }
+    if ch == t.trigger_char {
+        // Closing colon: `:smile:` inserts the top hit immediately.
+        if !t.query.is_empty() && result_count > 0 {
+            let index = if t.selected < result_count { t.selected } else { 0 }
+            let delete_chars = t.query.len() + 2
+            t.active = false
+            t.query = ""
+            t.selected = 0
+            t.prev_was_boundary = false
+            return .Insert { index, delete_chars }
+        }
+        t.active = false
+        t.query = ""
+        t.prev_was_boundary = false
+        return .Hide
+    }
+    if is_query_char(ch) {
+        t.query.push(encode_codepoint(ch))
+        t.selected = 0
+        t.prev_was_boundary = false
+        return .Show { query: t.query.clone(), selected: 0 }
+    }
+    t.active = false
+    t.query = ""
+    t.selected = 0
+    t.prev_was_boundary = is_boundary(ch)
+    .Hide
+}
+
+/// True while the popup should be swallowing Enter/Tab/arrows/Escape.
+pub fn trigger_popup_open(t: Trigger, result_count: u64) -> bool {
+    t.active && !t.query.is_empty() && result_count > 0
+}
+
+test "typing :smile and Enter inserts the top hit" {
+    let t = trigger_new(58)
+    assert trigger_key(mut t, .Char { ch: 58 }, 0) == .None
+    assert trigger_key(mut t, .Char { ch: 115 }, 3) == .Show { query: "s", selected: 0 }
+    trigger_key(mut t, .Char { ch: 109 }, 3)
+    trigger_key(mut t, .Char { ch: 105 }, 3)
+    trigger_key(mut t, .Char { ch: 108 }, 3)
+    trigger_key(mut t, .Char { ch: 101 }, 3)
+    assert trigger_key(mut t, .Enter, 3) == .Insert { index: 0, delete_chars: 6 }
+    assert !t.active
+}
+
+test "closing colon inserts, arrows move selection" {
+    let t = trigger_new(58)
+    trigger_key(mut t, .Char { ch: 58 }, 0)
+    trigger_key(mut t, .Char { ch: 115 }, 4)
+    assert trigger_key(mut t, .Down, 4) == .Show { query: "s", selected: 1 }
+    assert trigger_key(mut t, .Up, 4) == .Show { query: "s", selected: 0 }
+    assert trigger_key(mut t, .Up, 4) == .Show { query: "s", selected: 3 }
+    assert trigger_key(mut t, .Char { ch: 58 }, 4) == .Insert { index: 3, delete_chars: 3 }
+}
+
+test "colon mid-word does not trigger, space and escape cancel" {
+    let t = trigger_new(58)
+    trigger_key(mut t, .Char { ch: 104 }, 0)
+    trigger_key(mut t, .Char { ch: 105 }, 0)
+    assert trigger_key(mut t, .Char { ch: 58 }, 0) == .None
+    assert !t.active
+    trigger_key(mut t, .Char { ch: 32 }, 0)
+    trigger_key(mut t, .Char { ch: 58 }, 0)
+    assert t.active
+    trigger_key(mut t, .Char { ch: 120 }, 0)
+    assert trigger_key(mut t, .Char { ch: 32 }, 0) == .Hide
+    assert !t.active
+    trigger_key(mut t, .Char { ch: 58 }, 0)
+    trigger_key(mut t, .Char { ch: 120 }, 2)
+    assert trigger_key(mut t, .Escape, 2) == .Hide
+}
+
+test "backspace shrinks then cancels, enter with no results passes" {
+    let t = trigger_new(58)
+    trigger_key(mut t, .Char { ch: 58 }, 0)
+    trigger_key(mut t, .Char { ch: 97 }, 1)
+    trigger_key(mut t, .Char { ch: 98 }, 1)
+    assert trigger_key(mut t, .Backspace, 1) == .Show { query: "a", selected: 0 }
+    assert trigger_key(mut t, .Backspace, 1) == .Hide
+    assert trigger_key(mut t, .Backspace, 0) == .Hide
+    assert !t.active
+    trigger_key(mut t, .Char { ch: 32 }, 0)
+    trigger_key(mut t, .Char { ch: 58 }, 0)
+    trigger_key(mut t, .Char { ch: 122 }, 0)
+    trigger_key(mut t, .Char { ch: 122 }, 0)
+    assert trigger_key(mut t, .Enter, 0) == .None
+}

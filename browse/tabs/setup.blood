@@ -1,0 +1,204 @@
+namespace plasmoji_browse
+
+// First-run onboarding and, afterwards, the diagnostics drawer.
+// One job on day one: get Accessibility granted without a treasure
+// hunt through System Settings, and make clear why it's needed.
+
+pub fn draw_setup(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.scroll("setup-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("sections", ui.Box { gap: SPACE_MD }) { mut v =>
+            hero(s, mut v, st)
+            if is_macos() {
+                permission_card(s, mut v, st)
+            } else {
+                linux_card(s, mut v, st)
+            }
+            try_it_card(s, mut v, st)
+            diagnostics_card(s, mut v, st)
+        }
+    }
+}
+
+priv fn hero(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.col(
+        "hero",
+        ui.Box { align: .Center, gap: SPACE_XS + 2.0, style: st.card, pad: ui.Insets.all(SPACE_LG) },
+    ) { mut v =>
+        let drop = v.style(ui.Style {
+            font: ui.Font.aligned(TYPE_HERO_EMOJI, ui.FACE_REGULAR, .Center),
+        })
+        v.text("drop", "🩸", drop)
+        v.text(
+            "welcome",
+            if s.onboarded { "Plasmoji is set up" } else { "Welcome to Plasmoji" },
+            st.title,
+        )
+        v.text(
+            "pitch",
+            "Type ${trigger_text(s)}smile${trigger_text(s)}, press Enter, get 😄.",
+            st.muted,
+        )
+    }
+}
+
+priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section(
+        mut v,
+        st,
+        "permission",
+        "ACCESSIBILITY",
+        "Lets Plasmoji see ${trigger_text(s)}shortcodes${trigger_text(s)} in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac.",
+    ) { mut v =>
+        match s.permission {
+            .Granted => {
+                v.row("granted", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                    ui_icon(mut v, "check", "check", ICON_EMPTY, good())
+                    v.col("words", ui.Box { gap: 2.0 }) { mut v =>
+                        v.text("state", "Accessibility is granted", st.heading)
+                        v.text(
+                            "detail",
+                            "Plasmoji is watching for ${trigger_text(s)}shortcodes${trigger_text(s)} in every app.",
+                            st.muted,
+                        )
+                    }
+                }
+                if !s.onboarded {
+                    v.button_styled(
+                        "get-started",
+                        if s.onboarded { "Go to Emoji  →" } else { "Get started  →" },
+                        st.primary,
+                        Msg.GetStarted,
+                    )
+                }
+            }
+            .Waiting | .Unknown => {
+                v.text("step1", "1.  Click the button below — System Settings opens at the right pane.", st.body)
+                v.text("step2", "2.  Turn on the switch next to Plasmoji.", st.body)
+                v.text("step3", "3.  Come back here. This page notices on its own — no relaunch.", st.body)
+                v.row("actions", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                    v.button_styled(
+                        "open-settings",
+                        "Open Accessibility Settings",
+                        st.primary,
+                        Msg.OpenAccessibilitySettings,
+                    )
+                    v.button_styled("refresh", "Check again", st.ghost, Msg.RefreshStatus)
+                }
+                v.text(
+                    "waiting",
+                    if s.permission == Permission.Waiting {
+                        "Waiting for the switch… the menu bar droplet has a ! until then."
+                    } else {
+                        "Waiting to hear from the Plasmoji daemon. If this never changes, launch Plasmoji from Applications."
+                    },
+                    st.muted,
+                )
+            }
+            .Unavailable => {
+                v.text(
+                    "unavailable",
+                    "Type-anywhere isn't available in this session, but the Emoji tab still works as a picker.",
+                    st.body,
+                )
+            }
+        }
+    }
+}
+
+priv fn linux_card(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section(
+        mut v,
+        st,
+        "linux",
+        "LINUX",
+        "X11 lets Plasmoji watch for shortcodes everywhere. Wayland deliberately doesn't, so there it's a hotkey picker: search, click, paste.",
+    ) { mut v =>
+        match s.permission {
+            .Granted => v.text(
+                "state",
+                "The daemon is watching — type ${trigger_text(s)}smile${trigger_text(s)} in any app.",
+                st.body,
+            )
+            .Unavailable => v.text(
+                "state",
+                "Picker mode (Wayland). Bind `plasmoji browse` to a hotkey in your compositor settings.",
+                st.body,
+            )
+            _ => v.text(
+                "state",
+                "No daemon seen yet. Run `plasmoji` in a terminal, or enable autostart with scripts/build-linux.sh --autostart.",
+                st.body,
+            )
+        }
+        v.button_styled("refresh", "Check again", st.ghost, Msg.RefreshStatus)
+        if !s.onboarded {
+            v.button_styled("get-started", if s.onboarded { "Go to Emoji  →" } else { "Get started  →" }, st.primary, Msg.GetStarted)
+        }
+    }
+}
+
+priv fn try_it_card(s: State, mut v: ui.View<Msg>, st: Styles) {
+    let t = trigger_text(s)
+    section(
+        mut v,
+        st,
+        "try-it",
+        "TRY IT",
+        "In any app — Notes, Mail, your editor:",
+    ) { mut v =>
+        v.text("ex1", "${t}smile${t}  then Enter  →  😄", st.body)
+        v.text("ex2", "${t}thumbsup${t}  (closing trigger inserts immediately)  →  👍", st.body)
+        v.text("ex3", "${t}smi  then ↓ ↓ Enter picks the third match; Escape cancels", st.body)
+        v.field(
+            "practice",
+            "Try typing ${t}smile${t} here…",
+            s.practice.clone(),
+            ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+            |move text| Msg.SetPractice(move text),
+        )
+        if s.practice.contains("${t}smile${t}") {
+            v.text("practice-win", "That's it — in other apps, Enter swaps it for 😄.", st.muted)
+        }
+        v.text(
+            "ex4",
+            "Make it yours in Settings: your trigger, skin tone, excluded apps, and custom shortcodes like ${t}shrug${t}.",
+            st.muted,
+        )
+    }
+}
+
+priv fn diagnostics_card(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section(
+        mut v,
+        st,
+        "diagnostics",
+        "DIAGNOSTICS",
+        "For support questions; you should never need these day to day.",
+    ) { mut v =>
+        diag_row(mut v, st, "Daemon", match s.permission {
+            .Granted => "running, watching the keyboard"
+            .Waiting => "running, waiting for Accessibility"
+            .Unavailable => "picker only in this session"
+            .Unknown => "not seen — is Plasmoji running?"
+        })
+        diag_row(
+            mut v,
+            st,
+            "Version",
+            if s.daemon_version.is_empty() {
+                "Plasmoji 0.1.0 (Blood 0.0.28)"
+            } else {
+                "Plasmoji ${s.daemon_version} (Blood 0.0.28)"
+            },
+        )
+        diag_row(mut v, st, "Emoji available", "${s.entries.len()} (built-in + custom)")
+        diag_row(mut v, st, "Settings storage", s.dir.clone())
+    }
+}
+
+priv fn diag_row(mut v: ui.View<Msg>, st: Styles, label: str, value: str) {
+    v.row("diag-${label}", ui.Box { align: .Center, gap: SPACE_MD }) { mut v =>
+        v.text_box("label", label, .Fixed(LABEL_COL_W), .Hug, st.muted)
+        v.text("value", value, st.body)
+    }
+}

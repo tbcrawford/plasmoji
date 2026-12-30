@@ -1,0 +1,257 @@
+namespace plasmoji_core
+
+/// User configuration. The Settings tab in the Plasmoji window is the
+/// user-facing editor; this plain-text format is just its storage
+/// (config_serialize writes it, config_parse reads it, the daemon
+/// hot-reloads it). Format (one per line, `#` comments):
+///   trigger = :
+///   skin_tone = none|light|medium-light|medium|medium-dark|dark
+///   fuzzy = true
+///   exclude_app = com.apple.Terminal
+///   shortcut :shrug: = ¯\_(ツ)_/¯
+///   snippet :sig: = Thanks!\nTyler
+///   image :party: = /path/to/party.gif
+pub struct Config {
+    pub trigger_char: u32
+    pub skin_tone: u64
+    pub fuzzy: bool
+    pub excluded_apps: Vec<str>
+    pub custom: Vec<Entry>
+}
+
+pub fn config_default() -> Config {
+    Config {
+        trigger_char: 58,
+        skin_tone: 0,
+        fuzzy: true,
+        excluded_apps: ["com.apple.Terminal", "com.googlecode.iterm2", "com.tinyspeck.slackmacgap"],
+        custom: [],
+    }
+}
+
+pub fn config_parse(text: str) -> Config {
+    let cfg = config_default()
+    cfg.excluded_apps = []
+    let saw_exclusions = false
+    for raw_line in text.lines() {
+        let line = raw_line.trim()
+        if line.is_empty() || line.starts_with("#") {
+            continue
+        }
+        if line.starts_with("shortcut ") || line.starts_with("snippet ") {
+            parse_custom(mut cfg, line, false)
+        } else if line.starts_with("image ") {
+            parse_custom(mut cfg, line, true)
+        } else if line.contains("=") {
+            let at = line.find("=") ?? 0
+            let key = line[0..at].trim()
+            let value = line[(at + 1)..line.len()].trim()
+            match key {
+                "trigger" => {
+                    for c in value.chars() {
+                        let code: u32 = c
+                        cfg.trigger_char = code
+                        break
+                    }
+                }
+                "skin_tone" => cfg.skin_tone = parse_skin_tone(value)
+                "fuzzy" => cfg.fuzzy = value == "true"
+                "exclude_app" => {
+                    saw_exclusions = true
+                    if !value.is_empty() {
+                        cfg.excluded_apps.push(value)
+                    }
+                }
+                // Written by config_serialize when the user removed every
+                // exclusion, so the defaults do not come back.
+                "exclusions" => saw_exclusions = true
+                _ => {}
+            }
+        }
+    }
+    if !saw_exclusions {
+        cfg.excluded_apps = config_default().excluded_apps
+    }
+    move cfg
+}
+
+priv fn parse_custom(mut cfg: Config, line: str, is_image: bool) {
+    let rest = if line.starts_with("shortcut ") {
+        line[9..line.len()].trim()
+    } else if line.starts_with("snippet ") {
+        line[8..line.len()].trim()
+    } else {
+        line[6..line.len()].trim()
+    }
+    if !rest.contains("=") {
+        return
+    }
+    let at = rest.find("=") ?? 0
+    let alias = normalize_query(rest[0..at].trim())
+    let value = rest[(at + 1)..rest.len()].trim()
+    if alias.is_empty() || value.is_empty() {
+        return
+    }
+    cfg.custom.push(Entry {
+        emoji: if is_image { "🖼️" } else { "🩸" },
+        aliases: [alias.clone()],
+        name: if is_image { "custom image" } else { "custom shortcut" },
+        category: "Custom",
+        tags: [],
+        skin_tones: false,
+        custom: true,
+        insert_text: if is_image { "" } else { unescape(value) },
+        image_path: if is_image { value } else { "" },
+    })
+}
+
+priv fn unescape(s: str) -> str {
+    let out = ""
+    let escaped = false
+    for c in s.chars() {
+        if escaped {
+            escaped = false
+            match c {
+                110 => out.push("\n")
+                116 => out.push("\t")
+                92 => out.push("\\")
+                _ => {
+                    out.push("\\")
+                    out.push(encode_codepoint(c))
+                }
+            }
+        } else if c == 92 {
+            escaped = true
+        } else {
+            out.push(encode_codepoint(c))
+        }
+    }
+    if escaped {
+        out.push("\\")
+    }
+    move out
+}
+
+priv fn escape(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        match c {
+            92 => out.push("\\\\")
+            10 => out.push("\\n")
+            9 => out.push("\\t")
+            _ => out.push(encode_codepoint(c))
+        }
+    }
+    move out
+}
+
+/// Serialize a Config to the exact format config_parse reads. This is
+/// how the Settings tab persists; the file is storage, not UI.
+pub fn config_serialize(cfg: Config) -> str {
+    let out = "# Plasmoji settings storage. Edit in the Plasmoji window (Settings tab).\n"
+    out.push("trigger = ${encode_codepoint(cfg.trigger_char)}\n")
+    out.push("skin_tone = ${skin_tone_name(cfg.skin_tone)}\n")
+    out.push("fuzzy = ${if cfg.fuzzy { "true" } else { "false" }}\n")
+    if cfg.excluded_apps.is_empty() {
+        out.push("exclusions = none\n")
+    }
+    for app in cfg.excluded_apps {
+        out.push("exclude_app = ${app}\n")
+    }
+    for e in cfg.custom {
+        let alias = primary_alias(e)
+        if alias.is_empty() {
+            continue
+        }
+        if e.image_path.is_empty() {
+            out.push("snippet :${alias}: = ${escape(e.insert_text)}\n")
+        } else {
+            out.push("image :${alias}: = ${e.image_path}\n")
+        }
+    }
+    move out
+}
+
+pub fn parse_skin_tone(value: str) -> u64 {
+    match std.text.ascii_lower_str(value.trim()) {
+        "light" | "1" => 1
+        "medium-light" | "2" => 2
+        "medium" | "3" => 3
+        "medium-dark" | "4" => 4
+        "dark" | "5" => 5
+        _ => 0
+    }
+}
+
+pub fn skin_tone_name(tone: u64) -> str {
+    match tone {
+        1 => "light"
+        2 => "medium-light"
+        3 => "medium"
+        4 => "medium-dark"
+        5 => "dark"
+        _ => "none"
+    }
+}
+
+pub fn config_is_excluded(cfg: Config, app_id: str) -> bool {
+    cfg.excluded_apps.contains(app_id)
+}
+
+/// The starter config written on first run: the defaults, serialized.
+/// Users change these in the Plasmoji window's Settings tab.
+pub fn config_template() -> str {
+    config_serialize(config_default())
+}
+
+test "config parses settings, exclusions and customs" {
+    let cfg = config_parse(
+        "trigger = ;\nskin_tone = medium\nfuzzy = false\nexclude_app = com.example.App\nshortcut :shrug: = ¯\\_(ツ)_/¯\nsnippet :sig: = Hi\\nTyler\nimage :party: = /tmp/party.gif\n",
+    )
+    assert cfg.trigger_char == 59
+    assert cfg.skin_tone == 3
+    assert !cfg.fuzzy
+    assert config_is_excluded(cfg, "com.example.App")
+    assert cfg.custom.len() == 3
+    assert cfg.custom[0].aliases[0] == "shrug"
+    assert cfg.custom[1].insert_text == "Hi\nTyler"
+    assert cfg.custom[2].image_path == "/tmp/party.gif"
+}
+
+test "defaults exclude terminals and slack" {
+    let cfg = config_parse("")
+    assert cfg.trigger_char == 58
+    assert config_is_excluded(cfg, "com.apple.Terminal")
+    assert !config_is_excluded(cfg, "com.apple.TextEdit")
+}
+
+test "config serialize round-trips through parse" {
+    let cfg = config_parse(
+        "trigger = ;\nskin_tone = medium-dark\nfuzzy = false\nexclude_app = com.example.App\nexclude_app = org.other.Tool\nshortcut :shrug: = ¯\\_(ツ)_/¯\nsnippet :sig: = Thanks!\\nTyler\\t(end) \\\\ done\nimage :party: = /tmp/my party.gif\n",
+    )
+    let again = config_parse(config_serialize(cfg))
+    assert again.trigger_char == cfg.trigger_char
+    assert again.skin_tone == cfg.skin_tone
+    assert again.fuzzy == cfg.fuzzy
+    assert again.excluded_apps.len() == 2
+    assert again.excluded_apps[0] == "com.example.App"
+    assert again.excluded_apps[1] == "org.other.Tool"
+    assert again.custom.len() == 3
+    assert again.custom[0].aliases[0] == "shrug"
+    assert again.custom[0].insert_text == cfg.custom[0].insert_text
+    assert again.custom[1].insert_text == "Thanks!\nTyler\t(end) \\ done"
+    assert again.custom[2].image_path == "/tmp/my party.gif"
+    // Serializing the re-parsed config is a fixed point.
+    assert config_serialize(again) == config_serialize(cfg)
+}
+
+test "config serialize keeps empty exclusions empty" {
+    let cfg = config_default()
+    cfg.excluded_apps = []
+    cfg.custom = []
+    let again = config_parse(config_serialize(cfg))
+    assert again.excluded_apps.len() == 0
+    assert again.trigger_char == 58
+    assert again.skin_tone == 0
+    assert again.fuzzy
+}

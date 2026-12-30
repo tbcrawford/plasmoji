@@ -1,0 +1,136 @@
+namespace plasmoji_core
+
+/// One pickable thing: a built-in emoji, or a user-defined shortcut/snippet/image.
+/// For custom entries `insert_text` (snippet) or `image_path` (gif/png to paste)
+/// is set and `emoji` is only what the popup shows.
+pub struct Entry {
+    pub emoji: str
+    pub aliases: Vec<str>
+    pub name: str
+    pub category: str
+    pub tags: Vec<str>
+    pub skin_tones: bool
+    pub custom: bool
+    pub insert_text: str
+    pub image_path: str
+}
+
+/// Parse the generated dataset (see data_table.blood) into entries.
+pub fn builtin_entries() -> Vec<Entry> {
+    let out: Vec<Entry> = []
+    for line in data_table().lines() {
+        let f = line.split("\t")
+        if f.len() == 6 {
+            out.push(Entry {
+                emoji: f[0].clone(),
+                aliases: split_csv(f[1]),
+                name: f[2].clone(),
+                category: f[3].clone(),
+                tags: split_csv(f[4]),
+                skin_tones: f[5] == "1",
+                custom: false,
+                insert_text: "",
+                image_path: "",
+            })
+        }
+    }
+    move out
+}
+
+priv fn split_csv(s: str) -> Vec<str> {
+    if s.is_empty() {
+        []
+    } else {
+        s.split(",")
+    }
+}
+
+/// The alias shown in the popup, e.g. `thumbsup` (first alias wins).
+pub fn primary_alias(e: Entry) -> str {
+    e.aliases.get_cloned(0) ?? ""
+}
+
+/// Encode one Unicode codepoint as UTF-8.
+pub fn encode_codepoint(cp: u32) -> str {
+    let b = std.bytes.Bytes.new()
+    let n = cp.to_u64()
+    if n < 0x80 {
+        b.push_byte(n.to_u8())
+    } else if n < 0x800 {
+        b.push_byte((0xC0 | (n >> 6)).to_u8())
+        b.push_byte((0x80 | (n & 0x3F)).to_u8())
+    } else if n < 0x10000 {
+        b.push_byte((0xE0 | (n >> 12)).to_u8())
+        b.push_byte((0x80 | ((n >> 6) & 0x3F)).to_u8())
+        b.push_byte((0x80 | (n & 0x3F)).to_u8())
+    } else {
+        b.push_byte((0xF0 | (n >> 18)).to_u8())
+        b.push_byte((0x80 | ((n >> 12) & 0x3F)).to_u8())
+        b.push_byte((0x80 | ((n >> 6) & 0x3F)).to_u8())
+        b.push_byte((0x80 | (n & 0x3F)).to_u8())
+    }
+    b.to_str() ?? ""
+}
+
+/// Apply a Fitzpatrick skin tone (1=light .. 5=dark, 0=none) to an emoji that
+/// supports it: insert the modifier after the first codepoint, dropping a
+/// variation selector that would otherwise block it.
+pub fn apply_skin_tone(e: Entry, tone: u64) -> str {
+    if tone == 0 || tone > 5 || !e.skin_tones {
+        return e.emoji.clone()
+    }
+    let modifier = encode_codepoint((0x1F3FA + tone).to_u32())
+    let out = ""
+    let seen: u64 = 0
+    for c in e.emoji.chars() {
+        seen += 1
+        if seen == 1 {
+            out.push(encode_codepoint(c))
+            out.push(modifier)
+        } else if seen == 2 && c == 0xFE0F {
+            // drop VS16 right after the base
+        } else if c >= 0x1F3FB && c <= 0x1F3FF {
+            // drop any existing modifier
+        } else {
+            out.push(encode_codepoint(c))
+        }
+    }
+    move out
+}
+
+test "dataset parses and contains the blood drop" {
+    let entries = builtin_entries()
+    assert entries.len() > 1800
+    let found = false
+    for e in entries {
+        if primary_alias(e) == "drop_of_blood" {
+            found = true
+            assert e.emoji == "🩸"
+            assert e.aliases.contains("blood")
+            assert e.aliases.contains("plasmoji")
+        }
+    }
+    assert found
+}
+
+test "skin tone applies only where supported" {
+    let entries = builtin_entries()
+    let checked: u64 = 0
+    for e in entries {
+        if primary_alias(e) == "+1" {
+            checked += 1
+            assert apply_skin_tone(e, 0) == "👍"
+            assert apply_skin_tone(e, 3) == "👍🏽"
+            assert apply_skin_tone(e, 5) == "👍🏿"
+        }
+        if primary_alias(e) == "rocket" {
+            checked += 1
+            assert apply_skin_tone(e, 3) == "🚀"
+        }
+        if primary_alias(e) == "shrug" {
+            checked += 1
+            assert apply_skin_tone(e, 1) == "🤷🏻"
+        }
+    }
+    assert checked == 3
+}

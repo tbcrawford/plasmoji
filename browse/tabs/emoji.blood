@@ -1,0 +1,191 @@
+namespace plasmoji_browse
+
+// The picker: search everything, browse by category, or start from
+// what you actually use. Clicking a tile copies it; typing the
+// shortcode in any app is still the main event.
+
+/// What the grid shows right now, plus its heading. One function, used
+/// by both draw and the copy handler, so indexes always agree.
+pub fn visible_hits(s: State) -> (Vec<plasmoji_core.Hit>, str) {
+    if !s.query.trim().is_empty() {
+        let hits = plasmoji_core.search(
+            s.entries,
+            s.query,
+            48,
+            s.cfg.skin_tone,
+            s.cfg.fuzzy,
+            s.usage,
+        )
+        return (hits, "Results for “${s.query.trim()}”")
+    }
+    if !s.category.is_empty() {
+        let hits: Vec<plasmoji_core.Hit> = []
+        for e in s.entries {
+            if e.category == s.category && hits.len() < 120 {
+                hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+            }
+        }
+        return (hits, s.category.clone())
+    }
+    // Default: your frequent emoji first, popular ones filling the gaps.
+    let hits: Vec<plasmoji_core.Hit> = []
+    let seen: Vec<str> = []
+    for row in plasmoji_core.stats_top(s.usage, 24) {
+        match find_entry(s, row.0) {
+            .Some(e) => {
+                hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+                seen.push(row.0.clone())
+            }
+            .None => {}
+        }
+    }
+    let heading = if hits.is_empty() { "Popular" } else { "For you" }
+    for alias in plasmoji_core.popular_aliases() {
+        if hits.len() >= 24 {
+            break
+        }
+        if seen.contains(alias) {
+            continue
+        }
+        match find_entry(s, alias) {
+            .Some(e) => hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+            .None => {}
+        }
+    }
+    (hits, heading)
+}
+
+priv fn find_entry(s: State, alias: str) -> Option<plasmoji_core.Entry> {
+    for e in s.entries {
+        if e.aliases.contains(alias) {
+            return .Some(e.clone())
+        }
+    }
+    .None
+}
+
+pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
+    let (hits, heading) = visible_hits(s)
+    v.row("search-row", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        ui_icon(mut v, "search-icon", "search", ICON_NAV, ui.Theme.dark().muted)
+        v.field(
+            "search",
+            "Search emoji… try smile, launch, blood",
+            s.query.clone(),
+            ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+            |move text| Msg.SetQuery(move text),
+        )
+    }
+    if !s.copied.is_empty() {
+        v.row("copied", ui.Box { align: .Center, gap: SPACE_SM, style: st.banner }) { mut v =>
+            ui_icon(mut v, "copied-icon", "check", ICON_INLINE, accent())
+            v.text("copied-text", "Copied ${s.copied} — paste it anywhere", st.banner_text)
+        }
+    }
+    if s.query.trim().is_empty() {
+        category_chips(s, mut v, st)
+    }
+    v.row("grid-head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.text("heading", heading, st.heading)
+        v.space()
+        v.text("count", "${hits.len()} shown · click to copy", st.small)
+    }
+    if hits.is_empty() {
+        if s.category == "Custom" {
+            empty_state(mut v, st, "empty-custom", EmptyState {
+                emoji: "🩸",
+                icon: "",
+                title: "No customs yet",
+                blurb: "Add your own shortcuts, snippets, and images in Settings.",
+            })
+        } else {
+            empty_state(mut v, st, "empty-search", EmptyState {
+                emoji: "🔍",
+                icon: "search",
+                title: "Nothing matches “${s.query.trim()}”",
+                blurb: "Try a shorter word — search understands keywords and typos.",
+            })
+        }
+        v.space()
+        return
+    }
+    v.scroll("grid-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.grid(
+            "grid",
+            ui.Box { gap: SPACE_SM },
+            [
+                ui.GridTrack.Fr { n: 1.0 }, ui.GridTrack.Fr { n: 1.0 },
+                ui.GridTrack.Fr { n: 1.0 }, ui.GridTrack.Fr { n: 1.0 },
+                ui.GridTrack.Fr { n: 1.0 }, ui.GridTrack.Fr { n: 1.0 },
+            ],
+        ) { mut v =>
+            for i in 0..hits.len() {
+                let h = hits[i]
+                v.col(
+                    "tile${i}",
+                    ui.Box { align: .Center, gap: SPACE_XS, style: st.tile },
+                ) { mut v =>
+                    v.text("emoji", h.emoji.clone(), st.tile_emoji)
+                    v.text("alias", ":${short_alias(h.alias)}:", st.tile_alias)
+                }
+                v.on_click(Msg.CopyHit(i))
+            }
+        }
+    }
+}
+
+/// Category filter pills in exactly two full-width rows: the first
+/// row takes the extra chip when the count is odd (the optional
+/// Custom chip makes eleven), and every chip stretches to fill its
+/// share of the row so both rows span the window edge to edge.
+priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
+    let chips: Vec<(str, str)> = [
+        ("", "✨ For You"),
+        ("Smileys & Emotion", "😄 Smileys"),
+        ("People & Body", "👋 People"),
+        ("Animals & Nature", "🐶 Animals"),
+        ("Food & Drink", "🍕 Food"),
+        ("Travel & Places", "🚀 Travel"),
+        ("Activities", "⚽ Activities"),
+        ("Objects", "💡 Objects"),
+        ("Symbols", "❤️ Symbols"),
+        ("Flags", "🏳️ Flags"),
+    ]
+    if !s.cfg.custom.is_empty() {
+        chips.push(("Custom", "🩸 Custom"))
+    }
+    let first_row = (chips.len() + 1) / 2
+    chip_row(s, mut v, st, chips, 0, first_row)
+    chip_row(s, mut v, st, chips, first_row, chips.len())
+}
+
+priv fn chip_row(
+    s: State,
+    mut v: ui.View<Msg>,
+    st: Styles,
+    chips: Vec<(str, str)>,
+    from: u64,
+    to: u64,
+) {
+    v.row("chips${from}", ui.Box { gap: SPACE_SM }) { mut v =>
+        for i in from..to {
+            let pair = chips[i]
+            chip_fill(
+                mut v,
+                st,
+                "chip-${pair.0}",
+                pair.1.clone(),
+                s.category == pair.0,
+                Msg.PickCategory(pair.0.clone()),
+            )
+        }
+    }
+}
+
+/// Tile-width alias: long names ellipsize instead of overflowing.
+priv fn short_alias(alias: str) -> str {
+    if alias.len() <= 14 {
+        return alias.clone()
+    }
+    "${alias[0..13]}…"
+}

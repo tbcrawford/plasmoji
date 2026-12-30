@@ -1,0 +1,76 @@
+namespace plasmoji
+
+// The CLI is for power users and scripts. Everything here is also in
+// the Plasmoji window, and the output says so — nobody should need a
+// terminal to configure an emoji app.
+
+pub fn cli_search(args: Vec<str>) -> u8
+    needs { std.sys.Stdio, std.sys.Fs, Shell }
+{
+    let query = args.get_cloned(1) ?? ""
+    if query.is_empty() {
+        out("usage: plasmoji search WORD\n")
+        return 2
+    }
+    let p = paths()
+    let loaded = load_config(p)
+    let cfg = loaded.0
+    let hits = plasmoji_core.search(
+        all_entries(cfg),
+        query,
+        12,
+        cfg.skin_tone,
+        cfg.fuzzy,
+        load_usage(p),
+    )
+    for h in hits {
+        out("${h.emoji}  :${h.alias}:  ${h.name}\n")
+    }
+    if hits.is_empty() { 1 } else { 0 }
+}
+
+pub fn cli_stats() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
+    let p = paths()
+    let usage = load_usage(p)
+    let total = plasmoji_core.stats_total(usage)
+    out("${total} emoji inserted with Plasmoji\n")
+    let shown: u64 = 0
+    for line in plasmoji_core.stats_serialize(usage).lines() {
+        if shown < 15 {
+            out("  ${line}\n")
+            shown += 1
+        }
+    }
+    out("(The Stats tab in the Plasmoji window shows this with bars.)\n")
+    0
+}
+
+pub fn cli_config() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
+    let p = paths()
+    out("${p.config}\n")
+    out("Settings live in the Plasmoji window's Settings tab; this file is just storage.\n")
+    0
+}
+
+pub fn cli_doctor() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
+    let p = paths()
+    let loaded = load_config(p)
+    out("config:  ${p.config}\n")
+    out("entries: ${all_entries(loaded.0).len()} (built-in + custom)\n")
+    let rc = Shell.init()
+    if rc == 0 {
+        out("shell:   ok, global key watching available\n")
+        out("(The Setup tab in the Plasmoji window shows this live.)\n")
+        0
+    } else if rc == -1 {
+        out("shell:   permission missing\n")
+        out("         Open Plasmoji and follow the Setup tab, or grant\n")
+        out("         System Settings > Privacy & Security > Accessibility.\n")
+        2
+    } else {
+        out("shell:   no usable display/session for type-anywhere\n")
+        out("         Linux Wayland: bind `plasmoji browse` to a hotkey instead;\n")
+        out("         X11 sessions get full :shortcode: typing.\n")
+        2
+    }
+}

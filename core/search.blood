@@ -1,0 +1,269 @@
+namespace plasmoji_core
+
+/// One search result, ready to render in a popup or browse window.
+pub struct Hit {
+    pub emoji: str
+    pub alias: str
+    pub name: str
+    pub category: str
+    pub score: i64
+    pub custom: bool
+    pub insert_text: str
+    pub image_path: str
+}
+
+/// What choosing this hit should put into the user's text.
+pub fn hit_insert_text(h: Hit) -> str {
+    if h.insert_text.is_empty() {
+        h.emoji.clone()
+    } else {
+        h.insert_text.clone()
+    }
+}
+
+/// Rank entries for a typed query (with or without surrounding colons).
+/// Exact alias beats alias prefix beats tag beats description word beats
+/// fuzzy subsequence; personal usage counts break ties toward your habits.
+pub fn search(
+    entries: Vec<Entry>,
+    raw_query: str,
+    limit: u64,
+    skin_tone: u64,
+    allow_fuzzy: bool,
+    usage: Map<str, u64>,
+) -> Vec<Hit> {
+    let q = normalize_query(raw_query)
+    let hits: Vec<Hit> = []
+    if q.is_empty() {
+        // No query: most-used first, then dataset order (browse window).
+        for e in entries {
+            let alias = primary_alias(e)
+            let used = usage.get_cloned(alias) ?? 0
+            hits.push(hit_of(e, alias, (used * 10).to_i64(), skin_tone))
+        }
+    } else {
+        let matcher = fuzzy.Matcher.new(.Insensitive)
+        for e in entries {
+            let best = score_entry(e, q, allow_fuzzy, mut matcher)
+            if best.0 > 0 {
+                let used = usage.get_cloned(best.1) ?? 0
+                let boost = if used > 50 { 100 } else { (used * 2).to_i64() }
+                hits.push(hit_of(e, best.1, best.0 + boost, skin_tone))
+            }
+        }
+    }
+    hits.sort_by { a, b =>
+        if a.score != b.score {
+            if a.score > b.score { .Less } else { .Greater }
+        } else if a.alias.len() != b.alias.len() {
+            if a.alias.len() < b.alias.len() { .Less } else { .Greater }
+        } else {
+            .Equal
+        }
+    }
+    if hits.len() > limit {
+        hits.slice(0, limit)
+    } else {
+        move hits
+    }
+}
+
+priv fn hit_of(e: Entry, alias: str, score: i64, skin_tone: u64) -> Hit {
+    Hit {
+        emoji: apply_skin_tone(e, skin_tone),
+        alias: alias.clone(),
+        name: e.name.clone(),
+        category: e.category.clone(),
+        score,
+        custom: e.custom,
+        insert_text: e.insert_text.clone(),
+        image_path: e.image_path.clone(),
+    }
+}
+
+/// Lowercase, trim, and strip one leading/trailing trigger colon.
+pub fn normalize_query(raw: str) -> str {
+    let q = std.text.ascii_lower_str(raw.trim())
+    if q.starts_with(":") {
+        q = q[1..q.len()].clone()
+    }
+    if q.ends_with(":") && q.len() > 1 {
+        q = q[0..(q.len() - 1)].clone()
+    }
+    move q
+}
+
+/// Best (score, alias) for one entry; score 0 means no match.
+priv fn score_entry(
+    e: Entry,
+    q: str,
+    allow_fuzzy: bool,
+    mut matcher: fuzzy.Matcher,
+) -> (i64, str) {
+    let best: i64 = 0
+    let best_alias = primary_alias(e)
+    for alias in e.aliases {
+        let s = score_alias(alias, q, allow_fuzzy, mut matcher)
+        if s > best {
+            best = s
+            best_alias = alias.clone()
+        }
+    }
+    for tag in e.tags {
+        let s = if tag == q {
+            4500
+        } else if tag.starts_with(q) {
+            3500 - (tag.len() - q.len()).to_i64() * 10
+        } else {
+            0
+        }
+        if s > best {
+            best = s
+        }
+    }
+    if best == 0 {
+        for word in e.name.split(" ") {
+            let s = if word == q {
+                4200
+            } else if word.starts_with(q) {
+                3200 - (word.len() - q.len()).to_i64() * 10
+            } else {
+                0
+            }
+            if s > best {
+                best = s
+            }
+        }
+    }
+    (best, move best_alias)
+}
+
+priv fn score_alias(
+    alias: str,
+    q: str,
+    allow_fuzzy: bool,
+    mut matcher: fuzzy.Matcher,
+) -> i64 {
+    if alias == q {
+        10000
+    } else if alias.starts_with(q) {
+        8000 - (alias.len() - q.len()).to_i64() * 10
+    } else if alias.contains(q) {
+        let at = alias.find(q) ?? 0
+        5000 - at.to_i64() * 10 - (alias.len() - q.len()).to_i64() * 5
+    } else if allow_fuzzy && q.len() >= 3 {
+        let scored = matcher.score_only_folded(
+            std.bytes.of_str(q),
+            std.bytes.of_str(alias),
+            .Fold,
+        )
+        match scored {
+            .Some(s) => 2000 + s
+            .None => 0
+        }
+    } else {
+        0
+    }
+}
+
+test "exact and prefix alias search" {
+    let entries = builtin_entries()
+    let usage: Map<str, u64> = Map.new()
+    let hits = search(entries, "smile", 8, 0, true, usage)
+    assert hits.len() > 0
+    assert hits[0].alias == "smile"
+    assert hits[0].emoji == "😄"
+    let hits2 = search(entries, ":thumbsup", 8, 0, true, usage)
+    assert hits2[0].emoji == "👍"
+    let hits3 = search(entries, "blood", 8, 0, true, usage)
+    assert hits3[0].emoji == "🩸"
+}
+
+test "keyword and fuzzy search find things aliases do not" {
+    let entries = builtin_entries()
+    let usage: Map<str, u64> = Map.new()
+    let hits = search(entries, "launch", 8, 0, true, usage)
+    let saw_rocket = false
+    for h in hits {
+        if h.alias == "rocket" {
+            saw_rocket = true
+        }
+    }
+    assert saw_rocket
+    let fuzzy_hits = search(entries, "thmbup", 8, 0, true, usage)
+    let saw_thumb = false
+    for h in fuzzy_hits {
+        if h.alias == "thumbsup" || h.alias == "+1" {
+            saw_thumb = true
+        }
+    }
+    assert saw_thumb
+    let no_fuzzy = search(entries, "thmbup", 8, 0, false, usage)
+    assert no_fuzzy.len() == 0
+}
+
+test "usage counts boost familiar emoji" {
+    let entries = builtin_entries()
+    let usage: Map<str, u64> = Map.new()
+    usage.insert("smiley", 50)
+    let hits = search(entries, "smi", 8, 0, true, usage)
+    assert hits[0].alias == "smiley"
+}
+
+test "skin tone flows into hits" {
+    let entries = builtin_entries()
+    let usage: Map<str, u64> = Map.new()
+    let hits = search(entries, "thumbsup", 4, 4, true, usage)
+    assert hits[0].emoji == "👍🏾"
+}
+
+/// Curated crowd-pleasers for the browse window's default view, shown
+/// until the user has usage stats of their own. Aliases, in order.
+pub fn popular_aliases() -> Vec<str> {
+    [
+        "smile", "joy", "heart", "thumbsup", "fire", "tada", "rocket",
+        "eyes", "thinking", "pray", "clap", "wave", "ok_hand", "muscle",
+        "sparkles", "100", "laughing", "wink", "sob", "sweat_smile",
+        "star_struck", "rofl", "pleading_face", "partying_face",
+    ]
+}
+
+/// Browse categories in display order (dataset category names, plus the
+/// user's own customs last).
+pub fn category_names() -> Vec<str> {
+    [
+        "Smileys & Emotion", "People & Body", "Animals & Nature",
+        "Food & Drink", "Travel & Places", "Activities", "Objects",
+        "Symbols", "Flags", "Custom",
+    ]
+}
+
+test "popular aliases and categories exist in the dataset" {
+    let entries = builtin_entries()
+    for alias in popular_aliases() {
+        let found = false
+        for e in entries {
+            if e.aliases.contains(alias) {
+                found = true
+            }
+        }
+        assert found
+    }
+    for name in category_names() {
+        if name == "Custom" {
+            continue
+        }
+        let found = false
+        for e in entries {
+            if e.category == name {
+                found = true
+            }
+        }
+        assert found
+    }
+}
+
+/// A hit for one entry outside search (browse grid, stats rows).
+pub fn hit_for(e: Entry, skin_tone: u64) -> Hit {
+    hit_of(e, primary_alias(e), 0, skin_tone)
+}

@@ -1,0 +1,235 @@
+namespace plasmoji_browse
+
+// The Plasmoji window: one state, four tabs. Emoji is the picker,
+// Stats is the usage story, Settings owns every configuration knob,
+// Setup is first-run onboarding plus diagnostics. The daemon and this
+// window talk through small files in the config directory (status,
+// tab requests, the onboarded marker); config.txt is settings storage
+// the daemon hot-reloads, never something the user edits by hand.
+
+/// The four places the window can be. Typed, so a tab can never be a
+/// typo'd string.
+@derive(Copy, Eq)
+pub enum Tab {
+    Emoji
+    Stats
+    Settings
+    Setup
+}
+
+/// Whether type-anywhere is actually live, as reported by the daemon.
+@derive(Copy, Eq)
+pub enum Permission {
+    /// Daemon is watching the keyboard.
+    Granted
+    /// macOS Accessibility not granted yet; daemon is waiting.
+    Waiting
+    /// No usable session (native Wayland); picker-only mode.
+    Unavailable
+    /// No daemon status yet (daemon not running, or first launch).
+    Unknown
+}
+
+/// What a custom entry inserts.
+@derive(Copy, Eq)
+pub enum CustomKind {
+    Text
+    Image
+}
+
+/// Everything the window shows, in one place. `cfg` is the source of
+/// truth for settings; every change is serialized straight to storage.
+pub struct State {
+    tab: Tab
+    cfg: plasmoji_core.Config
+    entries: Vec<plasmoji_core.Entry>
+    usage: Map<str, u64>
+    // Emoji tab
+    query: str
+    category: str
+    copied: str
+    // Settings tab form fields
+    trigger_custom: str
+    exclude_add: str
+    // Excluded-apps picker (installed apps scanned lazily, once)
+    installed_apps: Vec<InstalledApp>
+    apps_loaded: bool
+    picker_open: bool
+    picker_query: str
+    manual_open: bool
+    custom_form_open: bool
+    custom_kind: CustomKind
+    custom_alias: str
+    custom_value: str
+    form_error: str
+    saved_note: str
+    // Setup tab, refreshed from the daemon's status file
+    permission: Permission
+    daemon_version: str
+    onboarded: bool
+    ticking: bool
+    practice: str
+    // Files (all inside the per-user config directory)
+    dir: str
+    config_path: str
+}
+
+pub enum Msg {
+    Tick
+    ShowTab(Tab)
+    // Emoji tab
+    SetQuery(str)
+    PickCategory(str)
+    CopyHit(u64)
+    // Settings tab
+    SetTrigger(u32)
+    SetTriggerCustom(str)
+    ApplyTriggerCustom
+    SetSkinTone(u64)
+    SetFuzzy(bool)
+    SetExcludeAdd(str)
+    AddExclusion
+    RemoveExclusion(u64)
+    OpenPicker
+    ClosePicker
+    SetPickerQuery(str)
+    PickApp(str)
+    ToggleManual
+    ToggleCustomForm
+    SetCustomKind(CustomKind)
+    SetCustomAlias(str)
+    SetCustomValue(str)
+    AddCustom
+    RemoveCustom(u64)
+    EditCustom(u64)
+    // Setup tab
+    OpenAccessibilitySettings
+    RefreshStatus
+    GetStarted
+    SetPractice(str)
+}
+
+/// Load config, stats, daemon status, and decide where to land:
+/// an explicit tab request wins, then first-run Setup, else Emoji.
+pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let dir = config_dir()
+    std.sys.Fs.make_dir_all(dir) ?? {}
+    let config_path = std.path.join(dir, "config.txt")
+    let cfg = plasmoji_core.config_parse(std.sys.Fs.read_text(config_path) ?? "")
+    let onboarded = std.sys.Fs.exists(std.path.join(dir, "onboarded")) ?? false
+    let requested = take_tab_request(dir)
+    let tab = match requested {
+        .Some(t) => t
+        .None => if onboarded { Tab.Emoji } else { Tab.Setup }
+    }
+    let state = State {
+        tab,
+        cfg,
+        entries: [],
+        usage: plasmoji_core.stats_parse(
+            std.sys.Fs.read_text(std.path.join(dir, "stats.txt")) ?? "",
+        ),
+        query: "",
+        category: "",
+        copied: "",
+        trigger_custom: "",
+        exclude_add: "",
+        installed_apps: [],
+        apps_loaded: false,
+        picker_open: false,
+        picker_query: "",
+        manual_open: false,
+        custom_form_open: false,
+        custom_kind: CustomKind.Text,
+        custom_alias: "",
+        custom_value: "",
+        form_error: "",
+        saved_note: "",
+        permission: Permission.Unknown,
+        daemon_version: "",
+        onboarded,
+        ticking: false,
+        practice: "",
+        dir,
+        config_path,
+    }
+    rebuild_entries(mut state)
+    refresh_status(mut state)
+    if state.tab == Tab.Settings {
+        ensure_apps(mut state)
+    }
+    move state
+}
+
+/// Built-ins plus the user's customs, in dataset order.
+pub fn rebuild_entries(mut s: State) {
+    let entries = plasmoji_core.builtin_entries()
+    for e in s.cfg.custom {
+        entries.push(e.clone())
+    }
+    s.entries = entries
+}
+
+/// Persist settings. The daemon notices within ~2 seconds and applies
+/// them live; there is no Save button because there is nothing to save.
+pub fn save_config(mut s: State) needs { std.sys.Fs } {
+    std.sys.write_text(s.config_path, plasmoji_core.config_serialize(s.cfg)) ?? {}
+    s.saved_note = "Saved — applies everywhere within a couple of seconds."
+}
+
+/// Re-read the daemon's status file (written on every state change and
+/// every few seconds while running).
+pub fn refresh_status(mut s: State) needs { std.sys.Fs } {
+    let text = std.sys.Fs.read_text(std.path.join(s.dir, "status.txt")) ?? ""
+    if text.is_empty() {
+        s.permission = Permission.Unknown
+        return
+    }
+    for line in text.lines() {
+        let parts = line.split("=")
+        if parts.len() == 2 {
+            match parts[0].trim() {
+                "accessibility" => {
+                    s.permission = match parts[1].trim() {
+                        "granted" => Permission.Granted
+                        "waiting" => Permission.Waiting
+                        "unavailable" => Permission.Unavailable
+                        _ => Permission.Unknown
+                    }
+                }
+                "version" => s.daemon_version = parts[1].trim().clone()
+                _ => {}
+            }
+        }
+    }
+}
+
+/// The daemon drops a tab name in `tab-request.txt` when a menu item
+/// asks for a specific tab; whoever reads it first clears it.
+pub fn take_tab_request(dir: str) -> Option<Tab> needs { std.sys.Fs } {
+    let path = std.path.join(dir, "tab-request.txt")
+    let text = std.sys.Fs.read_text(path) ?? ""
+    if text.is_empty() {
+        return .None
+    }
+    std.sys.Fs.remove(path) ?? {}
+    match text.trim() {
+        "emoji" => .Some(Tab.Emoji)
+        "stats" => .Some(Tab.Stats)
+        "settings" => .Some(Tab.Settings)
+        "setup" => .Some(Tab.Setup)
+        _ => .None
+    }
+}
+
+/// Scan installed apps once, the first time Settings (or the picker)
+/// needs friendly names. Scanning a few hundred bundles is fast, but
+/// there is no reason to pay for it on the Emoji tab.
+pub fn ensure_apps(mut s: State)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+{
+    if !s.apps_loaded {
+        s.installed_apps = scan_installed_apps()
+        s.apps_loaded = true
+    }
+}

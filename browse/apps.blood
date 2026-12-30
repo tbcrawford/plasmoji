@@ -1,0 +1,325 @@
+namespace plasmoji_browse
+
+// Installed-app discovery for the excluded-apps picker. Tyler should
+// never need to know what a bundle ID is: Plasmoji lists apps by the
+// name on their icon, and quietly stores the identifier the daemon
+// matches against. macOS reads .app bundles; Linux reads .desktop
+// files. Parsing is pure and tested; scanning is the only effect.
+
+/// One installed app: friendly name for humans, identifier for the
+/// daemon (bundle ID on macOS, window class on Linux), and where
+/// its icon lives. On macOS that is the .app bundle path itself:
+/// pkg/ui's file icon is NSWorkspace iconForFile, which resolves a
+/// bundle to its real app icon but a loose .icns/.png inside it to
+/// a generic document (proven on Tyler's Mac, 2026-12-30). Linux
+/// has no equivalent host lookup (file icons render as a
+/// placeholder glyph), so icon_path stays empty there and the UI
+/// shows a monogram tile instead of a fake icon.
+pub struct InstalledApp {
+    name: str
+    id: str
+    icon_path: str
+}
+
+/// Scan the usual places for installed apps, deduped by identifier and
+/// sorted by name. Best-effort: unreadable folders and bundles without
+/// an identifier are skipped, never fatal.
+pub fn scan_installed_apps() -> Vec<InstalledApp>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+{
+    let apps: Vec<InstalledApp> = []
+    if is_macos() {
+        let home = std.sys.Env.var("HOME") ?? ""
+        for root in ["/Applications", "${home}/Applications", "/System/Applications"] {
+            scan_app_folder(root, 0, mut apps)
+        }
+    } else {
+        let home = std.sys.Env.var("HOME") ?? ""
+        for root in [
+            "/usr/share/applications",
+            "/usr/local/share/applications",
+            "${home}/.local/share/applications",
+        ] {
+            scan_desktop_folder(root, mut apps)
+        }
+    }
+    sort_apps(mut apps)
+    move apps
+}
+
+/// One folder of .app bundles, recursing one level into subfolders
+/// (Utilities, vendor folders) but never into a bundle itself.
+priv fn scan_app_folder(
+    root: str,
+    depth: u64,
+    mut apps: Vec<InstalledApp>,
+) needs { std.sys.Fs, std.sys.Process } {
+    let entries = std.sys.Fs.list(root) ?? return
+    for entry in entries {
+        let path = std.path.join(root, entry.name)
+        if entry.name.ends_with(".app") {
+            match read_app_bundle(path, entry.name) {
+                .Some(app) => push_unique(mut apps, move app)
+                .None => {}
+            }
+        } else if depth == 0 && entry.kind == std.sys.FileKind.Dir {
+            scan_app_folder(path, depth + 1, mut apps)
+        }
+    }
+}
+
+priv fn read_app_bundle(
+    path: str,
+    folder_name: str,
+) -> Option<InstalledApp> needs { std.sys.Fs, std.sys.Process } {
+    let plist_path = std.path.join(path, "Contents/Info.plist")
+    let fallback = folder_name[0..folder_name.len() - 4].clone()
+    let text = std.sys.Fs.read_text(plist_path) ?? ""
+    if text.contains("<plist") {
+        return parse_info_plist(text, fallback, path)
+    }
+    // Binary plist (or unreadable as text): plutil ships with macOS
+    // and converts it; if even that fails, the bundle is skipped
+    // rather than shown with a guessed identifier.
+    let cmd = std.sys.command("plutil")
+    std.sys.arg(mut cmd, "-convert")
+    std.sys.arg(mut cmd, "xml1")
+    std.sys.arg(mut cmd, "-o")
+    std.sys.arg(mut cmd, "-")
+    std.sys.arg(mut cmd, plist_path)
+    let output = std.sys.Process.run(cmd) ?? return .None
+    parse_info_plist(output.stdout, fallback, path)
+}
+
+/// Pull the display name and bundle ID out of an XML Info.plist.
+/// Name preference mirrors Finder: CFBundleDisplayName, then
+/// CFBundleName, then the .app folder name.
+pub fn parse_info_plist(
+    text: str,
+    fallback_name: str,
+    bundle_path: str,
+) -> Option<InstalledApp> {
+    let id = plist_string(text, "CFBundleIdentifier") ?? return .None
+    if id.is_empty() {
+        return .None
+    }
+    let name = plist_string(text, "CFBundleDisplayName")
+        ?? plist_string(text, "CFBundleName")
+        ?? fallback_name.clone()
+    .Some(InstalledApp {
+        name: if name.is_empty() { fallback_name.clone() } else { name },
+        id,
+        icon_path: bundle_path.clone(),
+    })
+}
+
+/// The `<string>` value following `<key>key</key>` in an XML plist,
+/// with the five XML entities decoded.
+pub fn plist_string(text: str, key: str) -> Option<str> {
+    let marker = "<key>${key}</key>"
+    let at = text.find(marker) ?? return .None
+    let rest = text[(at + marker.len())..text.len()]
+    let open = rest.find("<string>") ?? return .None
+    // The value must belong to this key, not a later one.
+    let next_key = rest.find("<key>") ?? rest.len()
+    if open > next_key {
+        return .None
+    }
+    let value = rest[(open + 8)..rest.len()]
+    let close = value.find("</string>") ?? return .None
+    .Some(decode_xml_entities(value[0..close].trim()))
+}
+
+priv fn decode_xml_entities(text: str) -> str {
+    text.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
+}
+
+priv fn scan_desktop_folder(
+    root: str,
+    mut apps: Vec<InstalledApp>,
+) needs { std.sys.Fs } {
+    let entries = std.sys.Fs.list(root) ?? return
+    for entry in entries {
+        if entry.name.ends_with(".desktop") {
+            let text = std.sys.Fs.read_text(std.path.join(root, entry.name)) ?? continue
+            match parse_desktop_entry(text) {
+                .Some(app) => push_unique(mut apps, move app)
+                .None => {}
+            }
+        }
+    }
+}
+
+/// A .desktop file's Name plus the window class the daemon matches:
+/// StartupWMClass when declared, else the Exec program's basename.
+pub fn parse_desktop_entry(text: str) -> Option<InstalledApp> {
+    let name = ""
+    let wm_class = ""
+    let exec = ""
+    let in_entry = false
+    for raw in text.lines() {
+        let line = raw.trim()
+        if line.starts_with("[") {
+            in_entry = line == "[Desktop Entry]"
+            continue
+        }
+        if !in_entry {
+            continue
+        }
+        if line.starts_with("Name=") && name.is_empty() {
+            name = line[5..line.len()].trim().clone()
+        } else if line.starts_with("StartupWMClass=") {
+            wm_class = line[15..line.len()].trim().clone()
+        } else if line.starts_with("Exec=") && exec.is_empty() {
+            exec = line[5..line.len()].trim().clone()
+        }
+    }
+    if name.is_empty() {
+        return .None
+    }
+    let id = if !wm_class.is_empty() {
+        wm_class
+    } else {
+        exec_basename(exec)
+    }
+    if id.is_empty() {
+        return .None
+    }
+    .Some(InstalledApp { name, id, icon_path: "" })
+}
+
+priv fn exec_basename(exec: str) -> str {
+    let first = exec.split(" ").get_cloned(0) ?? ""
+    let parts = first.split("/")
+    parts.get_cloned(parts.len() - 1) ?? ""
+}
+
+priv fn push_unique(mut apps: Vec<InstalledApp>, move app: InstalledApp) {
+    for existing in apps {
+        if existing.id == app.id {
+            return
+        }
+    }
+    apps.push(move app)
+}
+
+priv fn sort_apps(mut apps: Vec<InstalledApp>) {
+    apps.sort_by { a, b =>
+        let an = std.text.ascii_lower_str(a.name)
+        let bn = std.text.ascii_lower_str(b.name)
+        if an != bn {
+            if an < bn { .Less } else { .Greater }
+        } else if a.id != b.id {
+            if a.id < b.id { .Less } else { .Greater }
+        } else {
+            .Equal
+        }
+    }
+}
+
+/// Picker search: substring match on the friendly name, forgiving
+/// about case. Empty query shows everything.
+pub fn filter_apps(apps: Vec<InstalledApp>, query: str) -> Vec<InstalledApp> {
+    let q = std.text.ascii_lower_str(query.trim())
+    if q.is_empty() {
+        return apps.clone()
+    }
+    let out: Vec<InstalledApp> = []
+    for app in apps {
+        if std.text.ascii_lower_str(app.name).contains(q) {
+            out.push(app.clone())
+        }
+    }
+    move out
+}
+
+/// The name to show for an excluded identifier: the installed app's
+/// real name when known, a small built-in table for the defaults,
+/// and only then the raw identifier.
+pub fn app_display_name(id: str, apps: Vec<InstalledApp>) -> str {
+    for app in apps {
+        if app.id == id {
+            return app.name.clone()
+        }
+    }
+    match id {
+        "com.apple.Terminal" => "Terminal"
+        "com.googlecode.iterm2" => "iTerm2"
+        "com.tinyspeck.slackmacgap" => "Slack"
+        "com.microsoft.VSCode" => "Visual Studio Code"
+        "com.apple.dt.Xcode" => "Xcode"
+        "com.agilebits.onepassword7" => "1Password"
+        "org.mozilla.firefox" => "Firefox"
+        "com.google.Chrome" => "Google Chrome"
+        "com.apple.Safari" => "Safari"
+        _ => id.clone()
+    }
+}
+
+test "info plist yields display name and bundle id" {
+    let xml = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict>
+        <key>CFBundleName</key><string>Slack</string>
+        <key>CFBundleDisplayName</key><string>Slack &amp; Co</string>
+        <key>CFBundleIdentifier</key><string>com.tinyspeck.slackmacgap</string>
+        </dict></plist>
+        """
+    let app = parse_info_plist(xml, "Slack", "/Applications/Slack.app") ?? InstalledApp { name: "", id: "", icon_path: "" }
+    assert app.name == "Slack & Co"
+    assert app.id == "com.tinyspeck.slackmacgap"
+    assert app.icon_path == "/Applications/Slack.app"
+}
+
+test "info plist falls back to folder name, needs an id" {
+    let no_name = "<plist><dict><key>CFBundleIdentifier</key><string>com.example.App</string></dict></plist>"
+    let app = parse_info_plist(no_name, "Example", "/Applications/Example.app") ?? InstalledApp { name: "", id: "", icon_path: "" }
+    assert app.name == "Example"
+    let no_id = "<plist><dict><key>CFBundleName</key><string>Nameless</string></dict></plist>"
+    assert parse_info_plist(no_id, "Nameless", "/Applications/Nameless.app") is .None
+    assert parse_info_plist("bplist00 binary junk", "Junk", "/Applications/Junk.app") is .None
+}
+
+test "plist value does not leak from the next key" {
+    let xml = "<key>CFBundleDisplayName</key><true/><key>CFBundleName</key><string>Real</string>"
+    assert plist_string(xml, "CFBundleDisplayName") is .None
+    let found = plist_string(xml, "CFBundleName") ?? ""
+    assert found == "Real"
+}
+
+test "desktop entry prefers StartupWMClass" {
+    let text = "[Desktop Entry]\nName=Alacritty\nExec=/usr/bin/alacritty --flag\nIcon=Alacritty\nStartupWMClass=Alacritty\n[Desktop Action new]\nName=New Window\n"
+    let app = parse_desktop_entry(text) ?? InstalledApp { name: "", id: "", icon_path: "" }
+    assert app.name == "Alacritty"
+    assert app.id == "Alacritty"
+    // No Linux file-icon host lookup: monogram, not a placeholder.
+    assert app.icon_path == ""
+    let bare = "[Desktop Entry]\nName=Kitty\nExec=kitty\n"
+    let app2 = parse_desktop_entry(bare) ?? InstalledApp { name: "", id: "", icon_path: "" }
+    assert app2.id == "kitty"
+}
+
+test "picker filter is case-insensitive substring" {
+    let apps: Vec<InstalledApp> = [
+        InstalledApp { name: "Visual Studio Code", id: "com.microsoft.VSCode", icon_path: "/Applications/Visual Studio Code.app" },
+        InstalledApp { name: "Slack", id: "com.tinyspeck.slackmacgap", icon_path: "" },
+    ]
+    assert filter_apps(apps, "code").len() == 1
+    assert filter_apps(apps, "").len() == 2
+    assert filter_apps(apps, "zzz").is_empty()
+    assert app_display_name("com.apple.Terminal", []) == "Terminal"
+}
+
+test "icon path is the bundle even when the plist names an icns" {
+    // Regression (2026-12-30): pointing the file icon at
+    // Contents/Resources/<name>.icns rendered a generic document
+    // for every app on macOS; the bundle path renders the real
+    // icon. CFBundleIconFile must not change that.
+    let xml = "<plist><dict><key>CFBundleIdentifier</key><string>com.googlecode.iterm2</string><key>CFBundleIconFile</key><string>iTerm2</string></dict></plist>"
+    let app = parse_info_plist(xml, "iTerm", "/Applications/iTerm.app") ?? InstalledApp { name: "", id: "", icon_path: "" }
+    assert app.icon_path == "/Applications/iTerm.app"
+}
