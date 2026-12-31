@@ -1,0 +1,43 @@
+popup-symbols-light: Symbols that have no color of their own, light
+
+elements (x,y wxh in points)
+popup 0,0 480x420
+  text "♀️" 8,10 36x26 20pt
+  text ":female_sign:" 50,14 150x18 13pt
+  text "female sign" 208,15 258x18 12pt
+  text "♂️" 8,44 36x26 20pt
+  text ":male_sign:" 50,48 150x18 13pt selected
+  text "male sign" 208,49 258x18 12pt
+  text "➕" 8,78 36x26 20pt
+  text ":heavy_plus_sign:" 50,82 150x18 13pt
+  text "plus" 208,83 258x18 12pt
+  text "➖" 8,112 36x26 20pt
+  text ":heavy_minus_sign:" 50,116 150x18 13pt
+  text "minus" 208,117 258x18 12pt
+  text "✖️" 8,146 36x26 20pt
+  text ":heavy_multiplication_x:" 50,150 195x18 13pt
+  text "multiply" 253,151 213x18 12pt
+  text "➗" 8,180 36x26 20pt
+  text ":heavy_division_sign:" 50,184 171x18 13pt
+  text "divide" 229,185 237x18 12pt
+  text "✔️" 8,214 36x26 20pt
+  text ":heavy_check_mark:" 50,218 150x18 13pt
+  text "check mark" 208,219 258x18 12pt
+  text "➿" 8,248 36x26 20pt
+  text ":loop:" 50,252 150x18 13pt
+  text "double curly loop" 208,253 258x18 12pt
+  text "〰️" 8,282 36x26 20pt
+  text ":wavy_dash:" 50,286 150x18 13pt
+  text "wavy dash" 208,287 258x18 12pt
+  text "©️" 8,316 36x26 20pt
+  text ":copyright:" 50,320 150x18 13pt
+  text "copyright" 208,321 258x18 12pt
+  text "💲" 8,350 36x26 20pt
+  text ":heavy_dollar_sign:" 50,354 155x18 13pt
+  text "heavy dollar sign" 213,355 253x18 12pt
+  text "🔙" 8,384 36x26 20pt
+  text ":back:" 50,388 150x18 13pt
+  text "BACK arrow" 208,389 258x18 12pt
+
+lint
+nothing found

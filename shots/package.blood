@@ -4,6 +4,7 @@ Package {
     entry: "plasmoji_shots.main"
     caps: [.Env, .Fs, .Stdio]
     deps: [
+        Dep { name: "plasmoji_core" },
         Dep { name: "plasmoji_shell", allow_ffi: true, caps: [.Env, .Fs] },
     ]
     ffi: Ffi { symbols: ["*"] }

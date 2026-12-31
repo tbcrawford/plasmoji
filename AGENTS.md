@@ -6,7 +6,7 @@ macOS first, Linux second. Run `blood guide` for syntax/laws.
 
 ## Architecture
 
-Blood workspace, four packages and a test program (`shots/`). Shells are
+Blood workspace, four packages and a program that draws the popup (`shots/`). Shells are
 dumb OS glue, in Blood on macOS and in C on Linux; the window owns everything user-facing (no config-file
 editing, no CLI-only data).
 
@@ -75,6 +75,13 @@ In `shell/mac/`:
 The release number lives in
 `core/version.blood`; no source string names the Blood version.
 
+## Documentation
+
+`README.md` is the front page: what the app is, how to get it, how it looks.
+Details go in one place each: `docs/install.md`, `docs/usage.md`,
+`docs/settings.md`, `docs/development.md` and `linux/README-linux.md`, which
+the Linux archive ships. Plain words, checked against the code.
+
 ## Commands
 
 `./tool` is the one entry point; `./tool help` lists everything. Build
@@ -90,6 +97,10 @@ output goes in `build/` (gitignored).
   meant, run it with `--accept` and commit `browse/verify/expected/`.
 - `./tool watch` while changing the window: each save renders the four
   tabs to `build/preview/*.png` with no visible window. Look at them.
+- `./tool media` after a change that the pictures in `docs/assets/` show: it
+  draws them and the README's animation again. Look at them. The animation is
+  the key script in `shots/demo.blood`; the pictures are the `readme-*`
+  scenarios, framed by `scripts/media.swift`. Sample data only.
 - `./tool gen` after changing an SVG in `browse/icons/src/` or
   `scripts/gen_*.py`.
 - `./tool install` only when the user asks: it replaces the app in

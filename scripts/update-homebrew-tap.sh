@@ -9,7 +9,7 @@ version=${1:?usage: $0 <version> <sha256>}
 sha256=${2:?usage: $0 <version> <sha256>}
 
 if [[ -z ${GH_TOKEN:-} ]]; then
-    echo "::warning title=Homebrew tap not updated::The secret HOMEBREW_TAP_TOKEN is not set, so $TAP does not have Plasmoji $version. See README.md."
+    echo "::warning title=Homebrew tap not updated::The secret HOMEBREW_TAP_TOKEN is not set, so $TAP does not have Plasmoji $version. See docs/development.md."
     exit 0
 fi
 if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
