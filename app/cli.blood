@@ -5,7 +5,7 @@ namespace shortcode
 // terminal to configure an emoji app.
 
 pub fn cli_search(args: Vec<str>) -> u8
-    needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shell }
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell }
 {
     let query = args.get_cloned(1) ?? ""
     if query.is_empty() {
@@ -29,7 +29,7 @@ pub fn cli_search(args: Vec<str>) -> u8
     if hits.is_empty() { 1 } else { 0 }
 }
 
-pub fn cli_stats() -> u8 needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shell } {
+pub fn cli_stats() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
     let p = paths()
     let usage = load_usage(p)
     let total = shortcode_core.stats_total(usage)
@@ -45,14 +45,14 @@ pub fn cli_stats() -> u8 needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shel
     0
 }
 
-pub fn cli_config() -> u8 needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shell } {
+pub fn cli_config() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
     let p = paths()
     out("${p.config}\n")
     out("Settings live in the Shortcode window's Settings tab; this file is just storage.\n")
     0
 }
 
-pub fn cli_doctor() -> u8 needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shell } {
+pub fn cli_doctor() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
     let p = paths()
     let loaded = load_config(p)
     out("config:  ${p.config}\n")

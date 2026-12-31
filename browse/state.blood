@@ -112,7 +112,11 @@ pub enum Msg {
 /// Load config, stats, daemon status, and decide where to land:
 /// an explicit tab request wins, then first-run Setup, else Emoji.
 pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    load_state_in(move config_dir())
+    let dir = config_dir()
+    if (std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? "").is_empty() {
+        adopt_plasmoji_dir(dir)
+    }
+    load_state_in(move dir)
 }
 
 /// `load_state` from a given folder, so the verify harness can load one

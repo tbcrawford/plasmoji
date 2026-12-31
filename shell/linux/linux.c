@@ -64,7 +64,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -1518,21 +1517,6 @@ int shortcode_shell_insert_file(const char *path, int len, int delete_chars) {
 /* Config dir / spawning                                               */
 /* ------------------------------------------------------------------ */
 
-static int mkdir_p(const char *path) {
-    char tmp[PATH_MAX];
-    snprintf(tmp, sizeof(tmp), "%s", path);
-    for (char *p = tmp + 1; *p; p++) {
-        if (*p == '/') {
-            *p = '\0';
-            mkdir(tmp, 0755);
-            *p = '/';
-        }
-    }
-    if (mkdir(tmp, 0755) != 0 && errno != EEXIST)
-        return -1;
-    return 0;
-}
-
 int shortcode_shell_config_dir(char *buf, int cap) {
     if (cap <= 0)
         return 0;
@@ -1549,7 +1533,6 @@ int shortcode_shell_config_dir(char *buf, int cap) {
         snprintf(path, sizeof(path), "%s/.config/shortcode", home);
     else
         return 0;
-    mkdir_p(path);
     snprintf(buf, (size_t)cap, "%s", path);
     return (int)strlen(buf);
 }

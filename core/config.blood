@@ -198,6 +198,21 @@ pub fn config_is_excluded(cfg: Config, app_id: str) -> bool {
     cfg.excluded_apps.contains(app_id)
 }
 
+/// The stored text after the settings folder moved: images that were in it
+/// are now in the new one.
+pub fn config_moved(text: str, from: str, to: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        if line.trim().starts_with("image ") {
+            out.push(line.replace("${from}/", "${to}/"))
+        } else {
+            out.push(line)
+        }
+        out.push("\n")
+    }
+    move out
+}
+
 /// The starter config written on first run: the defaults, serialized.
 /// Users change these in the Shortcode window's Settings tab.
 pub fn config_template() -> str {
@@ -243,6 +258,14 @@ test "config serialize round-trips through parse" {
     assert again.custom[2].image_path == "/tmp/my party.gif"
     // Serializing the re-parsed config is a fixed point.
     assert config_serialize(again) == config_serialize(cfg)
+}
+
+test "a moved folder changes the images in it and nothing else" {
+    assert config_moved(
+        "# /a/Old/\nsnippet :s: = /a/Old/x\nimage :in: = /a/Old/x.gif\nimage :out: = /a/Older/x.gif\n",
+        "/a/Old",
+        "/a/New",
+    ) == "# /a/Old/\nsnippet :s: = /a/Old/x\nimage :in: = /a/New/x.gif\nimage :out: = /a/Older/x.gif\n"
 }
 
 test "config serialize keeps empty exclusions empty" {

@@ -33,7 +33,7 @@ void shortcode_shell_set_paused(int paused);
 /* Frontmost app id into buf (NUL-terminated). Returns length. */
 int shortcode_shell_frontmost_app(char *buf, int cap);
 
-/* Per-user config directory into buf (created if needed). Returns length.
+/* Per-user config directory into buf (it may not exist). Returns length.
  * $SHORTCODE_CONFIG_DIR when set, else $XDG_CONFIG_HOME/shortcode or
  * ~/.config/shortcode. */
 int shortcode_shell_config_dir(char *buf, int cap);

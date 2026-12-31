@@ -35,7 +35,7 @@ priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, shortcode_shell.Shel
     let _rc = shortcode_shell.Shell.open_browse(false)
 }
 
-pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, shortcode_shell.Shell } {
+pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
     let p = paths()
     let loaded = load_config(p)
     let cfg = loaded.0

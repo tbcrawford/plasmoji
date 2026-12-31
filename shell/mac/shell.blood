@@ -56,13 +56,11 @@ pub layer MacShell(cell: u64): shortcode_shell.Shell
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
         let given = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
-        let dir = if given.is_empty() {
+        if given.is_empty() {
             std.path.join(text(.Some(Cocoa.home())), "Library/Application Support/Shortcode")
         } else {
             given
         }
-        std.sys.Fs.make_dir_all(dir) ?? ()
-        dir
     }
     fn open_browse(wait: bool) -> i32 {
         let pool = Cocoa.pool_push()

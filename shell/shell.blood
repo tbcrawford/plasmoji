@@ -38,7 +38,7 @@ pub service Shell {
     /// While paused no key is reported; menu events still are.
     fn set_paused(paused: bool)
     fn frontmost_app() -> str
-    /// The per-user settings folder, created if needed.
+    /// Where the per-user settings folder is. It may not be there yet.
     fn config_dir() -> str
     /// Open the window, or bring it to the front. 0 on success. A program that
     /// ends right after must `wait` until the system has answered.
