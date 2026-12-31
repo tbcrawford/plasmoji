@@ -210,15 +210,18 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
     all.push(with_status(at("setup-first-run", "First run, no daemon seen", .FirstRun, .Setup, []), ""))
     all.push(with_status(at("setup-first-run-waiting", "First run, permission not granted", .FirstRun, .Setup, []), "waiting"))
     all.push(at("setup-first-run-granted", "First run, permission granted: Get started", .FirstRun, .Setup, []))
-    all.push(with_status(at("setup-grant-untouched", "First run: permission granted 3 s ago while the window sat untouched", .FirstRun, .Setup, [
-        .Status("granted"),
-        .Wait(3),
-    ]), "waiting"))
-    all.push(with_status(at("setup-grant-after-click", "The same, but Check again was clicked before the grant", .FirstRun, .Setup, [
-        .Click("content/setup-scroll/sections/permission/card/actions/refresh"),
-        .Status("granted"),
-        .Wait(3),
-    ]), "waiting"))
+    // Only macOS asks for a permission.
+    if plasmoji_browse.is_macos() {
+        all.push(with_status(at("setup-grant-untouched", "First run: permission granted 3 s ago while the window sat untouched", .FirstRun, .Setup, [
+            .Status("granted"),
+            .Wait(3),
+        ]), "waiting"))
+        all.push(with_status(at("setup-grant-after-click", "The same, but Check again was clicked before the grant", .FirstRun, .Setup, [
+            .Click("content/setup-scroll/sections/permission/card/actions/refresh"),
+            .Status("granted"),
+            .Wait(3),
+        ]), "waiting"))
+    }
     all.push(at("setup-granted", "Set up, daemon watching", .Used, .Setup, []))
     all.push(with_status(at("setup-waiting", "Set up, permission missing", .Used, .Setup, []), "waiting"))
     all.push(with_status(at("setup-unavailable", "Set up, type-anywhere unavailable", .Used, .Setup, []), "unavailable"))

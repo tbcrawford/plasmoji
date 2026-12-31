@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # Without a tag it builds the same files and publishes nothing.
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/**
+      - tool
+      - assets/**
+      - macos/Info.plist
+      - linux/plasmoji.desktop
+      - workspace.blood
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(./tool version)
+          if [ -z "$version" ] || [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error file=core/version.blood::tag $GITHUB_REF_NAME does not match version \"$version\""
+            exit 1
+          fi
+      - uses: ./.github/actions/setup
+      - run: ./tool check
+
+  package:
+    name: Package (${{ matrix.os }})
+    needs: check
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: ./tool package
+      - name: Check the program's version
+        run: '[ "$(build/release/plasmoji version)" = "plasmoji $(./tool version)" ]'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.os }}
+          path: build/dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # to create the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum --check ./*.sha256)
+          cat > notes.md <<'EOF'
+          **macOS** (15 or newer, Apple silicon): open the `.dmg` and drag Plasmoji to Applications. The app is not notarized, so macOS blocks it the first time. Open it once, then click **Open Anyway** in System Settings > Privacy & Security. Or run `xattr -dr com.apple.quarantine /Applications/Plasmoji.app`.
+
+          **Linux** (x86-64): `tar -xzf plasmoji-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1`. The archive's `share/doc/plasmoji/README-linux.md` lists the libraries it needs.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag --title "Plasmoji ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes

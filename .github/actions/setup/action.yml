@@ -1,0 +1,19 @@
+name: Set up Plasmoji
+description: Install the Blood version that workspace.blood pins and, on Linux, what ./tool needs to build and test.
+runs:
+  using: composite
+  steps:
+    # No cache: setup takes seconds without one, and a restored toolchain skips the checksum.
+    - uses: anomalyco/blood/.github/actions/setup-blood@c3b7430d145ebedb7248e0b92a86780d14c8c211 # v0.0.28
+      with:
+        cache: 'false'
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends \
+          clang-19 lld-19 \
+          libx11-dev libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev \
+          libfreetype-dev libharfbuzz-dev libfontconfig-dev \
+          mesa-vulkan-drivers libxtst6 libxft2 fonts-dejavu-core fonts-noto-color-emoji \
+          xvfb xterm xdotool >/dev/null

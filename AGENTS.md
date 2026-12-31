@@ -6,8 +6,8 @@ macOS first, Linux second. Run `blood guide` for syntax/laws.
 
 ## Architecture
 
-Blood workspace, three packages. Product logic is Blood; native shells
-are dumb OS glue; the window owns everything user-facing (no config-file
+Blood workspace, four packages and a test program (`shots/`). Shells are
+dumb OS glue, in Blood on macOS and in C on Linux; the window owns everything user-facing (no config-file
 editing, no CLI-only data).
 
 - `core/` (`plasmoji_core`, pure, no caps): `entry` (dataset model,
@@ -19,10 +19,15 @@ editing, no CLI-only data).
 - `app/` (`plasmoji`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status
-  heartbeat, tab requests, onboarded marker), `shell` (FFI surface),
-  `native/` (macOS ObjC + Linux C behind `plasmoji_shell.h`).
+  heartbeat, tab requests, onboarded marker).
+- `shell/` (`plasmoji_shell`): `shell` (the `Shell` service and the event
+  protocol), `linux/` (C behind `plasmoji_shell.h`) and `mac/`: `cocoa`
+  (every system call, nothing else), `state`, `keys` (event tap, typing),
+  `popup` (the view), `panel` (its window and place), `menu`,
+  `clipboard` (image pastes), `window` (opening it), `shell` (the layer).
 - `browse/` (`plasmoji_browse`, pkg/ui): `main` (window entry),
   `state` (Tab/Permission/CustomKind enums, State, Msg, persistence),
+  `menu` (the macOS About item; the rest of the menu bar is pkg/ui's),
   `update` (one exhaustive match), `view` (palette, styles, sidebar,
   shared widgets), `platform` (config dir, clipboard, Accessibility
   pane), `apps` (installed-app discovery for the excluded-apps
@@ -41,12 +46,33 @@ Daemon ↔ window coordination is small files in the config directory
 Settings tab writes, writes a status heartbeat the Setup tab polls,
 drops tab requests for menu items, and opens Setup on first run.
 
+In the macOS bundle the window is a nested app
+(`Contents/Helpers/Plasmoji.app`): macOS reads `LSUIElement`, the menu bar
+name and the Dock icon from the bundle a program is in. The daemon opens it
+through LaunchServices, which also brings an open one to the front.
+
 Conventions: typed enums over stringly state; small single-purpose
 functions; pure logic in core, effects at the edges (`needs` says
 where); doc comments explain why; tests colocated with their logic.
-Linux shell dlopens libXtst (never link it). The macOS shell only
-compiles on a Mac: from Linux, claim gates and logic tests only, never
-visual verification. The release number lives in
+Linux shell dlopens libXtst (never link it). From Linux, claim gates and
+logic tests only for macOS, never visual verification. The Linux declarations of libXtst and libXft in
+`linux.c` are copies: check them against the real headers when they change.
+
+In `shell/mac/`:
+
+- No compiler checks `cocoa.blood` against Apple's headers. A misspelt
+  selector or a wrong type crashes when it runs, so run what you add.
+- A call that can answer nil returns `Option`; without it nil ends the
+  program. That includes the system fonts, on a busy Mac.
+- Memory is by hand: `alloc`, `new`, `Create` and `Copy` give something to
+  release, the rest lives until the operation's pool drains.
+- State is one `std.hot` box. Do not hold it across a call that can run the
+  event loop, or a callback finds it taken.
+- Every `@c_fn` carries `@target(os: "macos")`, or the Linux build fails.
+- Tests never post a key (`new_state(-1)` posts nowhere) and use a private
+  pasteboard, never the user's.
+
+The release number lives in
 `core/version.blood`; no source string names the Blood version.
 
 ## Commands
@@ -79,12 +105,20 @@ How verification works:
   not a list of what is right.
 - Positions come from real fonts, so a macOS update can change them all.
   Accept that in a commit of its own.
-- `app/verify/popup.m` draws the real popup view. `app/verify/e2e.m` is an
+- `shots/` draws the real popup view (`shell/mac/popup.blood`).
+  `app/verify/e2e.m` is an
   off-screen app that types at the real daemon, which it confines to
   itself. `KnownDefect` there fails once the defect is fixed; make it an
   `Expect` then.
-- `e2e` cannot cover image inserts (they use the clipboard), the menu bar
-  menu, clicks on the popup, or its place next to the caret.
+- On Linux `e2e` is `app/verify/e2e-x11.sh`: it types into an xterm on a
+  private Xvfb display. `shots` only draws there and exits 77, because
+  `expected/` is from macOS. CI (`.github/workflows/ci.yml`) turns 77 into a
+  warning, so read the warnings of a green run.
+- The `fast` group posts all keys at once. It fails when a key overtakes a
+  shortcode that is being replaced.
+- On macOS `e2e` cannot cover image inserts, the menu bar menu, clicks on the
+  popup or its place next to the caret. `blood test` covers their logic
+  (`shell/mac/*_tests.blood`), and only an installed app the rest.
 
 Rules for agents:
 

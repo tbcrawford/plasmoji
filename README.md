@@ -11,6 +11,18 @@ the closing `:` inserts 😄. Arrow keys choose, Escape cancels, mouse works too
 
 ![Plasmoji icon](assets/icon-256.png)
 
+## Download
+
+The [releases](https://github.com/tbcrawford/plasmoji/releases) have a
+`.dmg` for macOS 15+ on Apple silicon and a `.tar.gz` for x86-64 Linux,
+each with a `.sha256`. Two things to know:
+
+- **macOS** blocks the app the first time, because it is not notarized. Open
+  it once, then click **Open Anyway** in System Settings > Privacy &
+  Security. More in [macos/README-macos.md](macos/README-macos.md).
+- **Linux** needs a few libraries, listed in
+  [linux/README-linux.md](linux/README-linux.md).
+
 ## Install (macOS)
 
 You need Blood (the version is pinned in `workspace.blood`)
@@ -83,18 +95,20 @@ plasmoji doctor       check permissions (also live in the Setup tab)
 
 ## How it's built
 
-All product logic is Blood; the native shells are dumb OS glue behind one
-small C ABI ([app/native/plasmoji_shell.h](app/native/plasmoji_shell.h)).
-It's a Blood workspace of three packages:
+It's Blood, except for the Linux glue in C. What the OS does for the daemon
+is behind one small service ([shell/shell.blood](shell/shell.blood)), which
+decides nothing. The workspace has four packages, and a small program that
+draws the popup for the tests:
 
 - `core/` (`plasmoji_core`, pure, no capabilities) — the 1,870-emoji
   dataset (Slack aliases from [gemoji](https://github.com/github/gemoji),
   MIT), ranked search (exact > prefix > keyword > fuzzy via Blood's `fuzzy`
   package, boosted by your usage), skin tones, the `:trigger:` state
   machine, settings storage format, and usage stats.
-- `app/` (`plasmoji`) — the daemon and CLI in Blood, plus
-  `native/macos.m` (event tap, caret popup, menu bar) and
-  `native/linux.c` (XRecord, X11 popup).
+- `app/` (`plasmoji`) — the daemon and CLI.
+- `shell/` (`plasmoji_shell`) — what the OS does for the daemon:
+  `mac/` (event tap, caret popup, menu bar) calls AppKit from Blood, and
+  `linux/linux.c` is XRecord and an X11 popup.
 - `browse/` (`plasmoji_browse`) — the window in Blood's `pkg/ui`: state,
   update, shared view kit, and one file per tab under `browse/tabs/`.
 
@@ -124,6 +138,25 @@ Two variables do the isolating, and work with any build:
 `PLASMOJI_CONFIG_DIR` moves the settings folder, and (macOS)
 `PLASMOJI_TARGET_PID` confines the daemon to one process: it watches and
 types into that process only, and refuses to start if the PID is invalid.
+
+## Continuous integration and releases
+
+`.github/workflows/ci.yml` runs on pull requests and on `main`. On Linux it
+runs `check` and `e2e`, and draws the scenarios. On macOS it runs `verify`.
+When a layer cannot run there, the run says so in a warning: a green run with
+that warning is not a full pass, so run `./tool verify` on a Mac.
+
+To release, set the version in `core/version.blood` and the three
+`package.blood` files, merge that, and push the tag:
+
+```sh
+git tag "v$(./tool version)" && git push origin "v$(./tool version)"
+```
+
+`release.yml` refuses a tag that is not that version. It runs
+`./tool package` on macOS and Linux and attaches both files to a GitHub
+release. On a pull request that touches the packaging it builds them too, as
+artifacts of the run, and publishes nothing.
 
 ## Updating Blood
 

@@ -1,0 +1,15 @@
+namespace plasmoji_shell.mac
+
+test "the popup stays below the caret, flips near the bottom and keeps to the screen" {
+    let screen = Rect { x: 0.0, y: 0.0, w: 1440.0, h: 900.0 }
+    let below = place(Rect { x: 100.0, y: 500.0, w: 1.0, h: 18.0 }, 80.0, screen)
+    assert below.x == 100.0
+    assert below.y == 416.0
+    let corner = place(Rect { x: 1400.0, y: 20.0, w: 1.0, h: 18.0 }, 80.0, screen)
+    assert corner.x == 960.0
+    assert corner.y == 42.0
+    let second = Rect { x: -1000.0, y: 0.0, w: 1000.0, h: 600.0 }
+    let left = place(Rect { x: -1200.0, y: 590.0, w: 1.0, h: 18.0 }, 80.0, second)
+    assert left.x == -1000.0
+    assert left.y == 506.0
+}

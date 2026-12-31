@@ -1,0 +1,58 @@
+namespace plasmoji_browse
+
+// pkg/ui builds the window's macOS menu bar (app, Edit, View, Window)
+// but leaves out the About item every Mac app menu starts with.
+
+/// An Objective-C object, class, selector or autorelease pool.
+@derive(Copy)
+@repr(transparent)
+priv struct ObjcRef { priv raw: u64 }
+
+@target(os: "macos")
+pub extern service AppMenu {
+    fn pool_push() -> ObjcRef = "objc_autoreleasePoolPush"
+    fn pool_pop(pool: ObjcRef) = "objc_autoreleasePoolPop"
+    fn selector(name: std.ffi.CStr) -> ObjcRef = "sel_registerName"
+    @objc_class("NSApplication") fn app_class() -> ObjcRef
+    @objc_class("NSString") fn string_class() -> ObjcRef
+    @objc_class("NSMenuItem") fn item_class() -> ObjcRef
+    @objc("sharedApplication") fn app(cls: ObjcRef) -> ObjcRef
+    @objc("mainMenu") fn main_menu(app: ObjcRef) -> Option<ObjcRef>
+    @objc("itemAtIndex:") fn item_at(menu: ObjcRef, index: i64) -> ObjcRef
+    @objc("submenu") fn submenu(item: ObjcRef) -> Option<ObjcRef>
+    @objc("stringWithUTF8String:")
+    fn string(cls: ObjcRef, text: std.ffi.CStr) -> ObjcRef
+    @objc("insertItemWithTitle:action:keyEquivalent:atIndex:")
+    fn insert(
+        menu: ObjcRef,
+        title: ObjcRef,
+        action: ObjcRef,
+        key: ObjcRef,
+        index: i64,
+    ) -> ObjcRef
+    @objc("separatorItem") fn separator(cls: ObjcRef) -> ObjcRef
+    @objc("insertItem:atIndex:")
+    fn insert_item(menu: ObjcRef, item: ObjcRef, index: i64)
+}
+
+/// Put "About Plasmoji" at the top of the app menu. Call it once, after
+/// the window has opened: that is when pkg/ui builds the menu bar.
+pub fn add_about_item() needs { AppMenu } {
+    if !(std.os.target() is .MacOs) { return }
+    let pool = AppMenu.pool_push()
+    defer AppMenu.pool_pop(pool)
+    let app = AppMenu.app(AppMenu.app_class())
+    let .Some(bar) = AppMenu.main_menu(app) else { return }
+    let .Some(menu) = AppMenu.submenu(AppMenu.item_at(bar, 0)) else { return }
+    let text = AppMenu.string_class()
+    // No target: AppKit offers it to the app object, which shows the
+    // standard panel from the bundle's name, icon and version.
+    let _about = AppMenu.insert(
+        menu,
+        AppMenu.string(text, c"About Plasmoji"),
+        AppMenu.selector(c"orderFrontStandardAboutPanel:"),
+        AppMenu.string(text, c""),
+        0,
+    )
+    AppMenu.insert_item(menu, AppMenu.separator(AppMenu.item_class()), 1)
+}

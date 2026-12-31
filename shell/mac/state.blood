@@ -1,0 +1,66 @@
+namespace plasmoji_shell.mac
+
+/// Everything the shell remembers. Blood has no global variables, so this
+/// lives in one `std.hot` box; the system hands the box's number back to our
+/// callbacks (the tap's context, an instance variable of our objects).
+/// Never hold the box across a call that can run the event loop: a callback
+/// would find it taken.
+pub struct Mac {
+    /// The one process we are confined to: 0 is none, -1 is an invalid one.
+    target: i32
+    set_up: bool = false
+    prompted: bool = false
+    waiting: bool = false
+    paused: bool = false
+    /// Events the daemon has not taken yet.
+    events: Vec<str>
+
+    tap: Option<Obj> = .None
+    trigger: str = ""
+    inserting: bool = false
+    /// Which keys wait, and why: see keys.blood.
+    undecided: bool = false
+    held: Vec<Obj>
+    /// The process that was in front for the first of them.
+    held_for: i32 = 0
+    replay: Option<Replay> = .None
+
+    popup: bool = false
+    rows: Vec<Vec<str>>
+    selected: u64 = 0
+    drawn: Vec<Text>
+    panel: Option<Panel> = .None
+
+    status: Option<Obj> = .None
+    pause_item: Option<Obj> = .None
+    drop: Option<Obj> = .None
+    last_app: str = ""
+    loan: Option<Loan> = .None
+    window: Option<Obj> = .None
+}
+
+pub fn new_state(target: i32) -> u64 {
+    std.hot.box_new<Mac>(Mac { target, events: [], held: [], rows: [], drawn: [] })
+}
+
+priv fn read<R>(cell: u64, f: Mac -> R from { f }) -> R { std.hot.with_box<Mac, R>(cell, f) }
+priv fn change<R>(cell: u64, f: (mut Mac) -> R from { f }) -> R {
+    std.hot.with_box_mut<Mac, R>(cell, f)
+}
+
+priv const WAKE: i16 = 0x504D
+
+/// Leaves an event for the daemon, and wakes `nextEventMatchingMask`, which
+/// only returns for events of AppKit's own.
+priv fn enqueue(cell: u64, event: str) needs { Cocoa } {
+    change<()>(cell) { (mut m: Mac) -> () => m.events.push(event.clone()) }
+    let origin = Point { x: 0.0, y: 0.0 }
+    let wake = Cocoa.other_event(Cocoa.NSEvent(), 15, move origin, 0, 0.0, 0, .None, WAKE, 0, 0)
+    Cocoa.post_event(Cocoa.app(Cocoa.NSApplication()), wake, 0)
+}
+
+priv fn dequeue(cell: u64) -> Option<str> {
+    change<Option<str>>(cell) { (mut m: Mac) -> Option<str> =>
+        if m.events.is_empty() { .None } else { .Some(m.events.remove(0) ?? "") }
+    }
+}

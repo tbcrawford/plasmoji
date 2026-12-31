@@ -5,18 +5,7 @@ Package {
     caps: [.Env, .Stdio, .Fs, .Process]
     deps: [
         Dep { name: "plasmoji_core" },
+        Dep { name: "plasmoji_shell", allow_ffi: true, caps: [.Env, .Fs] },
     ]
-    ffi: Ffi {
-        symbols: ["plasmoji_shell_*"]
-        macos: Link {
-            c_sources: ["native/macos.m"]
-            c_flags: ["-std=c23", "-fobjc-arc", "-Wall", "-Wextra"]
-            frameworks: ["AppKit", "Foundation", "ApplicationServices", "Carbon"]
-        }
-        linux: Link {
-            c_sources: ["native/linux.c"]
-            c_flags: ["-std=c11", "-Wall", "-Wextra"]
-            libs: ["X11", "dl"]
-        }
-    }
+    ffi: Ffi {}
 }

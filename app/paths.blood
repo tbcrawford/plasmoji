@@ -27,8 +27,8 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-pub fn paths() -> Paths needs { std.sys.Fs, Shell } {
-    let dir = shell_config_dir()
+pub fn paths() -> Paths needs { std.sys.Fs, plasmoji_shell.Shell } {
+    let dir = plasmoji_shell.Shell.config_dir()
     let config = std.path.join(dir, "config.txt")
     if !(std.sys.Fs.exists(config) ?? false) {
         write_atomic(config, plasmoji_core.config_template())

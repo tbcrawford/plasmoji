@@ -8,4 +8,14 @@ Package {
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },
         Dep { name: "ui.app", source: .Blood, allow_ffi: true },
     ]
+    // The About item in browse/menu.blood.
+    ffi: Ffi {
+        symbols: [
+            "NSApplication", "NSMenuItem", "NSString",
+            "objc_autoreleasePoolPush", "objc_autoreleasePoolPop", "sel_registerName",
+            "insertItem:atIndex:", "insertItemWithTitle:action:keyEquivalent:atIndex:",
+            "itemAtIndex:", "mainMenu", "separatorItem", "sharedApplication",
+            "stringWithUTF8String:", "submenu",
+        ]
+    }
 }

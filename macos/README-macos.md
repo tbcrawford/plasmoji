@@ -5,9 +5,11 @@ menu bar (a template image, so macOS tints it black on light menu bars,
 white on dark, and inverted while the menu is open — no jarring red), a
 `:shortcode:` autocomplete popup that follows your text caret, and the
 Plasmoji window (`plasmoji-browse`) with Emoji, Stats, Settings, and
-Setup tabs. All
-product logic is Blood; `app/native/macos.m` is dumb OS glue
-implementing `app/native/plasmoji_shell.h`.
+Setup tabs. While it is open the window is a normal app, with a Dock icon
+and Plasmoji in the menu bar: it is a bundle of its own at
+`Contents/Helpers/Plasmoji.app`, without the daemon's `LSUIElement`. All
+of it is Blood: `shell/mac/` calls AppKit, Core Graphics and Accessibility
+directly, and `shell/shell.blood` says what it must do.
 
 ## Build & install
 
@@ -21,11 +23,12 @@ and only then stops the old app and swaps the two by rename. The old app
 moves to `build/previous.app`. `PLASMOJI_INSTALL_DIR` installs into
 another folder; `--no-launch` skips the relaunch.
 
-Because the app is ad-hoc signed rather than notarized, a copy that
-arrives via download/AirDrop may be quarantined: right-click →
-**Open** the first time, or clear quarantine with
-`xattr -dr com.apple.quarantine /Applications/Plasmoji.app`. A locally
-built copy is not quarantined.
+The app is ad-hoc signed, not notarized: there is no Apple Developer ID.
+So macOS blocks a copy that was downloaded or came by AirDrop. Drag it to
+Applications, open it once and dismiss the warning, then click **Open
+Anyway** in System Settings → Privacy & Security. Or clear the quarantine:
+`xattr -dr com.apple.quarantine /Applications/Plasmoji.app`. A copy built
+on this Mac is not blocked.
 
 ## Permissions
 
@@ -34,7 +37,8 @@ Accessibility) is required, same as Rocket. Plasmoji uses it to:
 
 - watch keystrokes globally (a `CGEventTap`) so it can spot `:query`
   typing in any app — keys pass through untouched except
-  Return/Tab/Escape/↑/↓ while the popup is visible;
+  Return/Tab/Escape/↑/↓ while the popup is visible. Keys typed right after
+  a shortcode wait the few milliseconds it takes to replace it;
 - find the text caret so the popup appears next to what you're typing
   (falls back to the mouse pointer when an app doesn't expose it);
 - insert the chosen emoji with synthetic keystrokes, and paste
@@ -62,14 +66,15 @@ lives in `~/Library/Application Support/Plasmoji`.
 
 ## Menu bar
 
-- **Open Plasmoji…** — opens the Plasmoji window (sibling binary in the
-  bundle; `$PLASMOJI_BROWSE` overrides the path).
+- **Open Plasmoji…** — opens the Plasmoji window, or brings it to the front
+  (`$PLASMOJI_BROWSE` runs another program instead).
 - **Settings…** — the same window, landing on the Settings tab. All
   configuration lives there; there is no config file to edit.
 - **Pause / Resume** — while paused the droplet gains a ⏸ and keystrokes
   are neither watched nor reported.
 - **Accessibility Settings…** — System Settings at the right pane.
-- **Quit Plasmoji**.
+- **Quit Plasmoji**. In the window's own menu this closes the window only;
+  the daemon keeps running.
 
 ## Known limits
 
@@ -85,8 +90,6 @@ lives in `~/Library/Application Support/Plasmoji`.
   events (some games, remote-desktop and VM windows) won't receive the
   emoji. GIF/image insertion goes through the clipboard + Cmd+V, so it
   needs an app that accepts pasted images.
-- **macOS 14+**, Apple Silicon or Intel — whichever the Blood toolchain
-  on the build Mac targets. Blood's macOS support is arm64-first;
-  build on the machine you intend to run it on.
-- The shell is intentionally dumb: no emoji data or search logic in
-  Objective-C. Behavior bugs are almost certainly in the Blood core.
+- **macOS 15+ on Apple Silicon**: that is what Blood builds for.
+- `shell/mac/` has no emoji data or search logic. Which emoji is offered or
+  inserted is decided in `core/` and `app/daemon.blood`.

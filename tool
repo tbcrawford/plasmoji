@@ -13,9 +13,11 @@ usage: ./tool <command>
   shots [--accept] [NAME...]
                            draw the window and the popup in every scenario, with
                            no visible window, and compare the descriptions with
-                           browse/verify/expected (--accept replaces those)
-  e2e                      macOS: type at the real daemon, confined to a private
-                           process. Exits 77 when this Mac does not allow it now
+                           browse/verify/expected (--accept replaces those).
+                           Those are from macOS: Linux only draws, and exits 77
+  e2e                      type at the real daemon, confined to a private process
+                           (macOS) or a private X display (Linux). Exits 77 when
+                           this computer does not allow it now
   watch [--window] [TAB]   on save: check, rebuild the window, render every tab
                            to build/preview/ (or relaunch the window on TAB)
   run [TAB]                build and start the dev app, isolated from the
@@ -24,6 +26,9 @@ usage: ./tool <command>
                            and relaunch (PLASMOJI_INSTALL_DIR overrides the folder)
   install [--autostart]    Linux: release build into ~/.local
   dmg                      macOS: release build as build/Plasmoji.dmg
+  package                  the file to release, with its checksum, in build/dist:
+                           a .dmg on macOS, a .tar.gz on Linux
+  version                  print the version, from core/version.blood
   blood [VERSION]          move the pinned Blood compiler (default: latest)
   gen [data|icons|menubar] regenerate checked-in files (default: data and icons)
 
@@ -114,7 +119,7 @@ app_version() {
 versions_agree() {
     local version file
     version=$(app_version)
-    for file in app core browse; do
+    for file in app core browse shell shots; do
         grep -qF "version: \"$version\"" "$file/package.blood" || {
             echo "$file/package.blood does not say $version, as core/version.blood does"
             return 1
@@ -131,11 +136,50 @@ typecheck() {
 # build_binaries --dev|--release: both programs into build/dev or build/release.
 build_binaries() {
     local out="$BUILD/${1#--}" pids
+    linux_compiler
     mkdir -p "$out"
     step "build daemon (${1#--})" "$BLOOD" build "$1" plasmoji.main -o "$out/plasmoji" &
     pids=$!
     step "build window (${1#--})" "$BLOOD" build "$1" plasmoji_browse.main -o "$out/plasmoji-browse" &
     wait_all "$pids" $!
+}
+
+# pkg/ui draws through wgpu-native on Linux, and wants Clang 19 or newer.
+# Unless BLOOD_CC says otherwise, fetch the one and find the other. The
+# library is linked statically, so the program needs no copy of it. The
+# wrapper must be in bin/ next to include/: Blood refuses headers from
+# anywhere but the system and the compiler's own prefix.
+WGPU_VERSION=v29.0.1.1
+WGPU_SHA256=95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+
+linux_compiler() {
+    [ "$OS" = Linux ] && [ -z "${BLOOD_CC:-}" ] || return 0
+    [ "$(uname -m)" = x86_64 ] || fail "only x86_64 is set up; for $(uname -m), see 'install wgpu-native' in Blood's pkg/ui/README.md and set BLOOD_CC"
+    local clang="" name dir="$BUILD/wgpu-$WGPU_VERSION"
+    for name in clang clang-23 clang-22 clang-21 clang-20 clang-19; do
+        if [ "$("$name" -dumpversion 2>/dev/null | cut -d. -f1)" -ge 19 ] 2>/dev/null; then
+            clang=$name
+            break
+        fi
+    done
+    [ -n "$clang" ] || fail "Clang 19 or newer not found (Debian, Ubuntu: clang-19 and lld-19)"
+    [ -e "$dir/lib/libwgpu_native.a" ] || step "fetch wgpu-native $WGPU_VERSION" fetch_wgpu "$dir"
+    printf '#!/bin/sh\nexec %s -DUI_LINUX_HAS_WGPU=1 -I"%s/include" -L"%s/lib" "$@"\n' \
+        "$clang" "$dir" "$dir" >"$dir/bin/clang"
+    chmod +x "$dir/bin/clang"
+    export BLOOD_CC="$dir/bin/clang"
+}
+
+fetch_wgpu() {
+    local dir=$1 zip="$1.zip"
+    mkdir -p "$BUILD" &&
+        curl -fsSL -o "$zip" "https://github.com/gfx-rs/wgpu-native/releases/download/$WGPU_VERSION/wgpu-linux-x86_64-release.zip" &&
+        echo "$WGPU_SHA256  $zip" | sha256sum --check --quiet &&
+        rm -rf "$dir" "$dir.new" &&
+        unzip -q "$zip" -d "$dir.new" &&
+        rm "$zip" "$dir.new/lib/libwgpu_native.so" && # or the linker prefers it
+        mkdir "$dir.new/bin" &&
+        mv "$dir.new" "$dir"
 }
 
 # --- App bundle --------------------------------------------------------
@@ -145,10 +189,10 @@ build_binaries() {
 # explicit requirement on the identifier stays true across builds and
 # needs no certificate.
 sign_app() {
-    local app=$1 id=$2
+    local app=$1 id=$2 name=$3
     codesign --force --sign - --identifier "$id.browse" \
         -r="designated => identifier \"$id.browse\"" \
-        "$app/Contents/MacOS/plasmoji-browse" &&
+        "$app/Contents/Helpers/$name.app" &&
         codesign --force --sign - --identifier "$id" \
             -r="designated => identifier \"$id\"" "$app" &&
         verify_app "$app" "$id"
@@ -158,19 +202,35 @@ verify_app() {
     codesign --verify --strict --deep -R="identifier \"$2\"" "$1"
 }
 
-assemble_app() {
-    local bin=$1 app=$2 id=$3 name=$4 plist="$2/Contents/Info.plist"
-    rm -rf "$app" &&
-        mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" &&
-        cp "$bin/plasmoji" "$bin/plasmoji-browse" "$app/Contents/MacOS/" &&
-        cp assets/Plasmoji.icns assets/menubar-drop.png "assets/menubar-drop@2x.png" \
-            "$app/Contents/Resources/" &&
-        cp macos/Info.plist "$plist" &&
+write_plist() {
+    local plist=$1 id=$2 name=$3
+    cp macos/Info.plist "$plist" &&
         plutil -replace CFBundleIdentifier -string "$id" "$plist" &&
         plutil -replace CFBundleName -string "$name" "$plist" &&
         plutil -replace CFBundleDisplayName -string "$name" "$plist" &&
-        plutil -replace CFBundleShortVersionString -string "$(app_version)" "$plist" &&
-        sign_app "$app" "$id"
+        plutil -replace CFBundleShortVersionString -string "$(app_version)" "$plist"
+}
+
+# The window is an app of its own inside the daemon's. macOS takes the menu
+# bar name, the Dock icon and LSUIElement from the bundle a program is in, so
+# next to the daemon it would be a menu-bar agent too, and never the app in
+# the menu bar. The daemon finds it by CFBundleName.
+assemble_app() {
+    local bin=$1 app=$2 id=$3 name=$4
+    local window="$app/Contents/Helpers/$name.app"
+    rm -rf "$app" &&
+        mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" \
+            "$window/Contents/MacOS" "$window/Contents/Resources" &&
+        cp "$bin/plasmoji" "$app/Contents/MacOS/" &&
+        cp "$bin/plasmoji-browse" "$window/Contents/MacOS/" &&
+        cp assets/Plasmoji.icns assets/menubar-drop.png "assets/menubar-drop@2x.png" \
+            "$app/Contents/Resources/" &&
+        cp assets/Plasmoji.icns "$window/Contents/Resources/" &&
+        write_plist "$app/Contents/Info.plist" "$id" "$name" &&
+        write_plist "$window/Contents/Info.plist" "$id.browse" "$name" &&
+        plutil -replace CFBundleExecutable -string plasmoji-browse "$window/Contents/Info.plist" &&
+        plutil -remove LSUIElement "$window/Contents/Info.plist" &&
+        sign_app "$app" "$id" "$name"
 }
 
 build_release_app() {
@@ -251,9 +311,9 @@ cmd_check() {
 EXPECTED="browse/verify/expected"
 SKIPPED=77
 
-build_native() {
+build_e2e() {
     "${CC:-clang}" -std=c23 -fobjc-arc -Wall -Wextra -Werror -framework AppKit \
-        -framework ApplicationServices -framework Carbon "app/verify/$1.m" -o "$BUILD/dev/plasmoji-$1"
+        -framework ApplicationServices -framework Carbon app/verify/e2e.m -o "$BUILD/dev/plasmoji-e2e"
 }
 
 # Every scenario as NAME<tab>ABOUT, the window's first.
@@ -337,17 +397,19 @@ show_difference() {
 cmd_shots() {
     local accept=0 shots="$BUILD/shots" all names name result status=0
     if [ "${1:-}" = --accept ]; then
+        need_macos "shots --accept"
         accept=1
         shift
     fi
     report shots "did not finish"
     find_blood
     typecheck
+    linux_compiler
     mkdir -p "$BUILD/dev" "$EXPECTED"
     step "build shots" "$BLOOD" build --dev plasmoji_browse.verify.main -o "$BUILD/dev/plasmoji-verify" &
     local pids=$!
     if [ "$OS" = Darwin ]; then
-        step "build popup shots" build_native popup &
+        step "build popup shots" "$BLOOD" build --dev plasmoji_shots.main -o "$BUILD/dev/plasmoji-popup" &
         pids="$pids $!"
     fi
     # shellcheck disable=SC2086 # one word per pid
@@ -362,7 +424,7 @@ cmd_shots() {
     else
         names=$all
         for name in "$EXPECTED"/*.txt; do
-            [ -e "$name" ] || continue
+            [ -e "$name" ] && [ "$OS" = Darwin ] || continue
             name=$(basename "$name" .txt)
             if ! grep -qx -- "$name" <<<"$all"; then
                 [ $accept = 1 ] && rm "$EXPECTED/$name.txt" && continue
@@ -378,10 +440,14 @@ cmd_shots() {
     step "draw $(wc -w <<<"$names" | tr -d ' ') scenarios" render_shots $names
 
     for name in $names; do
-        result=$(compare_shot $accept "$name")
+        if [ "$OS" = Darwin ]; then
+            result=$(compare_shot $accept "$name")
+        else
+            result="not compared"
+        fi
         echo "$result" >"$shots/work/$name.result"
         case "$result" in
-            ok) ;;
+            ok | "not compared") ;;
             pixels)
                 echo "note  $name has the same description but looks different"
                 show_difference pixels "$name"
@@ -397,12 +463,17 @@ cmd_shots() {
                 ;;
         esac
         if grep -q '^wrapped_label:' "$shots/$name.txt" 2>/dev/null; then
-            echo "FAIL  $name: one-line label wrapped (see $shots/$name.txt)" >&2
+            # Linux draws with whatever fonts it has, so there it is only a hint.
+            [ "$OS" = Darwin ] && status=1
+            echo "$([ $status = 1 ] && echo FAIL || echo note)  $name: one-line label wrapped (see $shots/$name.txt)" >&2
             grep '^wrapped_label:' "$shots/$name.txt" | sed 's/^/      /' >&2
-            status=1
         fi
     done
-    if [ $status = 0 ]; then
+    if [ $status = 0 ] && [ "$OS" != Darwin ]; then
+        report shots "SKIPPED: drawn, but $EXPECTED is from macOS"
+        echo "SKIPPED  every scenario was drawn, but not compared: $EXPECTED is from macOS" >&2
+        return $SKIPPED
+    elif [ $status = 0 ]; then
         report shots ok
         echo "ok    every description matches $EXPECTED"
     else
@@ -412,17 +483,21 @@ cmd_shots() {
     return $status
 }
 
-E2E_GROUPS="typing inserting settings refusal"
+E2E_GROUPS="typing inserting fast settings refusal"
 
 cmd_e2e() {
-    need_macos e2e
     report e2e "did not finish"
     find_blood
     typecheck
+    linux_compiler
     mkdir -p "$BUILD/dev"
+    if [ "$OS" != Darwin ]; then
+        e2e_x11
+        return
+    fi
     step "build daemon (dev)" "$BLOOD" build --dev plasmoji.main -o "$BUILD/dev/plasmoji" &
     local daemon=$! group pids="" pid status=0 code
-    step "build e2e" build_native e2e &
+    step "build e2e" build_e2e &
     wait_all "$daemon" $!
 
     # Its own copy, so that every process of this run can be recognised.
@@ -465,14 +540,29 @@ cmd_e2e() {
     return $status
 }
 
+e2e_x11() {
+    local dir="$BUILD/e2e" code=0
+    step "build daemon (dev)" "$BLOOD" build --dev plasmoji.main -o "$BUILD/dev/plasmoji"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    app/verify/e2e-x11.sh "$BUILD/dev/plasmoji" "$dir" >"$dir/typing.txt" 2>&1 || code=$?
+    sed "s/^/      /" "$dir/typing.txt"
+    case $code in
+        0) report e2e ok ;;
+        "$SKIPPED") report e2e "$(grep '^SKIPPED' "$dir/typing.txt")" ;;
+        *) report e2e FAILED ;;
+    esac
+    return $code
+}
+
 # Runs the layers at the same time, and all of them even when one fails:
 # the pictures help to see why.
 cmd_verify() {
     local status=0 code layer pid pids="" started=$SECONDS logs="$BUILD/results/logs"
-    local layers="check shots"
-    [ "$OS" != Darwin ] || layers="$layers e2e"
+    local layers="check shots e2e"
     find_blood
     typecheck # first and alone, see there
+    linux_compiler # once, for the layers below
     rm -rf "$BUILD/results"
     mkdir -p "$logs"
     for layer in $layers; do
@@ -614,6 +704,7 @@ on_save() {
     find_blood
     echo
     typecheck
+    linux_compiler
     mkdir -p "$BUILD/dev" "$BUILD/preview"
     step "build window (dev)" "$BLOOD" build --dev plasmoji_browse.main -o "$BUILD/dev/plasmoji-browse"
     if [ "$1" = window ]; then
@@ -652,7 +743,7 @@ cmd_watch() {
     trap 'exit 130' INT TERM
     # No wrapping: the relaunched window must outlive the turn that started it.
     watchexec --quiet --shell=none --wrap-process=none --on-busy-update=queue \
-        -w app -w browse -w core -e blood,m,c,h \
+        -w app -w browse -w core -w shell -e blood,m,c,h \
         -- "$ROOT/tool" _on_save "$mode" "$tab" &
     WATCH_PID=$!
     trap 'kill "$WATCH_PID" 2>/dev/null || true; stop_from "$BUILD/watch"' EXIT
@@ -660,7 +751,7 @@ cmd_watch() {
 }
 
 cmd_run() {
-    local tab=${1:-emoji} bin="$BUILD/dev" status=0
+    local tab=${1:-emoji} daemon="$BUILD/dev/plasmoji" browse="$BUILD/dev/plasmoji-browse" from="$BUILD/dev" status=0
     check_tab "$tab"
     # The daemon inherits this terminal's Accessibility grant, so an
     # unattended one would read everything the user types.
@@ -672,21 +763,23 @@ cmd_run() {
     build_binaries --dev
     if [ "$OS" = Darwin ]; then
         local app="$BUILD/Plasmoji Dev.app"
-        bin="$app/Contents/MacOS"
+        from=$app
+        daemon="$app/Contents/MacOS/plasmoji"
+        browse="$app/Contents/Helpers/Plasmoji Dev.app/Contents/MacOS/plasmoji-browse"
         stop_from "$app"
         step "assemble and sign" assemble_app "$BUILD/dev" "$app" "$APP_ID.dev" "Plasmoji Dev"
     fi
     seed_dev_config "$DEV_CONFIG"
     open_on_tab "$tab"
-    RUN_BIN=$bin
-    trap 'stop_from "$RUN_BIN"; rm -f "$DEV_CONFIG/status.txt"' EXIT
+    RUN_FROM=$from
+    trap 'stop_from "$RUN_FROM"; rm -f "$DEV_CONFIG/status.txt"' EXIT
     trap 'exit 130' INT TERM
     export PLASMOJI_CONFIG_DIR="$DEV_CONFIG"
-    "$bin/plasmoji" &
-    local daemon=$!
-    "$bin/plasmoji-browse" &
+    "$daemon" &
+    local pid=$!
+    "$browse" &
     echo "Plasmoji Dev is running. Its settings are in $DEV_CONFIG. Ctrl-C stops it."
-    wait "$daemon" || status=$?
+    wait "$pid" || status=$?
     return "$status"
 }
 
@@ -769,7 +862,16 @@ Later installs keep the same signing requirement.
 EOF
 }
 
-# Not built or tested on Linux since it was ported from build-linux.sh.
+# stage_linux PREFIX: what `install` and `package` put under a prefix.
+stage_linux() {
+    local bin="$1/bin" share="$1/share"
+    local icons="$share/icons/hicolor/256x256/apps"
+    mkdir -p "$bin" "$share/applications" "$icons" &&
+        install -m 0755 "$BUILD/release/plasmoji" "$BUILD/release/plasmoji-browse" "$bin/" &&
+        install -m 0644 assets/icon-256.png "$icons/plasmoji.png" &&
+        install -m 0644 linux/plasmoji.desktop "$share/applications/"
+}
+
 install_linux() {
     local autostart=0
     case "${1:-}" in
@@ -786,14 +888,10 @@ install_linux() {
     typecheck
     build_binaries --release
 
-    local bin="$HOME/.local/bin" share="$HOME/.local/share"
-    local entry="$share/applications/plasmoji.desktop" icons="$share/icons/hicolor/256x256/apps"
-    mkdir -p "$bin" "$share/applications" "$icons"
-    install -m 0755 "$BUILD/release/plasmoji" "$BUILD/release/plasmoji-browse" "$bin/"
-    install -m 0644 assets/icon-256.png "$icons/plasmoji.png"
+    local bin="$HOME/.local/bin" entry="$HOME/.local/share/applications/plasmoji.desktop"
+    stage_linux "$HOME/.local"
     # Desktop sessions do not always have ~/.local/bin on PATH.
     sed "s|^Exec=plasmoji$|Exec=$bin/plasmoji|" linux/plasmoji.desktop >"$entry"
-    chmod 0644 "$entry"
     echo "ok    installed plasmoji and plasmoji-browse in $bin"
     if [ $autostart = 1 ]; then
         local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
@@ -823,6 +921,42 @@ cmd_dmg() {
     build_release_app
     step "disk image" make_dmg
     echo "      $BUILD/Plasmoji.dmg"
+}
+
+package_linux() {
+    local name stage="$BUILD/dist/stage"
+    name="plasmoji-$(app_version)-linux-x86_64"
+    local docs="$stage/$name/share/doc/plasmoji"
+    stage_linux "$stage/$name" &&
+        mkdir -p "$docs" &&
+        cp LICENSE core/LICENSE-gemoji.txt browse/icons/LICENSE-lucide.txt linux/README-linux.md \
+            linux/LICENSE-wgpu-native.txt "$docs/" &&
+        tar -C "$stage" --owner=0 --group=0 -czf "$BUILD/dist/$name.tar.gz" "$name" &&
+        rm -rf "$stage"
+}
+
+cmd_package() {
+    rm -rf "$BUILD/dist"
+    mkdir -p "$BUILD/dist"
+    if [ "$OS" = Darwin ]; then
+        cmd_dmg
+        cp "$BUILD/Plasmoji.dmg" "$BUILD/dist/Plasmoji-$(app_version)-macos-$(uname -m).dmg"
+    else
+        find_blood
+        typecheck
+        build_binaries --release
+        step "archive" package_linux
+    fi
+    cd "$BUILD/dist"
+    local file
+    for file in *; do
+        shasum -a 256 "$file" >"$file.sha256"
+        echo "      $BUILD/dist/$file"
+    done
+}
+
+cmd_version() {
+    app_version
 }
 
 cmd_blood() {
@@ -868,7 +1002,7 @@ cmd_gen() {
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case "$command" in
-    verify | check | shots | e2e | watch | run | install | dmg | blood | gen) "cmd_$command" "$@" ;;
+    verify | check | shots | e2e | watch | run | install | dmg | package | version | blood | gen) "cmd_$command" "$@" ;;
     _on_save) on_save "$@" ;;
     help | -h | --help) usage ;;
     *)

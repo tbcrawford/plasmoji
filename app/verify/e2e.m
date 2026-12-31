@@ -1,6 +1,6 @@
 /* Types at the real daemon and reads what comes out (`./tool e2e`).
  *
- *   plasmoji-e2e DAEMON CONFIG_DIR typing|inserting|settings|refusal
+ *   plasmoji-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|refusal
  *
  * Each group has its own process, daemon and settings folder, so they
  * can run at the same time.
@@ -84,6 +84,10 @@ static void Key(CGKeyCode code, UniChar character) {
     }
 }
 
+/* Whether Type posts all keys at once, as a very fast typist, a text expander
+ * or a busy Mac would. */
+static BOOL gAtOnce = NO;
+
 /* Plain characters, plus ↵ ⇥ ⎋ ⌫ ↑ ↓ for the keys of the same name and
  * … for a short rest. */
 static void Type(NSString *keys) {
@@ -105,11 +109,13 @@ static void Type(NSString *keys) {
             case u'↓': code = kVK_DownArrow; character = NSDownArrowFunctionKey; break;
             default: named = NO; break;
         }
-        if (named) {
+        if (named && !gAtOnce) {
             Pump(0.12); /* the popup must be up before a key that acts on it */
         }
         Key(code, character);
-        Pump(0.02);
+        if (!gAtOnce) {
+            Pump(0.02);
+        }
     }
 }
 
@@ -324,6 +330,20 @@ static void RunInserting(void) {
                stringByReplacingOccurrencesOfString:@"\n" withString:@", "]);
 }
 
+/* Every key is posted before the daemon can look at the first, so those after
+ * a shortcode must be kept from the app until it is replaced. */
+static void RunFast(void) {
+    gAtOnce = YES;
+    Expect(@"one shortcode", @":smile:", @"😄");
+    Expect(@"two shortcodes", @":smile: :tada:", @"😄 🎉");
+    Expect(@"three, and text after them", @":smile: :tada: :rocket: end", @"😄 🎉 🚀 end");
+    Expect(@"text around a shortcode", @"hi :tada: you there", @"hi 🎉 you there");
+    Expect(@"text after Enter", @":smi↵ok", @"😄ok");
+    Expect(@"Down, Enter and text", @":smi↓↓↵ok", @"😃ok");
+    Expect(@"Escape, then Enter for the app", @":smi⎋↵ok", @":smi\nok");
+    Expect(@"lines of text with colons", @"a: b↵c: d↵10:30↵", @"a: b\nc: d\n10:30\n");
+}
+
 static void RunSettings(void) {
     Expect(@"the first settings", @":smile:", @"😄");
     if (!ChangeSettings(@"trigger = :\nexclude_app = plasmoji.target\n")) {
@@ -365,7 +385,7 @@ static void WithDaemon(void (*cases)(void)) {
 int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *group = argc == 4 ? @(argv[3]) : @"";
-        if (![@[@"typing", @"inserting", @"settings", @"refusal"] containsObject:group]) {
+        if (![@[@"typing", @"inserting", @"fast", @"settings", @"refusal"] containsObject:group]) {
             fprintf(stderr, "run this through ./tool e2e\n");
             return 2;
         }
@@ -399,6 +419,7 @@ int main(int argc, char **argv) {
         } else {
             WithDaemon([group isEqualToString:@"typing"]      ? RunTyping
                        : [group isEqualToString:@"inserting"] ? RunInserting
+                       : [group isEqualToString:@"fast"]      ? RunFast
                                                               : RunSettings);
         }
         if (gFailures > 0 && Skip()) {

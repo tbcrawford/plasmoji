@@ -6,27 +6,34 @@ browse window on a hotkey instead. That split is imposed by the
 compositors, not by Plasmoji: Wayland deliberately prevents apps from
 watching keystrokes typed into other apps.
 
-## Install
+## Install a release
+
+```sh
+tar -xzf plasmoji-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1
+```
+
+That puts `plasmoji` and `plasmoji-browse` in `~/.local/bin`, which must be
+on your `PATH`, and a desktop entry in `~/.local/share`. It needs:
+
+- an x86-64 processor with AVX2 (Intel from 2013, AMD from 2017) and
+  glibc 2.38 (Ubuntu 24.04, Debian 13, Fedora 39, or newer);
+- a Vulkan driver, for the window;
+- on Debian and Ubuntu: `libx11-6 libxtst6 libxcb1 libxcb-randr0
+  libwayland-client0 libxkbcommon0 libharfbuzz0b libfontconfig1
+  libfreetype6`. Without `libxtst6` the daemon exits with guidance;
+- optional, for emoji in the popup: `libxft2` and `fonts-noto-color-emoji`.
+  Without them the popup shows `:alias:` and the description only.
+
+## Build it
 
 ```sh
 ./tool install            # or: ./tool install --autostart
 ```
 
-Installs `plasmoji` and `plasmoji-browse` to `~/.local/bin`, plus a
-desktop entry (and, with `--autostart`, an autostart entry so the daemon
-starts at login).
-
-Dependencies:
-
-- Blood and Clang (pkg/ui wants Clang 19+ on Linux)
-- `libx11-dev` (Debian/Ubuntu name) for linking the daemon, and the
-  libXtst runtime (`libxtst6`) at run time — it is dlopen'ed, so no
-  `-dev` package is needed. Without it the daemon exits with guidance.
-- For the browse window: a Vulkan driver, wgpu-native v29, and the
-  Wayland/XCB/xkbcommon/FreeType/HarfBuzz/Fontconfig dev packages.
-- Optional, for emoji glyphs in the popup: libXft (usually present) and
-  the Noto Color Emoji font. Without them the popup shows
-  `:alias:` + description text only.
+Builds and installs the same files, and with `--autostart` an autostart
+entry, so the daemon starts at login. It needs Blood, curl, unzip and the
+packages in [`.github/actions/setup`](../.github/actions/setup/action.yml):
+Clang 19+ and the `-dev` packages. `./tool` fetches wgpu-native itself.
 
 ## X11: type-anywhere
 
@@ -65,6 +72,10 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
 
 ## Known limitations vs macOS
 
+- The window draws text in one color: pkg/ui has no color fonts on Linux.
+  Emoji that your outline fonts (such as DejaVu Sans) do not have show as
+  empty boxes in the window. They copy correctly, and the popup shows them
+  in color.
 - Popup anchors to the mouse pointer, not the text caret.
 - No tray/menu presence (no menu events on Linux); pause/quit by
   stopping the daemon. Configure in the Plasmoji window's Settings tab

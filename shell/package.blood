@@ -1,0 +1,17 @@
+Package {
+    name: "plasmoji_shell"
+    version: "0.1.0"
+    caps: [.Env, .Fs]
+    ffi: Ffi {
+        // The macOS calls are declared once, in mac/cocoa.blood.
+        symbols: ["*"]
+        macos: Link {
+            frameworks: ["AppKit", "Foundation", "ApplicationServices", "Carbon"]
+        }
+        linux: Link {
+            c_sources: ["linux/linux.c"]
+            c_flags: ["-std=c11", "-Wall", "-Wextra"]
+            libs: ["X11", "dl"]
+        }
+    }
+}

@@ -2,7 +2,7 @@ namespace plasmoji
 
 // The daemon: shell events in, popup/insert actions out. All decisions
 // (trigger state, search, exclusions, stats) are made here in Blood;
-// the native shell only watches keys, draws the popup, and inserts.
+// the shell only watches keys, draws the popup, and inserts.
 
 /// What the menu bar asked for, parsed once at the boundary.
 @derive(Copy, Eq)
@@ -30,12 +30,12 @@ pub fn parse_menu_action(item: str) -> MenuAction {
 
 /// Open the window on a tab. The tab-request file covers both a fresh
 /// window (read on load) and one already open (polled every second).
-priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, Shell } {
+priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, plasmoji_shell.Shell } {
     request_tab(p, tab)
-    let _rc = Shell.open_browse()
+    let _rc = plasmoji_shell.Shell.open_browse(false)
 }
 
-pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
+pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } {
     let p = paths()
     let loaded = load_config(p)
     let cfg = loaded.0
@@ -50,7 +50,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
     }
 
     let paused = false
-    let rc = Shell.init()
+    let rc = plasmoji_shell.Shell.init()
     if rc == -3 {
         out("PLASMOJI_TARGET_PID does not name a process Plasmoji can be confined to; not starting.\n")
         return 2
@@ -65,7 +65,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
         out("Open Plasmoji and follow the Setup tab.\n")
         let ticks: u64 = 0
         while rc == -1 {
-            let event = shell_next_event(500)
+            let event = plasmoji_shell.Shell.next_event(500)
             if event == "quit" {
                 clear_status(p)
                 return 0
@@ -76,11 +76,11 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                 match action {
                     .Pause => {
                         paused = true
-                        Shell.set_paused(1i32)
+                        plasmoji_shell.Shell.set_paused(true)
                     }
                     .Resume => {
                         paused = false
-                        Shell.set_paused(0i32)
+                        plasmoji_shell.Shell.set_paused(false)
                     }
                     _ => {
                         if handle_menu(p, action) {
@@ -94,7 +94,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
             if ticks >= 4 {
                 ticks = 0
                 write_status(p, "waiting")
-                rc = Shell.init()
+                rc = plasmoji_shell.Shell.init()
             }
         }
     }
@@ -107,11 +107,12 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
     write_status(p, "granted")
     out("🩸 Plasmoji is running. Type :smile: anywhere.\n")
     let trigger = plasmoji_core.trigger_new(cfg.trigger_char)
+    plasmoji_shell.Shell.set_trigger(plasmoji_core.encode_codepoint(cfg.trigger_char))
     let hits: Vec<plasmoji_core.Hit> = []
-    let frontmost = shell_frontmost_app()
+    let frontmost = plasmoji_shell.Shell.frontmost_app()
     let idle_ticks: u64 = 0
     loop {
-        let event = shell_next_event(500)
+        let event = plasmoji_shell.Shell.next_event(500)
         if event.is_empty() {
             idle_ticks += 1
             if idle_ticks >= 4 {
@@ -125,6 +126,8 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                     cfg = fresh.0
                     entries = all_entries(cfg)
                     trigger.trigger_char = cfg.trigger_char
+                    let character = plasmoji_core.encode_codepoint(cfg.trigger_char)
+                    plasmoji_shell.Shell.set_trigger(character)
                 }
             }
             continue
@@ -133,7 +136,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
         let kind = parts.get_cloned(0) ?? ""
         match kind {
             "quit" => {
-                Shell.hide_popup()
+                plasmoji_shell.Shell.hide_popup()
                 clear_status(p)
                 return 0
             }
@@ -142,16 +145,16 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                 match action {
                     .Pause => {
                         paused = true
-                        Shell.set_paused(1i32)
+                        plasmoji_shell.Shell.set_paused(true)
                         let _ = cancel_trigger(mut trigger)
-                        Shell.hide_popup()
+                        plasmoji_shell.Shell.hide_popup()
                     }
                     .Resume => {
                         paused = false
-                        Shell.set_paused(0i32)
+                        plasmoji_shell.Shell.set_paused(false)
                     }
                     .Quit => {
-                        Shell.hide_popup()
+                        plasmoji_shell.Shell.hide_popup()
                         clear_status(p)
                         return 0
                     }
@@ -166,7 +169,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
             "app" => {
                 frontmost = parts.get_cloned(1) ?? ""
                 if cancel_trigger(mut trigger) {
-                    Shell.hide_popup()
+                    plasmoji_shell.Shell.hide_popup()
                 }
             }
             "click" => {
@@ -175,7 +178,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                     insert_hit(hits[index], trigger.query.len() + 1, mut usage, p)
                     trigger.active = false
                     trigger.query = ""
-                    Shell.hide_popup()
+                    plasmoji_shell.Shell.hide_popup()
                 }
             }
             "key" => {
@@ -188,7 +191,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                 let action = plasmoji_core.trigger_key(mut trigger, key, hits.len())
                 match action {
                     .None => {}
-                    .Hide => Shell.hide_popup()
+                    .Hide => plasmoji_shell.Shell.hide_popup()
                     .Show { query, selected } => {
                         hits = plasmoji_core.search(
                             entries,
@@ -199,10 +202,10 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                             usage,
                         )
                         if hits.is_empty() {
-                            Shell.hide_popup()
+                            plasmoji_shell.Shell.hide_popup()
                         } else {
-                            Shell.show_popup(
-                                std.bytes.of_str(popup_lines(hits)),
+                            plasmoji_shell.Shell.show_popup(
+                                popup_lines(hits),
                                 selected.to_i32(),
                             )
                         }
@@ -211,7 +214,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
                         if index < hits.len() {
                             insert_hit(hits[index], delete_chars, mut usage, p)
                         }
-                        Shell.hide_popup()
+                        plasmoji_shell.Shell.hide_popup()
                     }
                 }
             }
@@ -223,7 +226,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, Shell } {
 /// Menu actions that don't touch daemon state. Returns true on quit
 /// (only reachable from the waiting-for-permission loop).
 priv fn handle_menu(p: Paths, action: MenuAction) -> bool
-    needs { std.sys.Fs, Shell }
+    needs { std.sys.Fs, plasmoji_shell.Shell }
 {
     match action {
         .OpenWindow => {
@@ -257,14 +260,14 @@ priv fn insert_hit(
     delete_chars: u64,
     mut usage: Map<str, u64>,
     p: Paths,
-) needs { std.sys.Fs, Shell } {
+) needs { std.sys.Fs, plasmoji_shell.Shell } {
     if h.image_path.is_empty() {
-        Shell.insert(
-            std.bytes.of_str(plasmoji_core.hit_insert_text(h)),
+        plasmoji_shell.Shell.insert(
+            plasmoji_core.hit_insert_text(h),
             delete_chars.to_i32(),
         )
     } else {
-        Shell.insert_file(std.bytes.of_str(h.image_path), delete_chars.to_i32())
+        plasmoji_shell.Shell.insert_file(h.image_path, delete_chars.to_i32())
     }
     plasmoji_core.stats_record(mut usage, h.alias)
     write_atomic(p.stats, plasmoji_core.stats_serialize(usage))

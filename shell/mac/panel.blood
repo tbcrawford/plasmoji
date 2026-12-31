@@ -1,0 +1,113 @@
+namespace plasmoji_shell.mac
+
+// The window the popup is in, and where it goes. It never takes focus from
+// the app being typed in.
+
+/// Where the popup goes: below the caret, above it near the bottom of the
+/// screen, always inside `visible`. Cocoa coordinates, which grow upwards.
+priv fn place(caret: Rect, height: f64, visible: Rect) -> Point {
+    let rightmost = visible.x + visible.w - POPUP_WIDTH
+    let x = std.f64.max(visible.x, std.f64.min(caret.x, rightmost))
+    let below = caret.y - height - 4.0
+    let y = if below < visible.y { caret.y + caret.h + 4.0 } else { below }
+    Point { x, y: std.f64.min(y, visible.y + visible.h - height) }
+}
+
+/// The caret in Cocoa coordinates, when Accessibility can tell.
+priv fn caret() -> Option<Rect> needs { Cocoa } {
+    let .Some(system) = Cocoa.ax_system() else { return .None }
+    defer Cocoa.cf_release(system)
+    let focused: Option<Obj> = .None
+    if Cocoa.ax_copy(system, ns("AXFocusedUIElement"), mut focused) != 0 { return .None }
+    let .Some(element) = focused else { return .None }
+    defer Cocoa.cf_release(element)
+    let selected: Option<Obj> = .None
+    if Cocoa.ax_copy(element, ns("AXSelectedTextRange"), mut selected) != 0 { return .None }
+    let .Some(range) = selected else { return .None }
+    defer Cocoa.cf_release(range)
+    let found: Option<Obj> = .None
+    if Cocoa.ax_copy_with(element, ns("AXBoundsForRange"), range, mut found) != 0 { return .None }
+    let .Some(value) = found else { return .None }
+    defer Cocoa.cf_release(value)
+    let r = Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+    let is_rect = Cocoa.ax_value(value, 3, mut r) != 0
+    if !is_rect || r.w <= 0.0 || r.h <= 0.0 || !std.f64.is_finite(r.x) || !std.f64.is_finite(r.y) {
+        return .None
+    }
+    // Accessibility counts from the top of the first screen, Cocoa from its bottom.
+    let screens = Cocoa.screens(Cocoa.NSScreen())
+    if Cocoa.count(screens) == 0 { return .None }
+    let height = Cocoa.frame(Cocoa.at(screens, 0)).h
+    .Some(Rect { x: r.x, y: height - r.y - r.h, w: r.w, h: r.h })
+}
+
+priv fn screen_at(p: Point) -> Rect needs { Cocoa } {
+    let screens = Cocoa.screens(Cocoa.NSScreen())
+    for i in 0..Cocoa.count(screens) {
+        let screen = Cocoa.at(screens, i)
+        let f = Cocoa.frame(screen)
+        if p.x >= f.x && p.x < f.x + f.w && p.y >= f.y && p.y < f.y + f.h {
+            return Cocoa.visible_frame(screen)
+        }
+    }
+    match Cocoa.main_screen(Cocoa.NSScreen()) {
+        .Some(screen) => Cocoa.visible_frame(screen)
+        .None => Rect { x: 0.0, y: 0.0, w: POPUP_WIDTH, h: 800.0 }
+    }
+}
+
+@derive(Copy)
+pub struct Panel { window: Obj, view: Obj }
+
+priv fn panel(cell: u64) -> Panel needs { Cocoa } {
+    let made = read<Option<Panel>>(cell) { m => m.panel }
+    if made is .Some(p) { return p }
+    let v = popup_view(cell, 100.0)
+    let frame = Rect { x: 0.0, y: 0.0, w: POPUP_WIDTH, h: 100.0 }
+    // Borderless is 0, "does not activate the app" 128; buffered is 2.
+    let p = Cocoa.panel_init(Cocoa.alloc(Cocoa.NSPanel()), move frame, 128, 2, 0)
+    Cocoa.set_level(p, 101) // with the pop-up menus
+    Cocoa.set_hides(p, 0)
+    Cocoa.set_shadow(p, 1)
+    Cocoa.set_opaque(p, 0)
+    Cocoa.set_background(p, Cocoa.clear(Cocoa.NSColor()))
+    Cocoa.set_release_closed(p, 0)
+    Cocoa.set_behavior(p, 1 | 256) // on every space, and next to full-screen apps
+    Cocoa.set_content(p, v)
+    let panel = Panel { window: p, view: v }
+    change<()>(cell) { (mut m: Mac) -> () => m.panel = .Some(panel) }
+    panel
+}
+
+priv fn show(cell: u64, lines: str, selected: u64) needs { Cocoa } {
+    let count = set_rows(cell, lines, selected)
+    if count == 0 {
+        hide(cell)
+        return
+    }
+    let p = panel(cell)
+    let height = popup_height(count)
+    Cocoa.set_content_size(p.window, move Size { w: POPUP_WIDTH, h: height })
+    Cocoa.needs_display(p.view, 1)
+    let confined = read<bool>(cell) { m => m.target != 0 }
+    let at = if confined {
+        Point { x: -10000.0, y: -10000.0 } // off every screen
+    } else {
+        let anchor = caret() ?? {
+            let mouse = Cocoa.mouse(Cocoa.NSEvent())
+            Rect { x: mouse.x, y: mouse.y, w: 0.0, h: 0.0 }
+        }
+        place(anchor, height, screen_at(Point { x: anchor.x, y: anchor.y }))
+    }
+    Cocoa.set_origin(p.window, move at)
+    Cocoa.order_front(p.window)
+    change<()>(cell) { (mut m: Mac) -> () => m.popup = true }
+}
+
+priv fn hide(cell: u64) needs { Cocoa } {
+    let panel = change<Option<Panel>>(cell) { (mut m: Mac) -> Option<Panel> => {
+        m.popup = false
+        m.panel
+    } }
+    if panel is .Some(p) { Cocoa.order_out(p.window, .None) }
+}

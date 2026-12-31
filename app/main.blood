@@ -6,8 +6,13 @@ namespace plasmoji
 
 pub fn main() -> u8 {
     provide { std.sys.Host } {
-        provide { Shell } {
-            run()
+        if std.os.target() is .MacOs {
+            provide { std.Unsafe, plasmoji_shell.mac.Cocoa } {
+                let cell = plasmoji_shell.mac.boot()
+                provide { plasmoji_shell.mac.MacShell(cell) } { run() }
+            }
+        } else {
+            provide { plasmoji_shell.linux.Native, plasmoji_shell.linux.LinuxShell } { run() }
         }
     }
 }
@@ -16,13 +21,13 @@ pub fn out(s: str) needs { std.sys.Stdio } {
     std.sys.Stdio.write_out(s) ?? {}
 }
 
-priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, Shell } {
+priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, plasmoji_shell.Shell } {
     let args = std.os.args()
     let cmd = args.get_cloned(0) ?? ""
     match cmd {
         "" | "daemon" => daemon()
         "search" => cli_search(args)
-        "browse" => if Shell.open_browse() == 0 { 0 } else { 2 }
+        "browse" => if plasmoji_shell.Shell.open_browse(true) == 0 { 0 } else { 2 }
         "stats" => cli_stats()
         "config" => cli_config()
         "doctor" => cli_doctor()

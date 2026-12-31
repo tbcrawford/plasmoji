@@ -1,0 +1,176 @@
+namespace plasmoji_shots
+
+// Draws the daemon's real popup view into PNGs, in light and dark, with a
+// text description next to each (`./tool shots`). No window, no
+// permissions. It is a program and not a test because macOS gives a test
+// runner other background colors.
+//
+//   plasmoji-popup list
+//   plasmoji-popup SCENARIO...     into $PLASMOJI_SHOTS
+
+@target(os: "macos")
+priv extern service Picture {
+    @objc_class("NSAppearance") fn NSAppearance() -> plasmoji_shell.mac.Cls
+    @objc_class("NSBitmapImageRep") fn NSBitmapImageRep() -> plasmoji_shell.mac.Cls
+    @objc("appearanceNamed:")
+    fn appearance(c: plasmoji_shell.mac.Cls, name: plasmoji_shell.mac.Obj) -> plasmoji_shell.mac.Obj
+    @objc("setAppearance:")
+    fn set_appearance(view: plasmoji_shell.mac.Obj, a: plasmoji_shell.mac.Obj)
+    @objc("initWithBitmapDataPlanes:pixelsWide:pixelsHigh:bitsPerSample:samplesPerPixel:hasAlpha:isPlanar:colorSpaceName:bytesPerRow:bitsPerPixel:")
+    fn bitmap(o: plasmoji_shell.mac.Obj, planes: Option<plasmoji_shell.mac.Obj>, w: i64, h: i64, bits: i64, samples: i64, alpha: u8, planar: u8, space: plasmoji_shell.mac.Obj, row: i64, pixel: i64) -> plasmoji_shell.mac.Obj
+    @objc("setSize:") fn set_size(image: plasmoji_shell.mac.Obj, move s: plasmoji_shell.mac.Size)
+    @objc("cacheDisplayInRect:toBitmapImageRep:")
+    fn draw(view: plasmoji_shell.mac.Obj, move r: plasmoji_shell.mac.Rect, image: plasmoji_shell.mac.Obj)
+    @objc("representationUsingType:properties:")
+    fn encode(image: plasmoji_shell.mac.Obj, kind: u64, properties: plasmoji_shell.mac.Obj) -> plasmoji_shell.mac.Obj
+    @objc("writeToFile:atomically:")
+    fn write(data: plasmoji_shell.mac.Obj, path: plasmoji_shell.mac.Obj, atomically: u8) -> u8
+    @objc("accessibilityChildren") fn children(view: plasmoji_shell.mac.Obj) -> plasmoji_shell.mac.Obj
+}
+
+priv struct Scenario {
+    name: str
+    about: str
+    selected: u64
+    /// What the daemon passes to `Shell.show_popup`.
+    lines: str
+}
+
+priv fn scenarios() -> Vec<Scenario> {
+    [
+        Scenario {
+            name: "popup",
+            about: "The popup after :smi, second row chosen",
+            selected: 1,
+            lines: """
+😄	:smile:	grinning face with smiling eyes
+😏	:smirk:	smirking face
+😃	:smiley:	grinning face with big eyes
+😸	:smile_cat:	grinning cat with smiling eyes
+😼	:smirk_cat:	cat with wry smile
+😺	:smiley_cat:	grinning cat
+😈	:smiling_imp:	smiling face with horns
+🥲	:smiling_face_with_tear:	smiling face with tear
+""",
+        },
+        Scenario {
+            name: "popup-one",
+            about: "The popup with a single match",
+            selected: 0,
+            lines: "🚀	:rocket:	rocket",
+        },
+        Scenario {
+            name: "popup-long",
+            about: "Long shortcodes and names, a flag, a skin-tone pair and customs",
+            selected: 0,
+            lines: """
+🧑🏽‍🤝‍🧑🏻	:people_holding_hands:	people holding hands: medium skin tone, light skin tone
+🏴󠁧󠁢󠁳󠁣󠁴󠁿	:scotland:	flag: Scotland
+🩸	:standup-template-for-mondays:	custom shortcut
+🖼️	:party:	custom image
+🇬🇸	:south_georgia_south_sandwich_islands:	flag: South Georgia & South Sandwich Islands
+""",
+        },
+    ]
+}
+
+pub fn main() -> u8 {
+    if !(std.os.target() is .MacOs) { return 77 }
+    provide { std.sys.Host, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture } {
+        let args = std.os.args()
+        let list = args.len() == 1 && args[0] == "list"
+        let dir = std.sys.Env.var("PLASMOJI_SHOTS") ?? ""
+        if !list && dir.is_empty() {
+            std.sys.Stdio.eprintln("run this through ./tool shots")
+            return 2
+        }
+        let app = plasmoji_shell.mac.Cocoa.app(plasmoji_shell.mac.Cocoa.NSApplication())
+        let _ = plasmoji_shell.mac.Cocoa.policy(app, 2) // never in the Dock or in front
+        let done: u64 = 0
+        for scenario in scenarios() {
+            for side in ["light", "dark"] {
+                let name = "${scenario.name}-$side"
+                if list {
+                    std.sys.Stdio.write_out("$name\t${scenario.about}, $side\n") ?? ()
+                } else if args.contains(name) {
+                    if !render(scenario, side, "$dir/$name") {
+                        std.sys.Stdio.eprintln("$name: could not write the files")
+                        return 1
+                    }
+                    done += 1
+                }
+            }
+        }
+        if list || done == args.len() { 0 } else { 1 }
+    }
+}
+
+priv fn render(scenario: Scenario, side: str, path: str) -> bool
+    needs { std.sys.Fs, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+{
+    let pool = plasmoji_shell.mac.Cocoa.pool_push()
+    defer plasmoji_shell.mac.Cocoa.pool_pop(pool)
+    let cell = plasmoji_shell.mac.new_state(-1)
+    let rows = plasmoji_shell.mac.set_rows(cell, scenario.lines, scenario.selected)
+    let w = plasmoji_shell.mac.POPUP_WIDTH
+    let h = plasmoji_shell.mac.popup_height(rows)
+    let view = plasmoji_shell.mac.popup_view(cell, h)
+    let look = if side == "dark" { "NSAppearanceNameDarkAqua" } else { "NSAppearanceNameAqua" }
+    let appearance = Picture.appearance(Picture.NSAppearance(), plasmoji_shell.mac.ns(look))
+    Picture.set_appearance(view, appearance)
+
+    // Two pixels to a point, 8 bits each of red, green, blue and alpha.
+    let (wide, high) = ((w * 2.0).to_i64(), (h * 2.0).to_i64())
+    let space = plasmoji_shell.mac.ns("NSDeviceRGBColorSpace")
+    let blank = plasmoji_shell.mac.Cocoa.alloc(Picture.NSBitmapImageRep())
+    let image = Picture.bitmap(blank, .None, wide, high, 8, 4, 1, 0, space, 0, 0)
+    Picture.set_size(image, move plasmoji_shell.mac.Size { w, h })
+    Picture.draw(view, move plasmoji_shell.mac.Rect { x: 0.0, y: 0.0, w, h }, image)
+
+    let none = plasmoji_shell.mac.Cocoa.dictionary(plasmoji_shell.mac.Cocoa.NSMutableDictionary())
+    let png = Picture.encode(image, 4, none)
+    if Picture.write(png, plasmoji_shell.mac.ns("$path.png"), 1) == 0 { return false }
+    let silent = plasmoji_shell.mac.Cocoa.count(Picture.children(view)) == 0
+    let texts = plasmoji_shell.mac.drawn(cell)
+    let name = "${scenario.name}-$side"
+    let description = """
+$name: ${scenario.about}, $side
+
+elements (x,y wxh in points)
+popup 0,0 ${num(w)}x${num(h)}
+${elements(texts)}
+lint
+${findings(texts, silent)}
+"""
+    (try std.sys.write_text("$path.txt", "$description\n")).is_ok()
+}
+
+/// 12 and 12.5, not 12.0.
+priv fn num(v: f64) -> str {
+    if v == std.f64.floor(v) { "${v.to_i64()}" } else { "$v" }
+}
+
+priv fn elements(texts: [plasmoji_shell.mac.Text]) -> str {
+    let out = ""
+    for t in texts {
+        let chosen = if t.chosen && t.column == .Alias { " selected" } else { "" }
+        let at = "${num(t.at.x)},${num(t.at.y)} ${num(t.at.w)}x${num(t.at.h)}"
+        out.push("  text \"${t.text}\" $at ${num(plasmoji_shell.mac.points(t.column))}pt$chosen\n")
+    }
+    move out
+}
+
+priv fn findings(texts: [plasmoji_shell.mac.Text], silent: bool) -> str
+    needs { std.Unsafe, plasmoji_shell.mac.Cocoa }
+{
+    let out: Vec<str> = []
+    for t in texts {
+        let needs = plasmoji_shell.mac.text_width(t.text, t.column)
+        if needs > t.at.w {
+            let whole = std.f64.ceil(needs)
+            out.push("truncated: \"${t.text}\" needs ${num(whole)} of ${num(t.at.w)} points")
+        }
+    }
+    if silent { out.push("silent: a screen reader finds nothing in the popup") }
+    if out.is_empty() { "nothing found" } else { std.text.join(out, "\n") }
+}

@@ -1,0 +1,60 @@
+namespace plasmoji_shell.linux
+
+/// linux.c, as declared in plasmoji_shell.h.
+@target(os: "linux")
+pub extern service Native {
+    fn init() -> i32 = "plasmoji_shell_init"
+    fn next_event(timeout_ms: i32, mut buf: [u8]) -> i32 = "plasmoji_shell_next_event"
+    fn show_popup(lines: [u8], selected: i32) = "plasmoji_shell_show_popup"
+    fn hide_popup() = "plasmoji_shell_hide_popup"
+    fn insert(text: [u8], delete_chars: i32) = "plasmoji_shell_insert"
+    fn insert_file(path: [u8], delete_chars: i32) -> i32 = "plasmoji_shell_insert_file"
+    fn set_paused(paused: i32) = "plasmoji_shell_set_paused"
+    fn frontmost_app(mut buf: [u8]) -> i32 = "plasmoji_shell_frontmost_app"
+    fn config_dir(mut buf: [u8]) -> i32 = "plasmoji_shell_config_dir"
+    fn open_browse() -> i32 = "plasmoji_shell_open_browse"
+}
+
+/// The text in a buffer the shell filled, given its length.
+priv fn filled(buf: [u8], len: i32) -> str {
+    if len <= 0 {
+        ""
+    } else {
+        std.text.from_utf8_slice(buf[0..len.to_u64()]) ?? ""
+    }
+}
+
+pub layer LinuxShell: plasmoji_shell.Shell needs { Native } {
+    fn init() -> i32 { Native.init() }
+    /// linux.c never holds a key back because of it.
+    fn set_trigger(character: str) {}
+    fn next_event(timeout_ms: i32) -> str {
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.next_event(timeout_ms, mut buf)
+        filled(buf, len)
+    }
+    fn show_popup(lines: str, selected: i32) { Native.show_popup(lines, selected) }
+    fn hide_popup() { Native.hide_popup() }
+    fn insert(text: str, delete_chars: i32) { Native.insert(text, delete_chars) }
+    fn insert_file(path: str, delete_chars: i32) -> i32 {
+        Native.insert_file(path, delete_chars)
+    }
+    fn set_paused(paused: bool) { Native.set_paused(if paused { 1 } else { 0 }) }
+    fn frontmost_app() -> str {
+        let buf: Vec<u8> = Vec.filled(1024, 0u8)
+        let len = Native.frontmost_app(mut buf)
+        filled(buf, len)
+    }
+    fn config_dir() -> str {
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.config_dir(mut buf)
+        filled(buf, len)
+    }
+    fn open_browse(wait: bool) -> i32 { Native.open_browse() }
+}
+
+test "a filled buffer becomes text, and nothing becomes empty text" {
+    assert filled([104u8, 105u8, 0u8, 0u8], 2) == "hi"
+    assert filled([0u8, 0u8], 0) == ""
+    assert filled([0u8, 0u8], -1) == ""
+}

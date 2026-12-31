@@ -21,8 +21,9 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
-	<!-- Menu-bar agent: no Dock icon, no app menu. The 🩸 status item is the UI. -->
+	<string>15.0</string>
+	<!-- The daemon is a menu-bar agent: no Dock icon, no app menu.
+	     ./tool removes this for the window, which is an app like any other. -->
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSPrincipalClass</key>

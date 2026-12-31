@@ -92,14 +92,14 @@ typedef struct {
 } PlXRecordRange16;
 
 typedef struct {
-    PlXRecordRange16 ext_major;
-    PlXRecordRange8 ext_minor;
+    PlXRecordRange8 ext_major;
+    PlXRecordRange16 ext_minor;
 } PlXRecordExtRange;
 
 typedef struct {
     PlXRecordRange8 core_requests;
-    PlXRecordRange16 core_replies;
-    PlXRecordRange8 ext_requests;
+    PlXRecordRange8 core_replies;
+    PlXRecordExtRange ext_requests;
     PlXRecordExtRange ext_replies;
     PlXRecordRange8 delivered_events;
     PlXRecordRange8 device_events;
@@ -115,14 +115,14 @@ typedef struct {
     int category;
     Bool client_swapped;
     unsigned char *data;
-    unsigned long data_len;
+    unsigned long data_len; /* in 4-byte units */
 } PlXRecordInterceptData;
 
 typedef void (*PlXRecordInterceptProc)(XPointer, PlXRecordInterceptData *);
 
 /* Resolved via dlopen("libXtst.so.6") in plasmoji_shell_init; call sites
  * use the plain names. All are non-NULL after a successful init. */
-static Bool (*XRecordQueryExtension)(Display *, int *, int *);
+static Status (*XRecordQueryVersion)(Display *, int *, int *);
 static PlXRecordRange *(*XRecordAllocRange)(void);
 static XRecordContext (*XRecordCreateContext)(Display *, int,
                                               XRecordClientSpec *, int,
@@ -150,7 +150,7 @@ static int load_xtst(void) {
         if (!sym)                                                              \
             return -1;                                                         \
     } while (0)
-    LOAD_XTST(XRecordQueryExtension);
+    LOAD_XTST(XRecordQueryVersion);
     LOAD_XTST(XRecordAllocRange);
     LOAD_XTST(XRecordCreateContext);
     LOAD_XTST(XRecordEnableContextAsync);
@@ -192,7 +192,7 @@ static PlXftDraw *(*pl_XftDrawCreate)(Display *, Drawable, Visual *, Colormap);
 static void (*pl_XftDrawDestroy)(PlXftDraw *);
 static PlXftFont *(*pl_XftFontOpenName)(Display *, int, const char *);
 static void (*pl_XftFontClose)(Display *, PlXftFont *);
-static int (*pl_XftDrawStringUtf8)(PlXftDraw *, const PlXftColor *, PlXftFont *,
+static void (*pl_XftDrawStringUtf8)(PlXftDraw *, const PlXftColor *, PlXftFont *,
                                    int, int, const unsigned char *, int);
 static Bool (*pl_XftColorAllocName)(Display *, Visual *, Colormap,
                                     const char *, PlXftColor *);
@@ -414,6 +414,9 @@ static void handle_key_press(unsigned int keycode, unsigned int state,
         n = 0;
     lookup[n] = '\0';
 
+    if (IsModifierKey(ks) || ks == XK_ISO_Level3_Shift)
+        return; /* the Shift of a closing ":" must not end the query */
+
     if (!from_grab && g_popup_visible && g_grabs_active && is_nav_keysym(ks))
         return; /* the grab delivery will enqueue this press */
 
@@ -464,7 +467,7 @@ static void handle_key_press(unsigned int keycode, unsigned int state,
 static void record_callback(XPointer closure, PlXRecordInterceptData *data) {
     (void)closure;
     if (data->category == PLASMOJI_XRecordFromServer && data->data &&
-        data->data_len >= 32) {
+        data->data_len >= 32 / 4) {
         unsigned char *d = data->data;
         int type = d[0] & 0x7f;
         if (type == KeyPress) {
@@ -477,7 +480,8 @@ static void record_callback(XPointer closure, PlXRecordInterceptData *data) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Passive grabs for nav keys while the popup is visible               */
+/* Passive grabs for nav keys while the popup is visible. On the root   */
+/* window: a grab on the popup would need the popup to have the focus.  */
 /* ------------------------------------------------------------------ */
 
 static const KeySym g_nav_keysyms[] = {XK_Return, XK_KP_Enter, XK_Tab,
@@ -485,7 +489,7 @@ static const KeySym g_nav_keysyms[] = {XK_Return, XK_KP_Enter, XK_Tab,
 #define NAV_KEY_COUNT (sizeof(g_nav_keysyms) / sizeof(g_nav_keysyms[0]))
 
 static void grab_nav_keys(void) {
-    if (g_grabs_active || !g_dpy || g_popup == None)
+    if (g_grabs_active || !g_dpy)
         return;
     static const unsigned int mod_variants[] = {
         0, ShiftMask, LockMask, Mod2Mask,
@@ -498,7 +502,7 @@ static void grab_nav_keys(void) {
         if (kc == 0)
             continue;
         for (size_t m = 0; m < sizeof(mod_variants) / sizeof(mod_variants[0]); m++)
-            XGrabKey(g_dpy, kc, mod_variants[m], g_popup, False,
+            XGrabKey(g_dpy, kc, mod_variants[m], g_root, False,
                      GrabModeAsync, GrabModeAsync);
     }
     XSync(g_dpy, False);
@@ -508,7 +512,7 @@ static void grab_nav_keys(void) {
         for (size_t i = 0; i < NAV_KEY_COUNT; i++) {
             KeyCode kc = XKeysymToKeycode(g_dpy, g_nav_keysyms[i]);
             if (kc != 0)
-                XUngrabKey(g_dpy, kc, AnyModifier, g_popup);
+                XUngrabKey(g_dpy, kc, AnyModifier, g_root);
         }
         XSync(g_dpy, False);
         g_grabs_active = 0;
@@ -523,7 +527,7 @@ static void ungrab_nav_keys(void) {
     for (size_t i = 0; i < NAV_KEY_COUNT; i++) {
         KeyCode kc = XKeysymToKeycode(g_dpy, g_nav_keysyms[i]);
         if (kc != 0)
-            XUngrabKey(g_dpy, kc, AnyModifier, g_popup);
+            XUngrabKey(g_dpy, kc, AnyModifier, g_root);
     }
     XFlush(g_dpy);
     g_grabs_active = 0;
@@ -814,7 +818,7 @@ int plasmoji_shell_init(void) {
     }
 
     int ev_base = 0, err_base = 0, major = 0, minor = 0;
-    if (!XRecordQueryExtension(g_rec_dpy, &ev_base, &err_base) ||
+    if (!XRecordQueryVersion(g_rec_dpy, &major, &minor) ||
         !XTestQueryExtension(g_dpy, &ev_base, &err_base, &major, &minor)) {
         XCloseDisplay(g_rec_dpy);
         XCloseDisplay(g_dpy);
@@ -894,7 +898,7 @@ static void process_x_events(void) {
                     enqueue(event);
                 }
             }
-        } else if (ev.type == KeyPress && ev.xkey.window == g_popup) {
+        } else if (ev.type == KeyPress && ev.xkey.window == g_root) {
             /* Delivered via our passive nav-key grab: already swallowed. */
             handle_key_press(ev.xkey.keycode, ev.xkey.state, 1);
         } else if (ev.type == PropertyNotify &&
@@ -912,33 +916,26 @@ int plasmoji_shell_next_event(int timeout_ms, char *buf, int cap) {
         int len = dequeue(buf, cap);
         if (len > 0)
             return len;
+        /* Every other Xlib call can read events into Xlib's own queue,
+         * where poll() does not see them. So look there each time, and
+         * last, right before waiting. Recorded keys first: they were
+         * typed before a grabbed one that is already here. */
+        poll_frontmost_app();
+        XRecordProcessReplies(g_rec_dpy);
+        process_x_events();
+        if (g_q_count > 0)
+            continue;
         int64_t remaining = deadline - now_ms();
-        if (remaining < 0)
-            remaining = 0;
+        if (remaining <= 0)
+            return 0;
 
-        struct pollfd fds[2];
-        fds[0].fd = ConnectionNumber(g_dpy);
-        fds[0].events = POLLIN;
-        fds[0].revents = 0;
-        fds[1].fd = ConnectionNumber(g_rec_dpy);
-        fds[1].events = POLLIN;
-        fds[1].revents = 0;
+        struct pollfd fds[2] = {
+            {.fd = ConnectionNumber(g_dpy), .events = POLLIN},
+            {.fd = ConnectionNumber(g_rec_dpy), .events = POLLIN},
+        };
         /* Wake at least every 200 ms to notice frontmost-app changes
          * even if the PropertyNotify was missed. */
-        int slice = remaining > 200 ? 200 : (int)remaining;
-        int ready = poll(fds, 2, slice);
-        if (ready > 0) {
-            if (fds[1].revents & POLLIN)
-                XRecordProcessReplies(g_rec_dpy);
-            if (fds[0].revents & POLLIN)
-                process_x_events();
-        }
-        poll_frontmost_app();
-        len = dequeue(buf, cap);
-        if (len > 0)
-            return len;
-        if (now_ms() >= deadline)
-            return 0;
+        poll(fds, 2, remaining > 200 ? 200 : (int)remaining);
     }
 }
 
@@ -976,6 +973,13 @@ static void fake_key(KeyCode kc, int press) {
 static void fake_tap(KeyCode kc) {
     fake_key(kc, 1);
     fake_key(kc, 0);
+}
+
+/* The key that chose the emoji is still down, and with it the grab: until
+ * that ends, everything we type would come back to us. */
+static void release_keyboard(void) {
+    ungrab_nav_keys();
+    XUngrabKeyboard(g_dpy, CurrentTime);
 }
 
 static void send_backspaces(int count) {
@@ -1428,6 +1432,7 @@ static void restore_clipboard_text(char *saved) {
 void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
     if (!g_dpy || !utf8 || len < 0)
         return;
+    release_keyboard();
     send_backspaces(delete_chars);
     if (len == 0)
         return;
@@ -1488,6 +1493,7 @@ int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
     }
 
     char *saved = fetch_clipboard_text();
+    release_keyboard();
     send_backspaces(delete_chars);
     struct clip_payload payload;
     payload.data = data;
