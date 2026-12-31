@@ -87,5 +87,5 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
   clipboard selection until the target app fetches it (INCR incremental
   transfers are not implemented, so very large GIFs may fail in some
   apps). Your previous clipboard text is restored afterwards.
-- Secure-input fields are not specially detected; exclusion lists are
-  handled in Blood config by app (`WM_CLASS`), same as macOS bundle IDs.
+- Secure-input fields are not specially detected. To keep Plasmoji out of an
+  app, add it in the Settings tab (matched by `WM_CLASS`).

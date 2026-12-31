@@ -81,7 +81,7 @@ The release number lives in
 output goes in `build/` (gitignored).
 
 - `./tool verify` is the gate before every commit: `check` (typecheck,
-  lint, test), `shots` and `e2e`, side by side, in 10 to 25 s. Then open
+  lint, test), `shots` and `e2e`, side by side. Then open
   `build/INDEX.md`: it lists every picture, description, lint finding and
   typing result. Exit 77 means a part was skipped, which is not a pass.
 - `./tool shots [NAME...]` draws the window and the popup in every

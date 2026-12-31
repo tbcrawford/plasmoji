@@ -23,7 +23,22 @@ each with a `.sha256`. Two things to know:
 - **Linux** needs a few libraries, listed in
   [linux/README-linux.md](linux/README-linux.md).
 
-## Install (macOS)
+## Install with Homebrew (macOS)
+
+```sh
+brew install --cask tbcrawford/tap/plasmoji
+```
+
+macOS blocks the app the first time, as with the `.dmg` above. If Plasmoji is
+already in /Applications from a `.dmg` or `./tool install`, quit it and move it
+to the Trash first, because Homebrew does not replace an app it did not
+install. Your settings stay.
+
+`brew upgrade --cask plasmoji` quits the running app to replace it.
+`brew uninstall --cask plasmoji` keeps your settings; add `--zap` to move them
+to the Trash too.
+
+## Install from source (macOS)
 
 You need Blood (the version is pinned in `workspace.blood`)
 and Xcode Command Line Tools. Then:
@@ -46,11 +61,10 @@ opens System Settings at the right pane, and notices the moment you flip the
 switch — no relaunch. Until then the menu bar droplet wears a small `!`.
 
 Note on permissions: there's no Developer ID, so the app is signed ad-hoc
-with an explicit requirement, `identifier "com.tyler.plasmoji"`. Unlike a
+with an explicit requirement, `identifier "com.tbcrawford.plasmoji"`. Unlike a
 plain ad-hoc signature, that stays the same from build to build, so the
-Accessibility grant should survive updates. Coming from a build made
-before `./tool`, remove Plasmoji from the Accessibility list and add it
-again once; `./tool install` tells you when.
+Accessibility grant should survive updates. If it does not, remove Plasmoji
+from the Accessibility list and add it again; `./tool install` tells you when.
 
 ## Install (Linux)
 
@@ -146,7 +160,7 @@ runs `check` and `e2e`, and draws the scenarios. On macOS it runs `verify`.
 When a layer cannot run there, the run says so in a warning: a green run with
 that warning is not a full pass, so run `./tool verify` on a Mac.
 
-To release, set the version in `core/version.blood` and the three
+To release, set the version in `core/version.blood` and the five
 `package.blood` files, merge that, and push the tag:
 
 ```sh
@@ -157,6 +171,20 @@ git tag "v$(./tool version)" && git push origin "v$(./tool version)"
 `./tool package` on macOS and Linux and attaches both files to a GitHub
 release. On a pull request that touches the packaging it builds them too, as
 artifacts of the run, and publishes nothing.
+
+### Homebrew
+
+After publishing, a second job writes `Casks/plasmoji.rb` to
+[tbcrawford/homebrew-tap](https://github.com/tbcrawford/homebrew-tap).
+[scripts/homebrew-cask.sh](scripts/homebrew-cask.sh) is the cask's only
+source, so change it there and not in the tap. The job skips prereleases and
+versions older than the tap's. If it fails, the release stays; fix the cause
+and run the job again.
+
+It needs the repository secret `HOMEBREW_TAP_TOKEN`: a fine-grained personal
+access token for `tbcrawford/homebrew-tap` only, with **Contents: Read and
+write**. Without the secret, the job warns and skips the tap. If you add it
+after a release, run that release's Homebrew job again.
 
 ## Updating Blood
 
@@ -175,7 +203,8 @@ alone does not move the project. One command does the whole bump
   expose it via Accessibility (some Electron/Java apps) — same as Rocket.
 - No GIF *library* like Rocket Pro's 150 prefabs; bring your own in
   Settings → your shortcuts, snippets & images.
-- Password fields / secure input are never watched.
+- Password fields / secure input are never watched on macOS. Linux does not
+  detect them.
 
 ## Credits
 

@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Plasmoji</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.tyler.plasmoji</string>
+	<string>com.tbcrawford.plasmoji</string>
 	<key>CFBundleExecutable</key>
 	<string>plasmoji</string>
 	<key>CFBundleIconFile</key>

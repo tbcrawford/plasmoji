@@ -27,8 +27,9 @@ The app is ad-hoc signed, not notarized: there is no Apple Developer ID.
 So macOS blocks a copy that was downloaded or came by AirDrop. Drag it to
 Applications, open it once and dismiss the warning, then click **Open
 Anyway** in System Settings → Privacy & Security. Or clear the quarantine:
-`xattr -dr com.apple.quarantine /Applications/Plasmoji.app`. A copy built
-on this Mac is not blocked.
+`xattr -dr com.apple.quarantine /Applications/Plasmoji.app`. A copy you
+build yourself is not blocked. Homebrew downloads the same `.dmg`, so its copy is
+blocked too.
 
 ## Permissions
 
@@ -54,7 +55,7 @@ on its own.
 **Rebuilds and the grant:** macOS ties the grant to the app's signing
 requirement. A plain ad-hoc signature makes that the code hash, which
 changes on every build. `./tool` signs with the explicit requirement
-`identifier "com.tyler.plasmoji"` instead, which every build satisfies,
+`identifier "com.tbcrawford.plasmoji"` instead, which every build satisfies,
 with no certificate. The trade-off: another program on this Mac could
 sign itself with the same identifier. If typing stops triggering the
 popup after an update, remove Plasmoji from the Accessibility list (−)

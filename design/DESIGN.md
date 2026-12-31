@@ -16,7 +16,7 @@ system size; 11pt is the smallest legible caption).
 | `TYPE_CAPTION` | 11 | regular | helper text, tile aliases, counts, version |
 | `TYPE_LABEL` | 12 | medium | chips, section labels (semibold, uppercase) |
 | `TYPE_BODY` | 13 | regular | row labels, field text, buttons |
-| `TYPE_BODY_STRONG` | 13 | semibold | selected segment, banner, nav active |
+| `TYPE_BODY` | 13 | semibold | selected segment, banner, nav active |
 | `TYPE_HEADING` | 15 | semibold | card headings, grid heading |
 | `TYPE_BRAND` | 16 | bold | sidebar brand |
 | `TYPE_TITLE` | 20 | bold | page titles |
@@ -94,10 +94,10 @@ shifting with label length.
 | Token | Value | Notes |
 |---|---|---|
 | `CONTROL_SEGMENTED_H` | 28 | segments flex to fill; never fixed-width |
-| `CONTROL_BUTTON_H` | 28 | primary/ghost/danger via padding |
 | `CONTROL_FIELD_H` | 32 | search and form fields |
-| `CONTROL_CHIP_H` | 28 | category + kind chips |
 | `TOGGLE_W` × `TOGGLE_H` | 38 × 22 | macOS switch proportions, knob 18, inset 2 |
+
+Buttons and chips have no height token: the padding of their style sets it.
 
 ## Layout
 

@@ -9,7 +9,7 @@ usage: ./tool <command>
 
   verify                   the gate before every commit: check, shots and e2e.
                            Leaves everything to look at in build/INDEX.md
-  check                    typecheck, then lint and test
+  check                    typecheck, then lint and test, the Homebrew scripts too
   shots [--accept] [NAME...]
                            draw the window and the popup in every scenario, with
                            no visible window, and compare the descriptions with
@@ -43,7 +43,7 @@ cd "$ROOT"
 
 BUILD="$ROOT/build"
 DEV_CONFIG="$BUILD/dev-config"
-APP_ID="com.tyler.plasmoji"
+APP_ID="com.tbcrawford.plasmoji"
 OS=$(uname -s)
 
 fail() {
@@ -294,6 +294,7 @@ cmd_check() {
     report check "did not finish"
     find_blood
     step "versions agree" versions_agree
+    step "test Homebrew scripts" scripts/test-homebrew.sh
     typecheck
     local lint
     step "lint" "$BLOOD" lint --dead &
