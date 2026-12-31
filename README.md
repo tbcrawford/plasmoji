@@ -2,7 +2,7 @@
 
 <h1 align="center">Shortcode</h1>
 
-<p align="center"><strong>Slack-style <code>:shortcode:</code> emoji in every Mac app</strong></p>
+<p align="center"><strong>Slack-style <code>:tada:</code> emoji in every Mac app, written in <a href="https://github.com/anomalyco/blood">Blood</a></strong></p>
 
 <p align="center">
   <a href="https://github.com/tbcrawford/shortcode/releases/latest"><img src="https://img.shields.io/github/v/release/tbcrawford/shortcode?label=release&color=ff2d55" alt="Latest release" /></a>
@@ -25,7 +25,7 @@
   </picture>
 </p>
 
-Type `:` and the start of a name in any text field, and Shortcode shows the matches right where you are typing. Pick one, and the shortcode turns into the emoji. It is a small, free and open-source app that lives in your menu bar.
+Type `:` and the start of a name in any text field, and Shortcode shows the matches right where you are typing. Pick one, and what you typed turns into the emoji. It is a small, free and open-source app that lives in your menu bar.
 
 ## Install
 
@@ -40,10 +40,12 @@ Or download the `.dmg` from the [latest release](https://github.com/tbcrawford/s
 Then open Shortcode. The first time, macOS asks for two things:
 
 1. **Allow the app.** Shortcode is not notarized by Apple, so macOS blocks it once. Dismiss the warning, then click **Open Anyway** in System Settings > Privacy & Security.
-2. **Turn on Accessibility.** Shortcode needs it to notice shortcodes and insert emoji in other apps. Its Setup tab opens the right settings page and tells you when it works.
+2. **Turn on Accessibility.** Shortcode needs it to see what you type and to insert emoji in other apps. Its Setup tab opens the right settings page and tells you when it works.
+
+Did you use Plasmoji? That was this app's earlier name. [Your settings come along](docs/install.md#from-plasmoji).
 
 > [!NOTE]
-> An app with this permission can see what you type. Shortcode looks only for shortcodes, ignores password fields and never uses the network. Read [what it does with your typing](docs/usage.md#privacy).
+> An app with this permission can see what you type. Shortcode looks only for emoji names after a `:`, ignores password fields and never uses the network. Read [what it does with your typing](docs/usage.md#privacy).
 
 ## Use it
 

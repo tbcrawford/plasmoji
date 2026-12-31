@@ -80,6 +80,16 @@ Shortcode does not look for updates itself. An update keeps your settings and sh
 > [!TIP]
 > If the popup no longer appears after an update, open System Settings > Privacy & Security > Accessibility, remove Shortcode with **−** and add it again with **+**.
 
+## From Plasmoji
+
+Shortcode was called Plasmoji before version 0.2.0. It has a new identifier, so macOS sees a new app:
+
+1. Quit Plasmoji from its menu, and replace it. `brew upgrade` does that for the Homebrew cask, and `./tool install` for a build from source. If you used the `.dmg`, move Plasmoji to the Trash yourself.
+2. Open Shortcode and [allow it](#first-launch) once more. In Accessibility, you can remove Plasmoji from the list.
+3. If Plasmoji opened at login, [add Shortcode](#open-at-login) instead.
+
+Your settings, shortcodes and stats come along: the first time it starts, Shortcode renames `~/Library/Application Support/Plasmoji` to `Shortcode`, unless there is a folder with that name already. Do not run both apps at the same time, or both will insert the emoji.
+
 ## Uninstall
 
 ```sh

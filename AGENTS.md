@@ -1,8 +1,13 @@
 # Shortcode
 
-Rocket-style `:shortcode:` emoji typer in Blood (version pinned in
+Rocket-style emoji typer (`:smile:` becomes 😄) in Blood (version pinned in
 `workspace.blood`).
 macOS first, Linux second. Run `blood guide` for syntax/laws.
+
+Shortcode, with a capital, is the app; a shortcode is what the user types or
+adds. Where a sentence would need both, say "name" or "what you type" for the
+second. The app was called Plasmoji before 0.2.0: that name stays only in the
+code that moves its settings and removes the old app, and as an alias of 🩸.
 
 ## Architecture
 
@@ -19,7 +24,7 @@ editing, no CLI-only data).
 - `app/` (`shortcode`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status
-  heartbeat, tab requests, onboarded marker).
+  heartbeat, tab requests, onboarded marker; moves Plasmoji's folder).
 - `shell/` (`shortcode_shell`): `shell` (the `Shell` service and the event
   protocol), `linux/` (C behind `shortcode_shell.h`) and `mac/`: `cocoa`
   (every system call, nothing else), `state`, `keys` (event tap, typing),

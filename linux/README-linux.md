@@ -24,6 +24,19 @@ on your `PATH`, and a desktop entry in `~/.local/share`. It needs:
 - optional, for emoji in the popup: `libxft2` and `fonts-noto-color-emoji`.
   Without them the popup shows `:alias:` and the description only.
 
+### From Plasmoji
+
+Shortcode was called Plasmoji before version 0.2.0. The first time it
+starts, it renames `~/.config/plasmoji` to `~/.config/shortcode`, unless
+that is there already. Stop the old daemon with `pkill -x plasmoji`, and
+change a hotkey that opens `plasmoji-browse`. `./tool install` removes the
+old files; after an install from the archive, remove them yourself:
+
+```sh
+cd ~/.local && rm -rf bin/plasmoji bin/plasmoji-browse share/doc/plasmoji \
+  share/applications/plasmoji.desktop share/icons/hicolor/256x256/apps/plasmoji.png
+```
+
 ## Build it
 
 ```sh
