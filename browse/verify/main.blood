@@ -97,6 +97,10 @@ priv fn prepare(scenario: Scenario, dir: str) -> plasmoji_browse.State
         std.sys.write_text(std.path.join(dir, "config.txt"), USED_CONFIG)?
         std.sys.write_text(std.path.join(dir, "stats.txt"), USED_STATS)?
     }
+    if scenario.folder == .Showcase {
+        std.sys.write_text(std.path.join(dir, "config.txt"), SHOWCASE_CONFIG)?
+        std.sys.write_text(std.path.join(dir, "stats.txt"), SHOWCASE_STATS)?
+    }
     if scenario.folder != .FirstRun {
         std.sys.write_text(std.path.join(dir, "onboarded"), "yes\n")?
     }

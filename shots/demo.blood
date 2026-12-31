@@ -1,0 +1,127 @@
+namespace plasmoji_shots
+
+// What the README's animation shows (`./tool media`): the daemon's own
+// trigger, search and popup, fed with the keys below. Each key gives one
+// line in steps.tsv and, while the popup is open, one picture of it.
+// scripts/media.swift puts them in a text window.
+
+priv enum Press {
+    /// The caption from here on.
+    Caption(str)
+    Text(str)
+    Down
+    Enter
+    /// Nothing is pressed for this many milliseconds.
+    Rest(u64)
+    /// The loop starts here: this is what shows where nothing moves.
+    Cover
+}
+
+priv const KEY_MS: u64 = 80
+priv const DEMO_SETTINGS: str = "snippet :bye: = Best wishes,\\nSam Example"
+priv const DEMO_START: str = "Version 2 is out"
+
+priv fn demo_script() -> Vec<Press> {
+    [
+        .Caption("Type a shortcode in any app"),
+        .Rest(1000), .Text(" :tada"), .Rest(1100), .Text(":"), .Rest(1000),
+        .Caption("Pick a match with the arrow keys and Return"),
+        .Text("\nThanks, everyone "), .Text(":smi"), .Cover, .Rest(1000),
+        .Down, .Rest(400), .Down, .Rest(900), .Enter, .Rest(1000),
+        .Caption("Your own snippets work the same way"),
+        .Text("\n\n:bye"), .Rest(1200), .Enter, .Rest(2800),
+    ]
+}
+
+priv struct Demo {
+    dir: str
+    side: str
+    entries: Vec<plasmoji_core.Entry>
+    trigger: plasmoji_core.Trigger
+    hits: Vec<plasmoji_core.Hit>
+    document: str = DEMO_START
+    /// The picture of the open popup; empty when it is closed.
+    popup: str = ""
+    pictures: u64 = 0
+    caption: str = ""
+    before_cover: str = ""
+    steps: str = ""
+}
+
+/// Writes the popup's pictures and steps.tsv: milliseconds, the caption, the
+/// picture, and the text up to the caret.
+priv fn demo(dir: str, side: str) -> bool
+    needs { std.sys.Fs, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+{
+    let entries = plasmoji_core.builtin_entries()
+    for custom in plasmoji_core.config_parse(DEMO_SETTINGS).custom { entries.push(custom.clone()) }
+    let d = Demo { dir: dir.clone(), side: side.clone(), entries, trigger: plasmoji_core.trigger_new(58), hits: [] }
+    for press in demo_script() {
+        match press {
+            .Caption(text) => d.caption = text.clone()
+            .Rest(ms) => add_step(mut d, ms)
+            .Cover => {
+                d.before_cover = d.steps.clone()
+                d.steps = ""
+            }
+            .Down => if !take(mut d, .Down) { return false }
+            .Enter => if !take(mut d, .Enter) { return false }
+            .Text(text) => {
+                for c in text.chars() {
+                    let ch: u32 = c
+                    d.document.push(plasmoji_core.encode_codepoint(ch))
+                    if !take(mut d, .Char { ch }) { return false }
+                }
+            }
+        }
+    }
+    (try std.sys.write_text("$dir/steps.tsv", "${d.steps}${d.before_cover}")).is_ok()
+}
+
+priv fn add_step(mut d: Demo, ms: u64) {
+    d.steps.push("$ms\t${d.caption}\t${d.popup}\t${plasmoji_core.escape(d.document)}\n")
+}
+
+/// One key, as `daemon` in app/daemon.blood handles it. False when a
+/// picture could not be written.
+priv fn take(mut d: Demo, key: plasmoji_core.Key) -> bool
+    needs { std.sys.Fs, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+{
+    match plasmoji_core.trigger_key(mut d.trigger, key, d.hits.len()) {
+        .None => {}
+        .Hide => d.popup = ""
+        .Show { query, selected } => {
+            d.hits = plasmoji_core.search(d.entries, query, 8, 0, true, Map.new<str, u64>())
+            if d.hits.is_empty() {
+                d.popup = ""
+            } else {
+                d.pictures += 1
+                d.popup = "popup-${d.pictures}.png"
+                if !draw_popup(popup_lines(d.hits), selected, d.side, "${d.dir}/${d.popup}") { return false }
+            }
+        }
+        .Insert { index, delete_chars } => {
+            let kept = d.document.len() - delete_chars
+            d.document = "${d.document[0..kept]}${plasmoji_core.hit_insert_text(d.hits[index])}"
+            d.popup = ""
+        }
+    }
+    add_step(mut d, KEY_MS)
+    true
+}
+
+priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
+    let lines: Vec<str> = []
+    for h in hits { lines.push("${h.emoji}\t:${h.alias}:\t${h.name}") }
+    std.text.join(lines, "\n")
+}
+
+/// The popup alone, without a description.
+priv fn draw_popup(lines: str, selected: u64, side: str, path: str) -> bool
+    needs { std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+{
+    let pool = plasmoji_shell.mac.Cocoa.pool_push()
+    defer plasmoji_shell.mac.Cocoa.pool_pop(pool)
+    let cell = plasmoji_shell.mac.new_state(-1)
+    draw_view(cell, lines, selected, side, path) is .Some(_)
+}

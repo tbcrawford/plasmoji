@@ -13,6 +13,8 @@ pub enum Folder {
     Used
     /// Never opened before: no onboarded marker.
     FirstRun
+    /// Everyday use, for the pictures in the README.
+    Showcase
 }
 
 pub enum Step {
@@ -70,6 +72,29 @@ tada 4
 scotland 1
 """
 
+pub const SHOWCASE_CONFIG: str = """
+trigger = :
+skin_tone = medium
+fuzzy = true
+exclude_app = com.apple.Terminal
+snippet :shrug: = ¯\\_(ツ)_/¯
+snippet :bye: = Best wishes,\\nSam Example
+image :party: = /Users/sam/Pictures/party.gif
+"""
+
+pub const SHOWCASE_STATS: str = """
+smile 128
+thumbsup 96
+rocket 74
+tada 58
+heart 41
+eyes 33
+fire 27
+clap 19
+coffee 12
+sparkles 9
+"""
+
 priv fn at(
     name: str,
     about: str,
@@ -106,6 +131,7 @@ pub fn scenarios() -> Vec<Scenario> {
     stats_scenarios(mut all)
     settings_scenarios(mut all)
     setup_scenarios(mut all)
+    showcase_scenarios(mut all)
     move all
 }
 
@@ -235,4 +261,17 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
         .Scroll(4000.0),
     ]), NARROW_W, NARROW_H))
     all.push(sized(at("setup-wide", "Setup at 1100x800", .Used, .Setup, []), WIDE_W, WIDE_H))
+}
+
+/// `./tool media` frames these for the README.
+priv fn showcase_scenarios(mut all: Vec<Scenario>) {
+    all.push(readme_size(at("readme-emoji", "README: the Emoji tab", .Showcase, .Emoji, [])))
+    all.push(readme_size(at("readme-stats", "README: the Stats tab", .Showcase, .Stats, [])))
+    all.push(readme_size(at("readme-settings", "README: the Settings tab", .Showcase, .Settings, [])))
+}
+
+/// Low enough to leave no empty space under the shortest of them.
+priv fn readme_size(move s: Scenario) -> Scenario {
+    s.h = 560.0
+    move s
 }

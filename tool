@@ -28,6 +28,8 @@ usage: ./tool <command>
   dmg                      macOS: release build as build/Plasmoji.dmg
   package                  the file to release, with its checksum, in build/dist:
                            a .dmg on macOS, a .tar.gz on Linux
+  media                    macOS: draw the pictures and the animation in docs/assets
+                           again, from the real views (needs ffmpeg)
   version                  print the version, from core/version.blood
   blood [VERSION]          move the pinned Blood compiler (default: latest)
   gen [data|icons|menubar] regenerate checked-in files (default: data and icons)
@@ -482,6 +484,40 @@ cmd_shots() {
         echo "If a change is meant, run ./tool shots --accept [NAME...] and commit $EXPECTED." >&2
     fi
     return $status
+}
+
+# --- Pictures for the README -------------------------------------------
+
+# film_gif light|dark OUT: the popup answering real keys, in a text window.
+film_gif() {
+    local side=$1 dir="$BUILD/media/$1" out=$2
+    mkdir -p "$dir/frames" &&
+        PLASMOJI_SHOTS="$dir" "$BUILD/dev/plasmoji-popup" demo "$side" &&
+        "$BUILD/dev/media" film "$dir" "$side" "$dir/frames" &&
+        ffmpeg -v error -y -f concat -i "$dir/frames/frames.txt" -fps_mode vfr \
+            -vf "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+            "$out"
+}
+
+cmd_media() {
+    need_macos media
+    command -v ffmpeg >/dev/null || fail "ffmpeg not found: brew install ffmpeg"
+    local name pids=""
+    cmd_shots readme-emoji readme-stats readme-settings
+    step "build media" swiftc -O scripts/media.swift -o "$BUILD/dev/media"
+    rm -rf "${BUILD:?}/media"
+    mkdir -p docs/assets
+    for name in emoji stats settings; do
+        step "frame $name" "$BUILD/dev/media" frame "$BUILD/shots/readme-$name.png" "docs/assets/$name.png" &
+        pids="$pids $!"
+    done
+    for name in light dark; do
+        step "film $name" film_gif "$name" "docs/assets/demo-$name.gif" &
+        pids="$pids $!"
+    done
+    # shellcheck disable=SC2086 # one word per pid
+    wait_all $pids
+    ls -l docs/assets
 }
 
 E2E_GROUPS="typing inserting fast settings refusal"
@@ -1003,7 +1039,7 @@ cmd_gen() {
 command=${1:-help}
 [ $# -eq 0 ] || shift
 case "$command" in
-    verify | check | shots | e2e | watch | run | install | dmg | package | version | blood | gen) "cmd_$command" "$@" ;;
+    verify | check | shots | e2e | watch | run | install | dmg | package | media | version | blood | gen) "cmd_$command" "$@" ;;
     _on_save) on_save "$@" ;;
     help | -h | --help) usage ;;
     *)

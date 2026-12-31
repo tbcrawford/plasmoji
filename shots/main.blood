@@ -7,6 +7,7 @@ namespace plasmoji_shots
 //
 //   plasmoji-popup list
 //   plasmoji-popup SCENARIO...     into $PLASMOJI_SHOTS
+//   plasmoji-popup demo light|dark    the same, for the README: see demo.blood
 
 @target(os: "macos")
 priv extern service Picture {
@@ -86,6 +87,9 @@ pub fn main() -> u8 {
         }
         let app = plasmoji_shell.mac.Cocoa.app(plasmoji_shell.mac.Cocoa.NSApplication())
         let _ = plasmoji_shell.mac.Cocoa.policy(app, 2) // never in the Dock or in front
+        if args.len() == 2 && args[0] == "demo" {
+            return if demo(dir, args[1]) { 0 } else { 1 }
+        }
         let done: u64 = 0
         for scenario in scenarios() {
             for side in ["light", "dark"] {
@@ -111,7 +115,28 @@ priv fn render(scenario: Scenario, side: str, path: str) -> bool
     let pool = plasmoji_shell.mac.Cocoa.pool_push()
     defer plasmoji_shell.mac.Cocoa.pool_pop(pool)
     let cell = plasmoji_shell.mac.new_state(-1)
-    let rows = plasmoji_shell.mac.set_rows(cell, scenario.lines, scenario.selected)
+    let .Some(view) = draw_view(cell, scenario.lines, scenario.selected, side, "$path.png") else { return false }
+    let size = plasmoji_shell.mac.Cocoa.bounds(view)
+    let silent = plasmoji_shell.mac.Cocoa.count(Picture.children(view)) == 0
+    let texts = plasmoji_shell.mac.drawn(cell)
+    let name = "${scenario.name}-$side"
+    let description = """
+$name: ${scenario.about}, $side
+
+elements (x,y wxh in points)
+popup 0,0 ${num(size.w)}x${num(size.h)}
+${elements(texts)}
+lint
+${findings(texts, silent)}
+"""
+    (try std.sys.write_text("$path.txt", "$description\n")).is_ok()
+}
+
+/// Draws the popup into a PNG and returns its view.
+priv fn draw_view(cell: u64, lines: str, selected: u64, side: str, path: str) -> Option<plasmoji_shell.mac.Obj>
+    needs { std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+{
+    let rows = plasmoji_shell.mac.set_rows(cell, lines, selected)
     let w = plasmoji_shell.mac.POPUP_WIDTH
     let h = plasmoji_shell.mac.popup_height(rows)
     let view = plasmoji_shell.mac.popup_view(cell, h)
@@ -129,20 +154,8 @@ priv fn render(scenario: Scenario, side: str, path: str) -> bool
 
     let none = plasmoji_shell.mac.Cocoa.dictionary(plasmoji_shell.mac.Cocoa.NSMutableDictionary())
     let png = Picture.encode(image, 4, none)
-    if Picture.write(png, plasmoji_shell.mac.ns("$path.png"), 1) == 0 { return false }
-    let silent = plasmoji_shell.mac.Cocoa.count(Picture.children(view)) == 0
-    let texts = plasmoji_shell.mac.drawn(cell)
-    let name = "${scenario.name}-$side"
-    let description = """
-$name: ${scenario.about}, $side
-
-elements (x,y wxh in points)
-popup 0,0 ${num(w)}x${num(h)}
-${elements(texts)}
-lint
-${findings(texts, silent)}
-"""
-    (try std.sys.write_text("$path.txt", "$description\n")).is_ok()
+    if Picture.write(png, plasmoji_shell.mac.ns(path), 1) == 0 { return .None }
+    .Some(view)
 }
 
 /// 12 and 12.5, not 12.0.
