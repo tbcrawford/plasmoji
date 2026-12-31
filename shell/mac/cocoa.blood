@@ -137,6 +137,7 @@ pub extern service Cocoa {
     @objc("visibleFrame") fn visible_frame(o: Obj) -> Rect
     @objc("clearColor") fn clear(c: Cls) -> Obj
     @objc("whiteColor") fn white(c: Cls) -> Obj
+    @objc("textColor") fn text_color(c: Cls) -> Obj
     @objc("labelColor") fn label(c: Cls) -> Obj
     @objc("secondaryLabelColor") fn secondary_label(c: Cls) -> Obj
     @objc("windowBackgroundColor") fn window_background(c: Cls) -> Obj
@@ -158,6 +159,12 @@ pub extern service Cocoa {
     @objc("setAlignment:") fn set_alignment(o: Obj, a: i64)
     @objc("sizeWithAttributes:") fn text_size(o: Obj, attrs: Obj) -> Size
     @objc("drawInRect:withAttributes:") fn draw_text(o: Obj, move r: Rect, attrs: Obj)
+    @objc_class("NSGraphicsContext") fn NSGraphicsContext() -> Cls
+    @objc("currentContext") fn context(c: Cls) -> Option<Obj>
+    @objc("CGContext") fn cg_context(o: Obj) -> Obj
+    fn begin_layer(ctx: Obj, info: Option<Obj>) = "CGContextBeginTransparencyLayer"
+    fn end_layer(ctx: Obj) = "CGContextEndTransparencyLayer"
+    fn fill_over(move r: Rect, operation: u64) = "NSRectFillUsingOperation"
     @objc("accessibilityElementWithRole:frame:label:parent:")
     fn ax_element(c: Cls, role: Obj, move r: Rect, label: Obj, parent: Obj) -> Obj
     @objc("setAccessibilitySelected:") fn ax_selected(o: Obj, v: u8)

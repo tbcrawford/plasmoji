@@ -190,11 +190,33 @@ priv fn draw(bounds: Rect, rows: Vec<Vec<str>>, selected: u64) -> Vec<Text>
         let alias_needs = std.f64.ceil(text_width(field(rows[i], 1), .Alias)) + 2.0
         let name_needs = std.f64.ceil(text_width(field(rows[i], 2), .Name)) + 2.0
         for t in place_row(rows[i], i, chosen, bounds.w, alias_needs, name_needs) {
-            Cocoa.draw_text(ns(t.text), move t.at, attributes(t.column, chosen))
+            let ink = ink(t.column, chosen)
+            if t.column == .Emoji && is_grey(t.text) {
+                draw_filled(t, ink)
+            } else {
+                Cocoa.draw_text(ns(t.text), move t.at, attributes(t.column, ink))
+            }
             texts.push(t.clone())
         }
     }
     texts
+}
+
+/// The emoji that Apple draws all in dark grey, which a dark popup swallows.
+priv const GREY: str = "✖️ ✔️ ➕ ➖ ➗ ➰ ➿ 〰️ ©️ ®️ ™️ 💱 💲 🔙 🔚 🔛 🔜 🔝"
+
+priv fn is_grey(emoji: str) -> bool { GREY.split(" ").contains(emoji) }
+
+/// The shape of an emoji in one color. They are pictures, so the color of the
+/// text does not change them.
+priv fn draw_filled(t: Text, ink: Obj) needs { Cocoa, std.Unsafe } {
+    let .Some(current) = Cocoa.context(Cocoa.NSGraphicsContext()) else { return }
+    let context = Cocoa.cg_context(current)
+    Cocoa.begin_layer(context, .None)
+    Cocoa.draw_text(ns(t.text), move t.at, attributes(t.column, ink))
+    Cocoa.set_fill(ink)
+    Cocoa.fill_over(move t.at, 5) // only where the layer has something
+    Cocoa.end_layer(context)
 }
 
 /// How wide a text is when nothing cuts it off.
@@ -213,8 +235,19 @@ priv fn font(column: Column) -> Option<Obj> needs { Cocoa } {
     }
 }
 
-priv fn attributes(column: Column, chosen: bool) -> Obj needs { Cocoa, std.Unsafe } {
+priv fn ink(column: Column, chosen: bool) -> Obj needs { Cocoa } {
     let color = Cocoa.NSColor()
+    match (column, chosen) {
+        // For symbols such as ♂. Opaque, because an emoji fades with it.
+        (.Emoji, false) => Cocoa.text_color(color)
+        (.Emoji | .Alias, true) => Cocoa.white(color)
+        (.Alias, false) => Cocoa.label(color)
+        (.Name, true) => Cocoa.with_alpha(Cocoa.white(color), 0.75)
+        (.Name, false) => Cocoa.secondary_label(color)
+    }
+}
+
+priv fn attributes(column: Column, ink: Obj) -> Obj needs { Cocoa, std.Unsafe } {
     let attrs = Cocoa.dictionary(Cocoa.NSMutableDictionary())
     let paragraph = Cocoa.autorelease(Cocoa.new(Cocoa.NSMutableParagraphStyle()))
     match column {
@@ -224,15 +257,8 @@ priv fn attributes(column: Column, chosen: bool) -> Obj needs { Cocoa, std.Unsaf
         }
         .Alias | .Name => Cocoa.set_break(paragraph, 4) // an ellipsis at the end
     }
-    let ink: Option<Obj> = match (column, chosen) {
-        (.Emoji, _) => .None
-        (.Alias, true) => .Some(Cocoa.white(color))
-        (.Alias, false) => .Some(Cocoa.label(color))
-        (.Name, true) => .Some(Cocoa.with_alpha(Cocoa.white(color), 0.75))
-        (.Name, false) => .Some(Cocoa.secondary_label(color))
-    }
     if font(column) is .Some(f) { Cocoa.dict_set(attrs, f, Cocoa.attr_font().read()) }
     Cocoa.dict_set(attrs, paragraph, Cocoa.attr_paragraph().read())
-    if ink is .Some(c) { Cocoa.dict_set(attrs, c, Cocoa.attr_color().read()) }
+    Cocoa.dict_set(attrs, ink, Cocoa.attr_color().read())
     attrs
 }
