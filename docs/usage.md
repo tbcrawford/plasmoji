@@ -36,6 +36,8 @@ Choose **Open Plasmoji…** in the menu bar.
 | Settings | [Everything you can change](settings.md) |
 | Setup | The Accessibility permission, a place to practice, and details for a bug report |
 
+<p align="center"><img src="assets/stats.png" alt="The Stats tab: 497 emoji inserted, with a bar for each of the most used" width="640" /></p>
+
 ## Menu bar
 
 Plasmoji has a droplet in the menu bar and no icon in the Dock while its window is closed.

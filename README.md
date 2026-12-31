@@ -21,7 +21,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/demo-dark.gif" />
-    <img src="docs/assets/demo-light.gif" alt="Typing :tada: in a text window becomes 🎉. Typing :smi opens a list of matches next to the text; the arrow keys and Return insert 😃. Typing :bye inserts a saved sign-off." width="720" />
+    <img src="docs/assets/demo-light.gif" alt="Typing :smi in a text window opens a list of matches next to the text; the arrow keys and Return insert 😃. Typing :tada: becomes 🎉. Typing :bye inserts a saved sign-off." width="720" />
   </picture>
 </p>
 
@@ -63,12 +63,9 @@ Choose **Open Plasmoji…** from the droplet in the menu bar to browse all 1,870
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 
-Add your own shortcodes for text snippets, images and GIFs, choose a skin tone or another trigger than `:`, and see which emoji you use most.
+Add your own shortcodes for text snippets, images and GIFs, and choose a skin tone or another trigger than `:`. The [Stats tab](docs/usage.md#the-window) shows which emoji you use most.
 
-<p align="center">
-  <img src="docs/assets/settings.png" alt="The Settings tab: trigger, skin tone, fuzzy matching, paused apps and your shortcodes" width="49%" />
-  <img src="docs/assets/stats.png" alt="The Stats tab: 497 emoji inserted, with a bar for each of the most used" width="49%" />
-</p>
+<p align="center"><img src="docs/assets/settings.png" alt="The Settings tab: trigger, skin tone, fuzzy matching, paused apps and your shortcodes" width="680" /></p>
 
 ## Compared with Rocket
 
@@ -83,8 +80,10 @@ Add your own shortcodes for text snippets, images and GIFs, choose a skin tone o
 | Pause on certain websites | No | Yes |
 | Dates and times in snippets | No | Pro |
 | Automatic updates | No, use `brew upgrade` | Yes |
+| Open source | Yes, [MIT](LICENSE) | Not stated |
+| Notarized by Apple | No, [allow it once](docs/install.md#open-anyway) | Not stated |
 
-Rocket Pro costs $10. This is from Rocket's website in December 2026.
+Rocket Pro costs $10. This is from Rocket's website in December 2026; "Not stated" means that the website does not say.
 
 ## Documentation
 

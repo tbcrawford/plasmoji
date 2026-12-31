@@ -13,21 +13,21 @@ priv enum Press {
     Enter
     /// Nothing is pressed for this many milliseconds.
     Rest(u64)
-    /// The loop starts here: this is what shows where nothing moves.
-    Cover
+    /// The animation starts here, with what is typed so far. This is also
+    /// what shows where nothing moves, so the popup should be open.
+    Start
 }
 
 priv const KEY_MS: u64 = 80
 priv const DEMO_SETTINGS: str = "snippet :bye: = Best wishes,\\nSam Example"
-priv const DEMO_START: str = "Version 2 is out"
 
 priv fn demo_script() -> Vec<Press> {
     [
-        .Caption("Type a shortcode in any app"),
-        .Rest(1000), .Text(" :tada"), .Rest(1100), .Text(":"), .Rest(1000),
         .Caption("Pick a match with the arrow keys and Return"),
-        .Text("\nThanks, everyone "), .Text(":smi"), .Cover, .Rest(1000),
+        .Text("Hi everyone :smi"), .Start, .Rest(1600),
         .Down, .Rest(400), .Down, .Rest(900), .Enter, .Rest(1000),
+        .Caption("Or type the whole shortcode"),
+        .Text("\nVersion 2 is out :tada"), .Rest(1100), .Text(":"), .Rest(1000),
         .Caption("Your own snippets work the same way"),
         .Text("\n\n:bye"), .Rest(1200), .Enter, .Rest(2800),
     ]
@@ -39,12 +39,11 @@ priv struct Demo {
     entries: Vec<plasmoji_core.Entry>
     trigger: plasmoji_core.Trigger
     hits: Vec<plasmoji_core.Hit>
-    document: str = DEMO_START
+    document: str = ""
     /// The picture of the open popup; empty when it is closed.
     popup: str = ""
     pictures: u64 = 0
     caption: str = ""
-    before_cover: str = ""
     steps: str = ""
 }
 
@@ -60,10 +59,7 @@ priv fn demo(dir: str, side: str) -> bool
         match press {
             .Caption(text) => d.caption = text.clone()
             .Rest(ms) => add_step(mut d, ms)
-            .Cover => {
-                d.before_cover = d.steps.clone()
-                d.steps = ""
-            }
+            .Start => d.steps = ""
             .Down => if !take(mut d, .Down) { return false }
             .Enter => if !take(mut d, .Enter) { return false }
             .Text(text) => {
@@ -75,7 +71,7 @@ priv fn demo(dir: str, side: str) -> bool
             }
         }
     }
-    (try std.sys.write_text("$dir/steps.tsv", "${d.steps}${d.before_cover}")).is_ok()
+    (try std.sys.write_text("$dir/steps.tsv", d.steps)).is_ok()
 }
 
 priv fn add_step(mut d: Demo, ms: u64) {

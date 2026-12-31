@@ -1,8 +1,8 @@
-readme-stats: README: the Stats tab
+readme-stats: The Stats tab, for docs/usage.md
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 720x560 on #111113
-  group 0,0 160x560 on #151517 border 1 #27272a
+group 0,0 720x524 on #111113
+  group 0,0 160x524 on #151517 border 1 #27272a
     text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
     group 12,69 136x12
     button 12,85 136x32
@@ -17,12 +17,12 @@ group 0,0 720x560 on #111113
     button 12,193 136x32
       (shape) 20,201 16x16
       text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
-    (shape) 12,229 136x272
-    group 12,505 136x22
-      text "●" 20,509 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,509.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,531 71x13 11pt regular #a1a1aa
-  group 160,0 560x560
+    (shape) 12,229 136x236
+    group 12,469 136x22
+      text "●" 20,473 11.5x14 12pt semibold #4ade80
+      text "Watching" 37.5,473.5 49x13 11pt regular #a1a1aa
+    text "Plasmoji 0.1.0" 12,495 71x13 11pt regular #a1a1aa
+  group 160,0 560x524
     group 184,24 512x23.5
       text "Stats" 184,24 49.5x23.5 20pt bold
       (shape) 241.5,24 454.5x23.5
@@ -37,7 +37,7 @@ group 0,0 720x560 on #111113
         text "😄" 601,71.5 27x28.5 24pt bold
         text "current favorite" 568,102 93x15.5 13pt regular #a1a1aa
     text "Most used" 184,141 74.5x17.5 15pt semibold
-    scroll area 184,171 512x369
+    scroll area 184,171 512x333
       group 184,171 512x331.5 on #18181b border 1 #27272a
         group 196,183 488x23.5
           text "😄" 196,183 32x23.5 20pt regular

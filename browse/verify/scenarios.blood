@@ -77,6 +77,8 @@ trigger = :
 skin_tone = medium
 fuzzy = true
 exclude_app = com.apple.Terminal
+exclude_app = com.googlecode.iterm2
+exclude_app = com.tinyspeck.slackmacgap
 snippet :shrug: = ¯\\_(ツ)_/¯
 snippet :bye: = Best wishes,\\nSam Example
 image :party: = /Users/sam/Pictures/party.gif
@@ -265,13 +267,12 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
 
 /// `./tool media` frames these for the README.
 priv fn showcase_scenarios(mut all: Vec<Scenario>) {
-    all.push(readme_size(at("readme-emoji", "README: the Emoji tab", .Showcase, .Emoji, [])))
-    all.push(readme_size(at("readme-stats", "README: the Stats tab", .Showcase, .Stats, [])))
-    all.push(readme_size(at("readme-settings", "README: the Settings tab", .Showcase, .Settings, [])))
+    // Each as high as what it shows.
+    all.push(showcase("readme-emoji", "README: the Emoji tab", .Emoji, 560.0))
+    all.push(showcase("readme-stats", "The Stats tab, for docs/usage.md", .Stats, 524.0))
+    all.push(showcase("readme-settings", "README: the Settings tab", .Settings, 646.0))
 }
 
-/// Low enough to leave no empty space under the shortest of them.
-priv fn readme_size(move s: Scenario) -> Scenario {
-    s.h = 560.0
-    move s
+priv fn showcase(name: str, about: str, tab: plasmoji_browse.Tab, h: f32) -> Scenario {
+    sized(at(name, about, .Showcase, tab, []), plasmoji_browse.WINDOW_W, h)
 }
