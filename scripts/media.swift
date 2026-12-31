@@ -93,11 +93,11 @@ func frame(_ from: String, _ to: String) {
 struct Look {
     let desk, paper, bar, line, ink, faint, caption: NSColor
     static let light = Look(
-        desk: color(0xf7dde2), paper: color(0xffffff), bar: color(0xf4f4f5), line: color(0xe0e0e2),
-        ink: color(0x1d1d1f), faint: color(0x7a7a7e), caption: color(0x6d1428))
+        desk: color(0xdce5ff), paper: color(0xffffff), bar: color(0xf4f4f5), line: color(0xe0e0e2),
+        ink: color(0x1d1d1f), faint: color(0x7a7a7e), caption: color(0x2c42a3))
     static let dark = Look(
-        desk: color(0x35101b), paper: color(0x1e1e20), bar: color(0x2a2a2d), line: color(0x3a3a3e),
-        ink: color(0xf5f5f7), faint: color(0x9a9a9f), caption: color(0xffc9d4))
+        desk: color(0x20294b), paper: color(0x1e1e20), bar: color(0x2a2a2d), line: color(0x3a3a3e),
+        ink: color(0xf5f5f7), faint: color(0x9a9a9f), caption: color(0xdce5ff))
 }
 
 func text(_ s: String, _ font: NSFont, _ ink: NSColor) -> NSAttributedString {
@@ -142,7 +142,7 @@ func film(_ dir: String, _ look: Look, _ out: String) {
             let caret = NSRect(
                 x: start.x + text(lines.last!, body, look.ink).size().width,
                 y: start.y + CGFloat(lines.count - 1) * lineHeight, width: 2, height: 23)
-            color(0xff2d55).setFill()
+            color(0x5b7cfa).setFill()
             caret.fill()
 
             let caption = text(fields[1], .systemFont(ofSize: 17, weight: .medium), look.caption)

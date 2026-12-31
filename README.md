@@ -1,11 +1,11 @@
-<p align="center"><img src="assets/icon-256.png" alt="The Shortcode icon: a red droplet with a smile" width="128" /></p>
+<p align="center"><img src="assets/icon-256.png" alt="The Shortcode icon: a colon and a golden smile on a dark key" width="128" /></p>
 
 <h1 align="center">Shortcode</h1>
 
 <p align="center"><strong>Slack-style <code>:tada:</code> emoji in every Mac app, written in <a href="https://github.com/anomalyco/blood">Blood</a></strong></p>
 
 <p align="center">
-  <a href="https://github.com/tbcrawford/shortcode/releases/latest"><img src="https://img.shields.io/github/v/release/tbcrawford/shortcode?label=release&color=ff2d55" alt="Latest release" /></a>
+  <a href="https://github.com/tbcrawford/shortcode/releases/latest"><img src="https://img.shields.io/github/v/release/tbcrawford/shortcode?label=release&color=344ec4" alt="Latest release" /></a>
   <a href="https://github.com/tbcrawford/shortcode/actions/workflows/ci.yml"><img src="https://github.com/tbcrawford/shortcode/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
   <a href="docs/install.md#requirements"><img src="https://img.shields.io/badge/macOS_15+-Apple_silicon-black?logo=apple" alt="macOS 15 or later on Apple silicon" /></a>
 </p>
@@ -61,7 +61,7 @@ The matches you use most move up the list. To start with, Shortcode is paused in
 
 ## More than a popup
 
-Choose **Open Shortcode…** from the droplet in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
+Choose **Open Shortcode…** from the `:)` in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 

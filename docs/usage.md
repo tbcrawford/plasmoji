@@ -40,13 +40,13 @@ Choose **Open Shortcode…** in the menu bar.
 
 ## Menu bar
 
-Shortcode has a droplet in the menu bar and no icon in the Dock while its window is closed.
+Shortcode has a `:)` in the menu bar and no icon in the Dock while its window is closed.
 
 | Item | What it does |
 |---|---|
 | Open Shortcode… | Opens the window, or brings it to the front |
 | Settings… | Opens the window on the Settings tab |
-| Pause / Resume | Stops or continues looking at what you type; the droplet shows ⏸ |
+| Pause / Resume | Stops or continues looking at what you type; the menu bar shows ⏸ |
 | Accessibility Settings… | Opens that page of System Settings |
 | Quit Shortcode | Stops Shortcode |
 
