@@ -82,7 +82,7 @@ Add your own shortcodes for text snippets, images and GIFs, choose a skin tone o
 | Usage stats | Free | Pro |
 | Pause on certain websites | No | Yes |
 | Dates and times in snippets | No | Pro |
-| Automatic updates | With `brew upgrade` | Yes |
+| Automatic updates | No, use `brew upgrade` | Yes |
 
 Rocket Pro costs $10. This is from Rocket's website in December 2026.
 
