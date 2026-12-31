@@ -19,7 +19,7 @@ for x in d:
     ]))
 body = "\n".join(lines)
 assert '"""' not in body and "\\" not in body
-out = f'''namespace plasmoji_core
+out = f'''namespace shortcode_core
 
 /// Emoji dataset generated from github/gemoji (MIT, (c) GitHub, Inc.):
 /// Slack-style aliases, descriptions, categories, keyword tags, skin-tone support.

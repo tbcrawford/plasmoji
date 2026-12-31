@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 @target(os: "macos")
 priv extern service Check {
@@ -181,7 +181,7 @@ test "the window is the app inside the bundle, when there is one" {
     provide { std.sys.Host, Cocoa, Check } {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
-        let dir = std.r#test.TempDir.with_prefix("plasmoji")?
+        let dir = std.r#test.TempDir.with_prefix("shortcode")?
         let root = std.r#test.TempDir.keep(move dir)
         defer std.sys.Fs.remove_tree(root) ?? ()
         let app = "$root/Try.app"
@@ -202,10 +202,10 @@ test "an app that cannot be opened is reported, without waiting out the clock" {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
         let began = Cocoa.uptime(8)
-        assert !open_app("/nonexistent/Plasmoji.app", "/tmp", true)
+        assert !open_app("/nonexistent/Shortcode.app", "/tmp", true)
         assert Cocoa.uptime(8) - began < 4_000_000_000
         // The daemon does not wait, and passes no block.
-        assert open_app("/nonexistent/Plasmoji.app", "", false)
+        assert open_app("/nonexistent/Shortcode.app", "", false)
         pump(0.2)
     }
 }

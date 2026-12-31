@@ -1,4 +1,4 @@
-namespace plasmoji
+namespace shortcode
 
 // Files the daemon and the window share, all in the per-user config
 // directory. config.txt is settings storage (written by the Settings
@@ -27,11 +27,11 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-pub fn paths() -> Paths needs { std.sys.Fs, plasmoji_shell.Shell } {
-    let dir = plasmoji_shell.Shell.config_dir()
+pub fn paths() -> Paths needs { std.sys.Fs, shortcode_shell.Shell } {
+    let dir = shortcode_shell.Shell.config_dir()
     let config = std.path.join(dir, "config.txt")
     if !(std.sys.Fs.exists(config) ?? false) {
-        write_atomic(config, plasmoji_core.config_template())
+        write_atomic(config, shortcode_core.config_template())
     }
     Paths {
         dir: dir.clone(),
@@ -43,19 +43,19 @@ pub fn paths() -> Paths needs { std.sys.Fs, plasmoji_shell.Shell } {
     }
 }
 
-pub fn load_config(p: Paths) -> (plasmoji_core.Config, str)
+pub fn load_config(p: Paths) -> (shortcode_core.Config, str)
     needs { std.sys.Fs }
 {
     let text = std.sys.Fs.read_text(p.config) ?? ""
-    (plasmoji_core.config_parse(text), text)
+    (shortcode_core.config_parse(text), text)
 }
 
 pub fn load_usage(p: Paths) -> Map<str, u64> needs { std.sys.Fs } {
-    plasmoji_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
+    shortcode_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
 }
 
-pub fn all_entries(cfg: plasmoji_core.Config) -> Vec<plasmoji_core.Entry> {
-    let entries = plasmoji_core.builtin_entries()
+pub fn all_entries(cfg: shortcode_core.Config) -> Vec<shortcode_core.Entry> {
+    let entries = shortcode_core.builtin_entries()
     for e in cfg.custom {
         entries.push(e.clone())
     }
@@ -72,7 +72,7 @@ pub fn is_onboarded(p: Paths) -> bool needs { std.sys.Fs } {
 pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
     write_atomic(
         p.status,
-        "accessibility=${accessibility}\nversion=${plasmoji_core.VERSION}\n",
+        "accessibility=${accessibility}\nversion=${shortcode_core.VERSION}\n",
     )
 }
 

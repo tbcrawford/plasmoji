@@ -1,4 +1,4 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // pkg/ui builds the window's macOS menu bar (app, Edit, View, Window)
 // but leaves out the About item every Mac app menu starts with.
@@ -35,7 +35,7 @@ pub extern service AppMenu {
     fn insert_item(menu: ObjcRef, item: ObjcRef, index: i64)
 }
 
-/// Put "About Plasmoji" at the top of the app menu. Call it once, after
+/// Put "About Shortcode" at the top of the app menu. Call it once, after
 /// the window has opened: that is when pkg/ui builds the menu bar.
 pub fn add_about_item() needs { AppMenu } {
     if !(std.os.target() is .MacOs) { return }
@@ -49,7 +49,7 @@ pub fn add_about_item() needs { AppMenu } {
     // standard panel from the bundle's name, icon and version.
     let _about = AppMenu.insert(
         menu,
-        AppMenu.string(text, c"About Plasmoji"),
+        AppMenu.string(text, c"About Shortcode"),
         AppMenu.selector(c"orderFrontStandardAboutPanel:"),
         AppMenu.string(text, c""),
         0,

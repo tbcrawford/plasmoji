@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 test "typed text decodes UTF-16 and hides control and function keys" {
     assert typed([97u16]) == "a"

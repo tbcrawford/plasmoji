@@ -1,8 +1,8 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // Shared look and chrome: design tokens, palette, styles, sidebar,
 // and the small widgets every tab is built from. One place decides
-// what Plasmoji looks like; tabs only decide what goes where.
+// what Shortcode looks like; tabs only decide what goes where.
 // The sizing specification is design/DESIGN.md — tokens below are
 // its single source in code. No magic numbers elsewhere.
 
@@ -325,7 +325,7 @@ priv fn sidebar(s: State, mut v: ui.View<Msg>, st: Styles) {
         "sidebar",
         ui.Box { w: .Fixed(SIDEBAR_W), h: .Fill, gap: SPACE_XS, style: st.sidebar },
     ) { mut v =>
-        v.text("brand", "🩸 Plasmoji", st.brand)
+        v.text("brand", "🩸 Shortcode", st.brand)
         v.rect("brand-gap", ui.Box { h: .Fixed(SPACE_MD) })
         for pair in tabs {
             let active = s.tab == pair.0
@@ -353,7 +353,7 @@ priv fn sidebar(s: State, mut v: ui.View<Msg>, st: Styles) {
         }
         v.space()
         sidebar_status(s, mut v, st)
-        v.text("version", "Plasmoji ${plasmoji_core.VERSION}", st.small)
+        v.text("version", "Shortcode ${shortcode_core.VERSION}", st.small)
     }
 }
 

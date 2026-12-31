@@ -1,11 +1,11 @@
 Package {
-    name: "plasmoji_shots"
-    version: "0.1.0"
-    entry: "plasmoji_shots.main"
+    name: "shortcode_shots"
+    version: "0.2.0"
+    entry: "shortcode_shots.main"
     caps: [.Env, .Fs, .Stdio]
     deps: [
-        Dep { name: "plasmoji_core" },
-        Dep { name: "plasmoji_shell", allow_ffi: true, caps: [.Env, .Fs] },
+        Dep { name: "shortcode_core" },
+        Dep { name: "shortcode_shell", allow_ffi: true, caps: [.Env, .Fs] },
     ]
     ffi: Ffi { symbols: ["*"] }
 }

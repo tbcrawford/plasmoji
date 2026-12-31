@@ -1,6 +1,6 @@
 Package {
-    name: "plasmoji_core"
-    version: "0.1.0"
+    name: "shortcode_core"
+    version: "0.2.0"
     caps: []
     deps: [
         Dep { name: "fuzzy", source: .Blood },

@@ -1,4 +1,4 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // First-run onboarding and, afterwards, the diagnostics drawer.
 // One job on day one: get Accessibility granted without a treasure
@@ -31,13 +31,13 @@ priv fn hero(s: State, mut v: ui.View<Msg>, st: Styles) {
         v.text(
             "welcome",
             if !s.onboarded {
-                "Welcome to Plasmoji"
+                "Welcome to Shortcode"
             } else {
                 match s.permission {
-                    .Granted => "Plasmoji is set up"
+                    .Granted => "Shortcode is set up"
                     .Waiting => "Accessibility permission needed"
                     .Unavailable => "Picker-only mode"
-                    .Unknown => "Plasmoji daemon not running"
+                    .Unknown => "Shortcode daemon not running"
                 }
             },
             st.title,
@@ -56,7 +56,7 @@ priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
         st,
         "permission",
         "ACCESSIBILITY",
-        "Lets Plasmoji see ${trigger_text(s)}shortcodes${trigger_text(s)} in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac.",
+        "Lets Shortcode see names like ${trigger_text(s)}smile${trigger_text(s)} in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac.",
     ) { mut v =>
         match s.permission {
             .Granted => {
@@ -66,7 +66,7 @@ priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
                         v.text("state", "Accessibility is granted", st.heading)
                         v.text(
                             "detail",
-                            "Plasmoji is watching for ${trigger_text(s)}shortcodes${trigger_text(s)} in every app.",
+                            "Shortcode is watching for names like ${trigger_text(s)}smile${trigger_text(s)} in every app.",
                             st.muted,
                         )
                     }
@@ -82,7 +82,7 @@ priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             .Waiting | .Unknown => {
                 v.text("step1", "1.  Click the button below — System Settings opens at the right pane.", st.body)
-                v.text("step2", "2.  Turn on the switch next to Plasmoji.", st.body)
+                v.text("step2", "2.  Turn on the switch next to Shortcode.", st.body)
                 v.text("step3", "3.  Come back here. This page notices on its own — no relaunch.", st.body)
                 v.row("actions", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
                     v.button_styled(
@@ -98,7 +98,7 @@ priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
                     if s.permission == Permission.Waiting {
                         "Waiting for the switch… the menu bar droplet has a ! until then."
                     } else {
-                        "Waiting to hear from the Plasmoji daemon. If this never changes, launch Plasmoji from Applications."
+                        "Waiting to hear from the Shortcode daemon. If this never changes, launch Shortcode from Applications."
                     },
                     st.muted,
                 )
@@ -120,7 +120,7 @@ priv fn linux_card(s: State, mut v: ui.View<Msg>, st: Styles) {
         st,
         "linux",
         "LINUX",
-        "X11 lets Plasmoji watch for shortcodes everywhere. Wayland deliberately doesn't, so there it's a hotkey picker: search, click, paste.",
+        "X11 lets Shortcode watch for emoji names everywhere. Wayland deliberately doesn't, so there it's a hotkey picker: search, click, paste.",
     ) { mut v =>
         match s.permission {
             .Granted => v.text(
@@ -130,12 +130,12 @@ priv fn linux_card(s: State, mut v: ui.View<Msg>, st: Styles) {
             )
             .Unavailable => v.text(
                 "state",
-                "Picker mode (Wayland). Bind `plasmoji browse` to a hotkey in your compositor settings.",
+                "Picker mode (Wayland). Bind `shortcode browse` to a hotkey in your compositor settings.",
                 st.body,
             )
             _ => v.text(
                 "state",
-                "No daemon seen yet. Run `plasmoji` in a terminal, or enable autostart with ./tool install --autostart.",
+                "No daemon seen yet. Run `shortcode` in a terminal, or enable autostart with ./tool install --autostart.",
                 st.body,
             )
         }
@@ -188,16 +188,16 @@ priv fn diagnostics_card(s: State, mut v: ui.View<Msg>, st: Styles) {
             .Granted => "running, watching the keyboard"
             .Waiting => "running, waiting for Accessibility"
             .Unavailable => "picker only in this session"
-            .Unknown => "not seen — is Plasmoji running?"
+            .Unknown => "not seen — is Shortcode running?"
         })
         diag_row(
             mut v,
             st,
             "Version",
             if s.daemon_version.is_empty() {
-                "Plasmoji ${plasmoji_core.VERSION}"
+                "Shortcode ${shortcode_core.VERSION}"
             } else {
-                "Plasmoji ${s.daemon_version}"
+                "Shortcode ${s.daemon_version}"
             },
         )
         diag_row(mut v, st, "Emoji available", "${s.entries.len()} (built-in + custom)")

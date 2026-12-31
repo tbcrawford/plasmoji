@@ -1,7 +1,7 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // Installed-app discovery for the excluded-apps picker. Nobody should
-// need to know what a bundle ID is: Plasmoji lists apps by the
+// need to know what a bundle ID is: Shortcode lists apps by the
 // name on their icon, and quietly stores the identifier the daemon
 // matches against. macOS reads .app bundles; Linux reads .desktop
 // files. Parsing is pure and tested; scanning is the only effect.

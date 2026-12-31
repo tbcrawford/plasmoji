@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 // An image goes into an app through the clipboard, which is the user's. What
 // was on it comes back once the app has had time to read the image.
@@ -107,7 +107,7 @@ priv fn restore_later(cell: u64, seconds: f64) needs { Cocoa } {
 /// Puts the user's things back, unless something was copied since. When a
 /// later image has taken the loan over, its own timer does this.
 @target(os: "macos")
-@c_fn("plasmoji_mac_restore")
+@c_fn("shortcode_mac_restore")
 pub fn on_restore(ctx: std.ffi.Ptr<u8>) needs { Cocoa } {
     let due = std.hot.box_into_inner<Due>(ctx.raw())
     let loan = change<Option<Loan>>(due.cell) { (mut m: Mac) -> Option<Loan> =>

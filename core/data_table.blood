@@ -1,4 +1,4 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 /// Emoji dataset generated from github/gemoji (MIT, (c) GitHub, Inc.):
 /// Slack-style aliases, descriptions, categories, keyword tags, skin-tone support.

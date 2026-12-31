@@ -1,4 +1,4 @@
-namespace plasmoji_shell
+namespace shortcode_shell
 
 /// What the operating system does for the daemon: watch keys, draw the
 /// popup, insert text, own the menu bar item. It decides nothing; that is
@@ -7,12 +7,12 @@ pub service Shell {
     /// Start watching. 0 on success, -1 when the OS permission is missing
     /// (macOS Accessibility; the first call asks for it), -2 when there is no
     /// usable display (Linux Wayland without X11), -3 when
-    /// PLASMOJI_TARGET_PID is set but cannot be honored.
+    /// SHORTCODE_TARGET_PID is set but cannot be honored.
     ///
-    /// With PLASMOJI_TARGET_PID set (macOS, for tests) the shell watches and
+    /// With SHORTCODE_TARGET_PID set (macOS, for tests) the shell watches and
     /// types into that one process only, shows no menu bar item, keeps the
     /// popup off screen, never touches the clipboard, reports the frontmost
-    /// app as "plasmoji.target", and quits when the process does.
+    /// app as "shortcode.target", and quits when the process does.
     fn init() -> i32
     /// The character that starts and ends a shortcode. Keys typed after it can
     /// have to wait until the daemon has handled it.

@@ -12,7 +12,7 @@ on:
       - tool
       - assets/**
       - macos/Info.plist
-      - linux/plasmoji.desktop
+      - linux/shortcode.desktop
       - workspace.blood
 
 permissions:
@@ -57,7 +57,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: ./tool package
       - name: Check the program's version
-        run: '[ "$(build/release/plasmoji version)" = "plasmoji $(./tool version)" ]'
+        run: '[ "$(build/release/shortcode version)" = "shortcode $(./tool version)" ]'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package-${{ matrix.os }}
@@ -86,7 +86,7 @@ jobs:
         working-directory: dist
         run: |
           sha256sum --check ./*.sha256
-          sha256=$(cut -d ' ' -f 1 "Plasmoji-${GITHUB_REF_NAME#v}-macos-arm64.dmg.sha256")
+          sha256=$(cut -d ' ' -f 1 "Shortcode-${GITHUB_REF_NAME#v}-macos-arm64.dmg.sha256")
           echo "dmg_sha256=$sha256" >> "$GITHUB_OUTPUT"
       - name: Create the release
         env:
@@ -94,12 +94,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<'EOF'
-          **macOS** (15 or newer, Apple silicon): open the `.dmg` and drag Plasmoji to Applications. The app is not notarized, so macOS blocks it the first time. Open it once, then click **Open Anyway** in System Settings > Privacy & Security. Or run `xattr -dr com.apple.quarantine /Applications/Plasmoji.app`.
+          **macOS** (15 or newer, Apple silicon): open the `.dmg` and drag Shortcode to Applications. The app is not notarized, so macOS blocks it the first time. Open it once, then click **Open Anyway** in System Settings > Privacy & Security. Or run `xattr -dr com.apple.quarantine /Applications/Shortcode.app`.
 
-          **Linux** (x86-64): `tar -xzf plasmoji-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1`. The archive's `share/doc/plasmoji/README-linux.md` lists the libraries it needs.
+          **Linux** (x86-64): `tar -xzf shortcode-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1`. The archive's `share/doc/shortcode/README-linux.md` lists the libraries it needs.
           EOF
           gh release create "$GITHUB_REF_NAME" dist/* \
-            --verify-tag --title "Plasmoji ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
+            --verify-tag --title "Shortcode ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
 
   # A job of its own, so that it can fail and run again without touching the release.
   homebrew:

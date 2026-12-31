@@ -1,4 +1,4 @@
-namespace plasmoji_shots
+namespace shortcode_shots
 
 // What the README's animation shows (`./tool media`): the daemon's own
 // trigger, search and popup, fed with the keys below. Each key gives one
@@ -36,9 +36,9 @@ priv fn demo_script() -> Vec<Press> {
 priv struct Demo {
     dir: str
     side: str
-    entries: Vec<plasmoji_core.Entry>
-    trigger: plasmoji_core.Trigger
-    hits: Vec<plasmoji_core.Hit>
+    entries: Vec<shortcode_core.Entry>
+    trigger: shortcode_core.Trigger
+    hits: Vec<shortcode_core.Hit>
     document: str = ""
     /// The picture of the open popup; empty when it is closed.
     popup: str = ""
@@ -50,11 +50,11 @@ priv struct Demo {
 /// Writes the popup's pictures and steps.tsv: milliseconds, the caption, the
 /// picture, and the text up to the caret.
 priv fn demo(dir: str, side: str) -> bool
-    needs { std.sys.Fs, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+    needs { std.sys.Fs, std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {
-    let entries = plasmoji_core.builtin_entries()
-    for custom in plasmoji_core.config_parse(DEMO_SETTINGS).custom { entries.push(custom.clone()) }
-    let d = Demo { dir: dir.clone(), side: side.clone(), entries, trigger: plasmoji_core.trigger_new(58), hits: [] }
+    let entries = shortcode_core.builtin_entries()
+    for custom in shortcode_core.config_parse(DEMO_SETTINGS).custom { entries.push(custom.clone()) }
+    let d = Demo { dir: dir.clone(), side: side.clone(), entries, trigger: shortcode_core.trigger_new(58), hits: [] }
     for press in demo_script() {
         match press {
             .Caption(text) => d.caption = text.clone()
@@ -65,7 +65,7 @@ priv fn demo(dir: str, side: str) -> bool
             .Text(text) => {
                 for c in text.chars() {
                     let ch: u32 = c
-                    d.document.push(plasmoji_core.encode_codepoint(ch))
+                    d.document.push(shortcode_core.encode_codepoint(ch))
                     if !take(mut d, .Char { ch }) { return false }
                 }
             }
@@ -75,19 +75,19 @@ priv fn demo(dir: str, side: str) -> bool
 }
 
 priv fn add_step(mut d: Demo, ms: u64) {
-    d.steps.push("$ms\t${d.caption}\t${d.popup}\t${plasmoji_core.escape(d.document)}\n")
+    d.steps.push("$ms\t${d.caption}\t${d.popup}\t${shortcode_core.escape(d.document)}\n")
 }
 
 /// One key, as `daemon` in app/daemon.blood handles it. False when a
 /// picture could not be written.
-priv fn take(mut d: Demo, key: plasmoji_core.Key) -> bool
-    needs { std.sys.Fs, std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+priv fn take(mut d: Demo, key: shortcode_core.Key) -> bool
+    needs { std.sys.Fs, std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {
-    match plasmoji_core.trigger_key(mut d.trigger, key, d.hits.len()) {
+    match shortcode_core.trigger_key(mut d.trigger, key, d.hits.len()) {
         .None => {}
         .Hide => d.popup = ""
         .Show { query, selected } => {
-            d.hits = plasmoji_core.search(d.entries, query, 8, 0, true, Map.new<str, u64>())
+            d.hits = shortcode_core.search(d.entries, query, 8, 0, true, Map.new<str, u64>())
             if d.hits.is_empty() {
                 d.popup = ""
             } else {
@@ -98,7 +98,7 @@ priv fn take(mut d: Demo, key: plasmoji_core.Key) -> bool
         }
         .Insert { index, delete_chars } => {
             let kept = d.document.len() - delete_chars
-            d.document = "${d.document[0..kept]}${plasmoji_core.hit_insert_text(d.hits[index])}"
+            d.document = "${d.document[0..kept]}${shortcode_core.hit_insert_text(d.hits[index])}"
             d.popup = ""
         }
     }
@@ -106,7 +106,7 @@ priv fn take(mut d: Demo, key: plasmoji_core.Key) -> bool
     true
 }
 
-priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
+priv fn popup_lines(hits: Vec<shortcode_core.Hit>) -> str {
     let lines: Vec<str> = []
     for h in hits { lines.push("${h.emoji}\t:${h.alias}:\t${h.name}") }
     std.text.join(lines, "\n")
@@ -114,10 +114,10 @@ priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
 
 /// The popup alone, without a description.
 priv fn draw_popup(lines: str, selected: u64, side: str, path: str) -> bool
-    needs { std.Unsafe, plasmoji_shell.mac.Cocoa, Picture }
+    needs { std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {
-    let pool = plasmoji_shell.mac.Cocoa.pool_push()
-    defer plasmoji_shell.mac.Cocoa.pool_pop(pool)
-    let cell = plasmoji_shell.mac.new_state(-1)
+    let pool = shortcode_shell.mac.Cocoa.pool_push()
+    defer shortcode_shell.mac.Cocoa.pool_pop(pool)
+    let cell = shortcode_shell.mac.new_state(-1)
     draw_view(cell, lines, selected, side, path) is .Some(_)
 }

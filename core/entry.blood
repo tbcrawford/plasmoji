@@ -1,4 +1,4 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 /// One pickable thing: a built-in emoji, or a user-defined shortcut/snippet/image.
 /// For custom entries `insert_text` (snippet) or `image_path` (gif/png to paste)

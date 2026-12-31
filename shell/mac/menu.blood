@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 // The menu bar item and its menu, and which app is in front.
 
@@ -8,7 +8,7 @@ priv const ACCESSIBILITY_PANE: str =
 /// The object behind the menu items and the app-switch notification. Neither
 /// keeps it alive, so it is never released.
 priv fn menu_target(cell: u64) -> Obj needs { Cocoa } {
-    let c = class(Cocoa.NSObject(), c"PlasmojiMenu") { c =>
+    let c = class(Cocoa.NSObject(), c"ShortcodeMenu") { c =>
         let chosen = Cocoa.menu_fn().raw()
         method(c, c"browse:", chosen, c"v@:@")
         method(c, c"settings:", chosen, c"v@:@")
@@ -18,7 +18,7 @@ priv fn menu_target(cell: u64) -> Obj needs { Cocoa } {
         method(c, c"activated:", Cocoa.activated_fn().raw(), c"v@:@")
     }
     let o = Cocoa.new(c)
-    let _ = Cocoa.set_ivar(o, c"plasmoji", cell)
+    let _ = Cocoa.set_ivar(o, c"shortcode", cell)
     o
 }
 
@@ -28,7 +28,7 @@ priv fn is_action(cmd: Sel, name: std.ffi.CStr) -> bool needs { Cocoa } {
 
 /// One function for every menu item: `cmd` says which was chosen.
 @target(os: "macos")
-@c_fn("plasmoji_mac_menu")
+@c_fn("shortcode_mac_menu")
 pub fn on_menu(this: Obj, cmd: Sel, sender: Option<Obj>) needs { Cocoa } {
     let cell = cell_of(this)
     if is_action(cmd, c"browse:") { enqueue(cell, "menu\tbrowse") }
@@ -47,7 +47,7 @@ pub fn on_menu(this: Obj, cmd: Sel, sender: Option<Obj>) needs { Cocoa } {
 }
 
 @target(os: "macos")
-@c_fn("plasmoji_mac_activated")
+@c_fn("shortcode_mac_activated")
 pub fn on_activated(this: Obj, cmd: Sel, note: Obj) {
     provide { std.Unsafe, Cocoa } {
         let cell = cell_of(this)
@@ -76,14 +76,14 @@ priv fn add_item(menu: Obj, target: Obj, title: str, action: std.ffi.CStr, key: 
 priv struct Menu { menu: Obj, pause: Obj }
 
 priv fn menu(target: Obj) -> Menu needs { Cocoa } {
-    let m = Cocoa.menu_init(Cocoa.alloc(Cocoa.NSMenu()), ns("Plasmoji"))
-    let _ = add_item(m, target, "Open Plasmoji…", c"browse:", "")
+    let m = Cocoa.menu_init(Cocoa.alloc(Cocoa.NSMenu()), ns("Shortcode"))
+    let _ = add_item(m, target, "Open Shortcode…", c"browse:", "")
     let _ = add_item(m, target, "Settings…", c"settings:", "")
     Cocoa.add_item(m, Cocoa.separator(Cocoa.NSMenuItem()))
     let pause = add_item(m, target, "Pause", c"pauseResume:", "")
     Cocoa.add_item(m, Cocoa.separator(Cocoa.NSMenuItem()))
     let _ = add_item(m, target, "Accessibility Settings…", c"accessibility:", "")
-    let _ = add_item(m, target, "Quit Plasmoji", c"quit:", "q")
+    let _ = add_item(m, target, "Quit Shortcode", c"quit:", "q")
     Menu { menu: m, pause }
 }
 
@@ -113,11 +113,11 @@ priv struct Look { title: str, tip: str }
 priv fn look(has_drop: bool, waiting: bool, paused: bool) -> Look {
     if waiting {
         let title = if has_drop { "!" } else { "🩸!" }
-        Look { title, tip: "Plasmoji — waiting for Accessibility permission" }
+        Look { title, tip: "Shortcode — waiting for Accessibility permission" }
     } else if paused {
-        Look { title: "⏸", tip: "Plasmoji — paused" }
+        Look { title: "⏸", tip: "Shortcode — paused" }
     } else {
-        Look { title: if has_drop { "" } else { "🩸" }, tip: "Plasmoji" }
+        Look { title: if has_drop { "" } else { "🩸" }, tip: "Shortcode" }
     }
 }
 

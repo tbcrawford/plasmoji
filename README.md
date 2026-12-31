@@ -1,12 +1,12 @@
-<p align="center"><img src="assets/icon-256.png" alt="The Plasmoji icon: a red droplet with a smile" width="128" /></p>
+<p align="center"><img src="assets/icon-256.png" alt="The Shortcode icon: a red droplet with a smile" width="128" /></p>
 
-<h1 align="center">Plasmoji</h1>
+<h1 align="center">Shortcode</h1>
 
 <p align="center"><strong>Slack-style <code>:shortcode:</code> emoji in every Mac app</strong></p>
 
 <p align="center">
-  <a href="https://github.com/tbcrawford/plasmoji/releases/latest"><img src="https://img.shields.io/github/v/release/tbcrawford/plasmoji?label=release&color=ff2d55" alt="Latest release" /></a>
-  <a href="https://github.com/tbcrawford/plasmoji/actions/workflows/ci.yml"><img src="https://github.com/tbcrawford/plasmoji/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <a href="https://github.com/tbcrawford/shortcode/releases/latest"><img src="https://img.shields.io/github/v/release/tbcrawford/shortcode?label=release&color=ff2d55" alt="Latest release" /></a>
+  <a href="https://github.com/tbcrawford/shortcode/actions/workflows/ci.yml"><img src="https://github.com/tbcrawford/shortcode/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
   <a href="docs/install.md#requirements"><img src="https://img.shields.io/badge/macOS_15+-Apple_silicon-black?logo=apple" alt="macOS 15 or later on Apple silicon" /></a>
 </p>
 
@@ -25,25 +25,25 @@
   </picture>
 </p>
 
-Type `:` and the start of a name in any text field, and Plasmoji shows the matches right where you are typing. Pick one, and the shortcode turns into the emoji. It is a small, free and open-source app that lives in your menu bar.
+Type `:` and the start of a name in any text field, and Shortcode shows the matches right where you are typing. Pick one, and the shortcode turns into the emoji. It is a small, free and open-source app that lives in your menu bar.
 
 ## Install
 
 You need a Mac with Apple silicon and macOS 15 or later.
 
 ```sh
-brew install --cask tbcrawford/tap/plasmoji
+brew install --cask tbcrawford/tap/shortcode
 ```
 
-Or download the `.dmg` from the [latest release](https://github.com/tbcrawford/plasmoji/releases/latest) and drag Plasmoji to Applications.
+Or download the `.dmg` from the [latest release](https://github.com/tbcrawford/shortcode/releases/latest) and drag Shortcode to Applications.
 
-Then open Plasmoji. The first time, macOS asks for two things:
+Then open Shortcode. The first time, macOS asks for two things:
 
-1. **Allow the app.** Plasmoji is not notarized by Apple, so macOS blocks it once. Dismiss the warning, then click **Open Anyway** in System Settings > Privacy & Security.
-2. **Turn on Accessibility.** Plasmoji needs it to notice shortcodes and insert emoji in other apps. Its Setup tab opens the right settings page and tells you when it works.
+1. **Allow the app.** Shortcode is not notarized by Apple, so macOS blocks it once. Dismiss the warning, then click **Open Anyway** in System Settings > Privacy & Security.
+2. **Turn on Accessibility.** Shortcode needs it to notice shortcodes and insert emoji in other apps. Its Setup tab opens the right settings page and tells you when it works.
 
 > [!NOTE]
-> An app with this permission can see what you type. Plasmoji looks only for shortcodes, ignores password fields and never uses the network. Read [what it does with your typing](docs/usage.md#privacy).
+> An app with this permission can see what you type. Shortcode looks only for shortcodes, ignores password fields and never uses the network. Read [what it does with your typing](docs/usage.md#privacy).
 
 ## Use it
 
@@ -55,11 +55,11 @@ Then open Plasmoji. The first time, macOS asks for two things:
 | `:thmbup:` | 👍, even with a typo |
 | <kbd>Esc</kbd> | The list closes and your text stays |
 
-The matches you use most move up the list. To start with, Plasmoji is paused in Slack, Terminal and iTerm2; [change that in Settings](docs/settings.md#pause-in-apps).
+The matches you use most move up the list. To start with, Shortcode is paused in Slack, Terminal and iTerm2; [change that in Settings](docs/settings.md#pause-in-apps).
 
 ## More than a popup
 
-Choose **Open Plasmoji…** from the droplet in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
+Choose **Open Shortcode…** from the droplet in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 
@@ -71,7 +71,7 @@ Add your own shortcodes for text snippets, images and GIFs, and choose a skin to
 
 [Rocket](https://matthewpalmer.net/rocket/) is the Mac app that inspired this one. The difference is mostly what is free:
 
-| | Plasmoji | Rocket |
+| | Shortcode | Rocket |
 |---|:-:|:-:|
 | Shortcodes in any app, skin tones | Free | Free |
 | Window to search and browse | Free | Pro |
@@ -95,4 +95,4 @@ Rocket Pro costs $10. This is from Rocket's website in December 2026; "Not state
 
 ## License
 
-[MIT](LICENSE). Plasmoji is written in [Blood](https://github.com/anomalyco/blood). Emoji names come from GitHub's [gemoji](https://github.com/github/gemoji) ([MIT](core/LICENSE-gemoji.txt)) and the icons in the window from [Lucide](https://lucide.dev) ([ISC](browse/icons/LICENSE-lucide.txt)).
+[MIT](LICENSE). Shortcode is written in [Blood](https://github.com/anomalyco/blood). Emoji names come from GitHub's [gemoji](https://github.com/github/gemoji) ([MIT](core/LICENSE-gemoji.txt)) and the icons in the window from [Lucide](https://lucide.dev) ([ISC](browse/icons/LICENSE-lucide.txt)).

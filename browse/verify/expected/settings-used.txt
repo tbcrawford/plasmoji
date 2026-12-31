@@ -3,7 +3,7 @@ settings-used: Settings with exclusions and customs
 elements (x,y wxh in points; indented under their container)
 group 0,0 720x640 on #111113
   group 0,0 160x640 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    text "🩸 Shortcode" 12,46 108x19 16pt bold
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
@@ -21,7 +21,7 @@ group 0,0 720x640 on #111113
     group 12,585 136x22
       text "●" 20,589 11.5x14 12pt semibold #4ade80
       text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,611 71x13 11pt regular #a1a1aa
+    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #a1a1aa
   group 160,0 560x640
     group 184,24 512x23.5
       text "Settings" 184,24 79x23.5 20pt bold
@@ -71,8 +71,8 @@ group 0,0 720x640 on #111113
                 group 664,190 18x18 on #ffffff
         group 184,246 512x168
           group 184,246 512x26
-            text "PAUSE PLASMOJI IN" 184,252.5 112x13 11pt semibold #a1a1aa
-            (shape) 304,246 291.5x26
+            text "PAUSE IN APPS" 184,252.5 84.5x13 11pt semibold #a1a1aa
+            (shape) 276.5,246 319x26
             button 603.5,246 92.5x26
               (shape) 611.5,252 14x14
               text "Add app…" 629.5,252 58.5x14 12pt medium #a1a1aa

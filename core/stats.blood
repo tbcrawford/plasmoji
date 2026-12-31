@@ -1,4 +1,4 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 // Usage counts: how often each alias was inserted. Persisted as one
 // `alias count` line per alias in stats.txt; the daemon records, the

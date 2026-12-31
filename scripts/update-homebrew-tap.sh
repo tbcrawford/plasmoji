@@ -4,12 +4,12 @@
 set -euo pipefail
 
 TAP=tbcrawford/homebrew-tap
-CASK=Casks/plasmoji.rb
+CASK=Casks/shortcode.rb
 version=${1:?usage: $0 <version> <sha256>}
 sha256=${2:?usage: $0 <version> <sha256>}
 
 if [[ -z ${GH_TOKEN:-} ]]; then
-    echo "::warning title=Homebrew tap not updated::The secret HOMEBREW_TAP_TOKEN is not set, so $TAP does not have Plasmoji $version. See docs/development.md."
+    echo "::warning title=Homebrew tap not updated::The secret HOMEBREW_TAP_TOKEN is not set, so $TAP does not have Shortcode $version. See docs/development.md."
     exit 0
 fi
 if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -26,7 +26,7 @@ fields=()
 if gh api "$endpoint" >"$work/current.json" 2>"$work/error"; then
     jq -r '.content | gsub("\n"; "") | @base64d' "$work/current.json" >"$work/current.rb"
     if [[ "$(<"$work/current.rb")" == "$(<"$work/new.rb")" ]]; then
-        echo "$TAP already has this cask for Plasmoji $version."
+        echo "$TAP already has this cask for Shortcode $version."
         exit 0
     fi
     current=$(sed -n 's/^ *version "\([0-9.]*\)"$/\1/p' "$work/current.rb")
@@ -35,7 +35,7 @@ if gh api "$endpoint" >"$work/current.json" 2>"$work/error"; then
         exit 1
     fi
     if [[ $current != "$version" && "$(printf '%s\n' "$current" "$version" | sort -V | tail -n 1)" == "$current" ]]; then
-        echo "::notice title=Homebrew tap not updated::$TAP has Plasmoji $current, which is newer than $version."
+        echo "::notice title=Homebrew tap not updated::$TAP has Shortcode $current, which is newer than $version."
         exit 0
     fi
     # GitHub refuses the write if the file has changed since it was read.
@@ -48,7 +48,7 @@ fi
 name="github-actions[bot]"
 email="41898282+github-actions[bot]@users.noreply.github.com"
 gh api --method PUT "$endpoint" --jq .commit.html_url \
-    -f "message=chore(plasmoji): update the cask to $version" \
+    -f "message=chore(shortcode): update the cask to $version" \
     -f "content=$(base64 <"$work/new.rb" | tr -d '\n')" \
     -f "author[name]=$name" -f "author[email]=$email" \
     -f "committer[name]=$name" -f "committer[email]=$email" \

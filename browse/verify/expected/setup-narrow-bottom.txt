@@ -3,7 +3,7 @@ setup-narrow-bottom: Set up at 600x480, scrolled to the end
 elements (x,y wxh in points; indented under their container)
 group 0,0 600x480 on #111113
   group 0,0 160x480 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    text "🩸 Shortcode" 12,46 108x19 16pt bold
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
@@ -21,23 +21,23 @@ group 0,0 600x480 on #111113
     group 12,425 136x22
       text "●" 20,429 11.5x14 12pt semibold #4ade80
       text "Watching" 37.5,429.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,451 71x13 11pt regular #a1a1aa
+    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #a1a1aa
   group 160,0 440x480
     scroll area 184,24 392x436
-      group 184,-195 392x655
-        group 184,-195 392x134.5 out of view on #18181b border 1 #27272a
-          text "🩸" 355.5,-179 49x52 out of view 44pt regular
-          text "Plasmoji is set up" 299,-121 162x23.5 out of view 20pt bold
-          text "Type :smile, press Enter, get 😄." 281.5,-91.5 197.5x15.5 out of view 13pt regular #a1a1aa
-        group 184,-48 392x114.5
-          text "ACCESSIBILITY" 184,-48 84x13 out of view 11pt semibold #a1a1aa
-          text "Lets Plasmoji see :shortcodes: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,-29 392x30.5 out of view 13pt regular #a1a1aa
-          group 184,7.5 392x59 on #18181b border 1 #27272a
-            group 196,19.5 368x35
-              (shape) 196,21 32x32
-              group 236,19.5 328x35
-                text "Accessibility is granted" 236,19.5 166x17.5 15pt semibold
-                text "Plasmoji is watching for :shortcodes: in every app." 236,39 303x15.5 13pt regular #a1a1aa
+      group 184,-225.5 392x685.5
+        group 184,-225.5 392x134.5 out of view on #18181b border 1 #27272a
+          text "🩸" 355.5,-209.5 49x52 out of view 44pt regular
+          text "Shortcode is set up" 289.5,-151.5 181x23.5 out of view 20pt bold
+          text "Type :smile, press Enter, get 😄." 281.5,-122 197.5x15.5 out of view 13pt regular #a1a1aa
+        group 184,-79 392x145
+          text "ACCESSIBILITY" 184,-79 84x13 out of view 11pt semibold #a1a1aa
+          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,-60 392x46 out of view 13pt regular #a1a1aa
+          group 184,-8 392x74.5 on #18181b border 1 #27272a
+            group 196,4 368x50.5
+              (shape) 196,13 32x32
+              group 236,4 328x50.5
+                text "Accessibility is granted" 236,4 166x17.5 out of view 15pt semibold
+                text "Shortcode is watching for names like :smile: in every app." 236,23.5 328x30.5 13pt regular #a1a1aa
         group 184,78.5 392x205
           text "TRY IT" 184,78.5 35.5x13 11pt semibold #a1a1aa
           text "In any app — Notes, Mail, your editor:" 184,97.5 225.5x15.5 13pt regular #a1a1aa
@@ -56,7 +56,7 @@ group 0,0 600x480 on #111113
               text "running, watching the keyboard" 328,347.5 191x15.5 13pt regular
             group 196,371 368x15.5
               text "Version" 196,371 120x15.5 13pt regular #a1a1aa
-              text "Plasmoji 0.1.0" 328,371 82x15.5 13pt regular
+              text "Shortcode 0.2.0" 328,371 96.5x15.5 13pt regular
             group 196,394 368x15.5
               text "Emoji available" 196,394 120x15.5 13pt regular #a1a1aa
               text "1874 (built-in + custom)" 328,394 145.5x15.5 13pt regular

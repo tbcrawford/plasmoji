@@ -1,6 +1,6 @@
-namespace plasmoji_core
+namespace shortcode_core
 
-/// User configuration. The Settings tab in the Plasmoji window is the
+/// User configuration. The Settings tab in the Shortcode window is the
 /// user-facing editor; this plain-text format is just its storage
 /// (config_serialize writes it, config_parse reads it, the daemon
 /// hot-reloads it). Format (one per line, `#` comments):
@@ -148,7 +148,7 @@ pub fn escape(s: str) -> str {
 /// Serialize a Config to the exact format config_parse reads. This is
 /// how the Settings tab persists; the file is storage, not UI.
 pub fn config_serialize(cfg: Config) -> str {
-    let out = "# Plasmoji settings storage. Edit in the Plasmoji window (Settings tab).\n"
+    let out = "# Shortcode settings storage. Edit in the Shortcode window (Settings tab).\n"
     out.push("trigger = ${encode_codepoint(cfg.trigger_char)}\n")
     out.push("skin_tone = ${skin_tone_name(cfg.skin_tone)}\n")
     out.push("fuzzy = ${if cfg.fuzzy { "true" } else { "false" }}\n")
@@ -199,7 +199,7 @@ pub fn config_is_excluded(cfg: Config, app_id: str) -> bool {
 }
 
 /// The starter config written on first run: the defaults, serialized.
-/// Users change these in the Plasmoji window's Settings tab.
+/// Users change these in the Shortcode window's Settings tab.
 pub fn config_template() -> str {
     config_serialize(config_default())
 }

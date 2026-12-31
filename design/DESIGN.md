@@ -1,4 +1,4 @@
-# Plasmoji design system
+# Shortcode design system
 
 One sizing specification for the whole window, so nothing is
 randomly big or small. Tokens live as named constants at the top of

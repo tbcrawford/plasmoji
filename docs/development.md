@@ -1,8 +1,8 @@
 # Development
 
-[Plasmoji](../README.md) · [Install](install.md) · [Usage](usage.md) · [Settings](settings.md) · [Linux](../linux/README-linux.md) · **Development**
+[Shortcode](../README.md) · [Install](install.md) · [Usage](usage.md) · [Settings](settings.md) · [Linux](../linux/README-linux.md) · **Development**
 
-Plasmoji is written in [Blood](https://github.com/anomalyco/blood), a pre-alpha language, except for the Linux system calls, which are in C. [`workspace.blood`](../workspace.blood) names the version.
+Shortcode is written in [Blood](https://github.com/anomalyco/blood), a pre-alpha language, except for the Linux system calls, which are in C. [`workspace.blood`](../workspace.blood) names the version.
 
 ## Build and test
 
@@ -20,12 +20,12 @@ Plasmoji is written in [Blood](https://github.com/anomalyco/blood), a pre-alpha 
 
 After `verify`, open `build/INDEX.md`: it lists every picture, finding and typing result. Exit code 77 means that a part was skipped, which is not a pass.
 
-`./tool run` starts `build/Plasmoji Dev.app`. It has its own identifier, its own settings in `build/dev-config` and `;` as the trigger, so it can run next to the installed app. It uses the Accessibility permission of your terminal. `watch` needs [watchexec](https://github.com/watchexec/watchexec).
+`./tool run` starts `build/Shortcode Dev.app`. It has its own identifier, its own settings in `build/dev-config` and `;` as the trigger, so it can run next to the installed app. It uses the Accessibility permission of your terminal. `watch` needs [watchexec](https://github.com/watchexec/watchexec).
 
 | Variable | Purpose |
 |---|---|
-| `PLASMOJI_CONFIG_DIR` | Use another settings folder |
-| `PLASMOJI_TARGET_PID` | macOS: watch and type into this process only; Plasmoji does not start if there is none |
+| `SHORTCODE_CONFIG_DIR` | Use another settings folder |
+| `SHORTCODE_TARGET_PID` | macOS: watch and type into this process only; Shortcode does not start if there is none |
 
 ### Pictures in the README
 
@@ -53,11 +53,11 @@ flowchart LR
 
 The daemon and the window are two programs. They share small files in the settings folder: the settings, which the daemon reads again when they change, its status for the Setup tab, and the tab to open. [`DESIGN.md`](../design/DESIGN.md) records the sizes and choices in the window, and [`AGENTS.md`](../AGENTS.md) the rules for changing the code.
 
-On macOS the window is an app inside the app, at `Contents/Helpers/Plasmoji.app`. macOS takes the Dock icon and the name in the menu bar from the app that a program is in, and the daemon's has neither.
+On macOS the window is an app inside the app, at `Contents/Helpers/Shortcode.app`. macOS takes the Dock icon and the name in the menu bar from the app that a program is in, and the daemon's has neither.
 
 ### Signing
 
-There is no Developer ID, so the app is signed ad hoc. macOS ties the Accessibility permission to the signature, and a plain ad hoc one changes with every build. `./tool` therefore signs with the requirement `identifier "com.tbcrawford.plasmoji"`, which stays the same, so the permission should survive an update. The cost is that another program on the same Mac could sign itself with that identifier.
+There is no Developer ID, so the app is signed ad hoc. macOS ties the Accessibility permission to the signature, and a plain ad hoc one changes with every build. `./tool` therefore signs with the requirement `identifier "com.tbcrawford.shortcode"`, which stays the same, so the permission should survive an update. The cost is that another program on the same Mac could sign itself with that identifier.
 
 ## Update Blood
 

@@ -46,7 +46,7 @@ expect() {
 }
 
 test_lines() { [ "$(wc -l <"$dir/typed.txt")" -ge $lines ]; }
-popup_shows() { [ -n "$(xdotool search --onlyvisible --name '^Plasmoji$')" ]; }
+popup_shows() { [ -n "$(xdotool search --onlyvisible --name '^Shortcode$')" ]; }
 popup_gone() { ! popup_shows; }
 type_text() { xdotool type --delay 40 "$1"; }
 # The daemon types a moment after the key that chose the emoji.
@@ -66,7 +66,7 @@ Xvfb -displayfd 3 -screen 0 800x600x24 3>"$dir/display" 2>"$dir/xvfb.log" &
 pids="$!"
 read -r -t 10 number <"$dir/display" || { echo "FAIL  Xvfb did not start"; exit 1; }
 export DISPLAY=":$number"
-unset WAYLAND_DISPLAY PLASMOJI_TARGET_PID
+unset WAYLAND_DISPLAY SHORTCODE_TARGET_PID
 
 LC_ALL=C.UTF-8 TYPED="$dir/typed.txt" xterm -u8 -e sh -c 'exec cat >"$TYPED"' 2>"$dir/xterm.log" &
 pids="$pids $!"
@@ -74,7 +74,7 @@ until_true xdotool search --onlyvisible --class xterm || { echo "FAIL  xterm did
 # Without a window manager the focus follows the pointer.
 xdotool mousemove 100 100
 
-PLASMOJI_CONFIG_DIR="$dir/config" PLASMOJI_BROWSE=/bin/false "$daemon" >"$dir/daemon.log" 2>&1 &
+SHORTCODE_CONFIG_DIR="$dir/config" SHORTCODE_BROWSE=/bin/false "$daemon" >"$dir/daemon.log" 2>&1 &
 watcher=$!
 pids="$pids $watcher"
 if ! until_true grep -q '^accessibility=granted$' "$dir/config/status.txt"; then

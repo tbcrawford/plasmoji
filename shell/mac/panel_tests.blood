@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 test "the popup stays below the caret, flips near the bottom and keeps to the screen" {
     let screen = Rect { x: 0.0, y: 0.0, w: 1440.0, h: 900.0 }

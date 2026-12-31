@@ -1,6 +1,6 @@
-/* Plasmoji Linux shell: X11 type-anywhere, Wayland graceful fallback.
+/* Shortcode Linux shell: X11 type-anywhere, Wayland graceful fallback.
  *
- * Implements plasmoji_shell.h. All product logic lives in Blood; this file
+ * Implements shortcode_shell.h. All product logic lives in Blood; this file
  * is OS glue only.
  *
  * How it works on X11:
@@ -32,7 +32,7 @@
  *
  * Wayland: if WAYLAND_DISPLAY is set and DISPLAY is not, init returns -2
  * and Blood prints guidance. The browse window still works (pkg/ui), and
- * users can bind `plasmoji-browse` to a compositor hotkey. If DISPLAY is
+ * users can bind `shortcode-browse` to a compositor hotkey. If DISPLAY is
  * set under Wayland (XWayland), we proceed, but XRecord/grabs only see
  * XWayland clients, not native Wayland apps.
  *
@@ -45,7 +45,7 @@
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
-#include "plasmoji_shell.h"
+#include "shortcode_shell.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -78,8 +78,8 @@
 
 typedef unsigned long XRecordClientSpec;
 typedef XID XRecordContext;
-#define PLASMOJI_XRecordAllClients ((XRecordClientSpec)3)
-#define PLASMOJI_XRecordFromServer 0
+#define SHORTCODE_XRecordAllClients ((XRecordClientSpec)3)
+#define SHORTCODE_XRecordFromServer 0
 
 typedef struct {
     unsigned char first;
@@ -120,7 +120,7 @@ typedef struct {
 
 typedef void (*PlXRecordInterceptProc)(XPointer, PlXRecordInterceptData *);
 
-/* Resolved via dlopen("libXtst.so.6") in plasmoji_shell_init; call sites
+/* Resolved via dlopen("libXtst.so.6") in shortcode_shell_init; call sites
  * use the plain names. All are non-NULL after a successful init. */
 static Status (*XRecordQueryVersion)(Display *, int *, int *);
 static PlXRecordRange *(*XRecordAllocRange)(void);
@@ -466,7 +466,7 @@ static void handle_key_press(unsigned int keycode, unsigned int state,
  * byte 0 = type, byte 1 = keycode, bytes 28..29 = modifier state. */
 static void record_callback(XPointer closure, PlXRecordInterceptData *data) {
     (void)closure;
-    if (data->category == PLASMOJI_XRecordFromServer && data->data &&
+    if (data->category == SHORTCODE_XRecordFromServer && data->data &&
         data->data_len >= 32 / 4) {
         unsigned char *d = data->data;
         int type = d[0] & 0x7f;
@@ -720,12 +720,12 @@ static void parse_rows(const char *lines, int len) {
     }
 }
 
-void plasmoji_shell_show_popup(const char *lines, int len, int selected) {
+void shortcode_shell_show_popup(const char *lines, int len, int selected) {
     if (!g_dpy || g_popup == None)
         return;
     parse_rows(lines, len);
     if (g_row_count == 0) {
-        plasmoji_shell_hide_popup();
+        shortcode_shell_hide_popup();
         return;
     }
     g_selected = selected;
@@ -778,7 +778,7 @@ void plasmoji_shell_show_popup(const char *lines, int len, int selected) {
     draw_popup();
 }
 
-void plasmoji_shell_hide_popup(void) {
+void shortcode_shell_hide_popup(void) {
     if (!g_dpy || g_popup == None)
         return;
     ungrab_nav_keys();
@@ -792,10 +792,10 @@ void plasmoji_shell_hide_popup(void) {
 /* Init / event loop                                                   */
 /* ------------------------------------------------------------------ */
 
-int plasmoji_shell_init(void) {
+int shortcode_shell_init(void) {
     if (g_initialized)
         return 0;
-    if (getenv("PLASMOJI_TARGET_PID"))
+    if (getenv("SHORTCODE_TARGET_PID"))
         return -3; /* X11 cannot confine us, so refuse rather than watch all */
     const char *display = getenv("DISPLAY");
     const char *wayland = getenv("WAYLAND_DISPLAY");
@@ -851,7 +851,7 @@ int plasmoji_shell_init(void) {
                             CWOverrideRedirect | CWBackPixel | CWBorderPixel |
                                 CWEventMask,
                             &attrs);
-    XStoreName(g_dpy, g_popup, "Plasmoji");
+    XStoreName(g_dpy, g_popup, "Shortcode");
     g_gc = XCreateGC(g_dpy, g_popup, 0, NULL);
     g_core_font = XLoadQueryFont(g_dpy, "fixed");
     if (g_core_font)
@@ -869,7 +869,7 @@ int plasmoji_shell_init(void) {
     memset(range, 0, sizeof(*range));
     range->device_events.first = KeyPress;
     range->device_events.last = KeyRelease;
-    XRecordClientSpec clients = PLASMOJI_XRecordAllClients;
+    XRecordClientSpec clients = SHORTCODE_XRecordAllClients;
     g_rec_ctx = XRecordCreateContext(g_rec_dpy, 0, &clients, 1, &range, 1);
     XFree(range);
     if (!g_rec_ctx)
@@ -908,7 +908,7 @@ static void process_x_events(void) {
     }
 }
 
-int plasmoji_shell_next_event(int timeout_ms, char *buf, int cap) {
+int shortcode_shell_next_event(int timeout_ms, char *buf, int cap) {
     if (!g_dpy || cap <= 0)
         return 0;
     int64_t deadline = now_ms() + (timeout_ms > 0 ? timeout_ms : 0);
@@ -939,7 +939,7 @@ int plasmoji_shell_next_event(int timeout_ms, char *buf, int cap) {
     }
 }
 
-void plasmoji_shell_set_paused(int paused) {
+void shortcode_shell_set_paused(int paused) {
     g_paused = paused ? 1 : 0;
     if (g_paused)
         ungrab_nav_keys();
@@ -947,7 +947,7 @@ void plasmoji_shell_set_paused(int paused) {
         grab_nav_keys();
 }
 
-int plasmoji_shell_frontmost_app(char *buf, int cap) {
+int shortcode_shell_frontmost_app(char *buf, int cap) {
     if (!g_dpy) {
         if (cap > 0)
             buf[0] = '\0';
@@ -1368,7 +1368,7 @@ static char *fetch_clipboard_text(void) {
         return NULL;
     if (XGetSelectionOwner(g_dpy, g_atom_clipboard) == None)
         return NULL;
-    Atom prop = XInternAtom(g_dpy, "PLASMOJI_CLIP_SAVE", False);
+    Atom prop = XInternAtom(g_dpy, "SHORTCODE_CLIP_SAVE", False);
     XConvertSelection(g_dpy, g_atom_clipboard, g_atom_utf8, prop, g_popup,
                       CurrentTime);
     XFlush(g_dpy);
@@ -1429,7 +1429,7 @@ static void restore_clipboard_text(char *saved) {
     free(saved);
 }
 
-void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
+void shortcode_shell_insert(const char *utf8, int len, int delete_chars) {
     if (!g_dpy || !utf8 || len < 0)
         return;
     release_keyboard();
@@ -1458,7 +1458,7 @@ void plasmoji_shell_insert(const char *utf8, int len, int delete_chars) {
     restore_clipboard_text(saved);
 }
 
-int plasmoji_shell_insert_file(const char *path, int len, int delete_chars) {
+int shortcode_shell_insert_file(const char *path, int len, int delete_chars) {
     if (!g_dpy || !path || len <= 0)
         return -1;
     char *path_copy = malloc((size_t)len + 1);
@@ -1533,20 +1533,20 @@ static int mkdir_p(const char *path) {
     return 0;
 }
 
-int plasmoji_shell_config_dir(char *buf, int cap) {
+int shortcode_shell_config_dir(char *buf, int cap) {
     if (cap <= 0)
         return 0;
     buf[0] = '\0';
-    const char *override = getenv("PLASMOJI_CONFIG_DIR");
+    const char *override = getenv("SHORTCODE_CONFIG_DIR");
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const char *home = getenv("HOME");
     char path[PATH_MAX];
     if (override && *override)
         snprintf(path, sizeof(path), "%s", override);
     else if (xdg && *xdg)
-        snprintf(path, sizeof(path), "%s/plasmoji", xdg);
+        snprintf(path, sizeof(path), "%s/shortcode", xdg);
     else if (home && *home)
-        snprintf(path, sizeof(path), "%s/.config/plasmoji", home);
+        snprintf(path, sizeof(path), "%s/.config/shortcode", home);
     else
         return 0;
     mkdir_p(path);
@@ -1591,9 +1591,9 @@ static int spawn_detached(char *const argv[]) {
     return got == 0 ? 0 : -1;
 }
 
-int plasmoji_shell_open_browse(void) {
+int shortcode_shell_open_browse(void) {
     char path[PATH_MAX];
-    const char *override = getenv("PLASMOJI_BROWSE");
+    const char *override = getenv("SHORTCODE_BROWSE");
     if (override && *override) {
         snprintf(path, sizeof(path), "%s", override);
     } else {
@@ -1605,7 +1605,7 @@ int plasmoji_shell_open_browse(void) {
         if (!slash)
             return -1;
         snprintf(slash + 1, sizeof(path) - (size_t)(slash + 1 - path),
-                 "plasmoji-browse");
+                 "shortcode-browse");
     }
     char *argv[] = {path, NULL};
     return spawn_detached(argv);

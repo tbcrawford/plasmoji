@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 @target(os: "macos")
 priv extern service PopupCheck {

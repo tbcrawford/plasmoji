@@ -3,7 +3,7 @@ setup-grant-untouched: First run: permission granted 3 s ago while the window sa
 elements (x,y wxh in points; indented under their container)
 group 0,0 720x640 on #111113
   group 0,0 160x640 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+    text "🩸 Shortcode" 12,46 108x19 16pt bold
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
@@ -21,23 +21,23 @@ group 0,0 720x640 on #111113
     group 12,585 136x22
       text "●" 20,589 11.5x14 12pt semibold #4ade80
       text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,611 71x13 11pt regular #a1a1aa
+    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #a1a1aa
   group 160,0 560x640
     scroll area 184,24 512x596
       group 184,24 512x675
         group 184,24 512x134.5 on #18181b border 1 #27272a
           text "🩸" 415.5,40 49x52 44pt regular
-          text "Welcome to Plasmoji" 343,98 194.5x23.5 20pt bold
+          text "Welcome to Shortcode" 333,98 213.5x23.5 20pt bold
           text "Type :smile, press Enter, get 😄." 341.5,127.5 197.5x15.5 13pt regular #a1a1aa
         group 184,170.5 512x150
           text "ACCESSIBILITY" 184,170.5 84x13 11pt semibold #a1a1aa
-          text "Lets Plasmoji see :shortcodes: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,189.5 512x30.5 13pt regular #a1a1aa
+          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,189.5 512x30.5 13pt regular #a1a1aa
           group 184,226.5 512x94.5 on #18181b border 1 #27272a
             group 196,238.5 488x35
               (shape) 196,240 32x32
               group 236,238.5 448x35
                 text "Accessibility is granted" 236,238.5 166x17.5 15pt semibold
-                text "Plasmoji is watching for :shortcodes: in every app." 236,258 303x15.5 13pt regular #a1a1aa
+                text "Shortcode is watching for names like :smile: in every app." 236,258 346.5x15.5 13pt regular #a1a1aa
             button "Get started  →" 196,281 122.5x27.5 13pt semibold #ffffff on #d41446
         group 184,332.5 512x205
           text "TRY IT" 184,332.5 35.5x13 11pt semibold #a1a1aa
@@ -57,7 +57,7 @@ group 0,0 720x640 on #111113
               text "running, watching the keyboard" 328,601.5 191x15.5 13pt regular
             group 196,625 488x15.5 out of view
               text "Version" 196,625 120x15.5 out of view 13pt regular #a1a1aa
-              text "Plasmoji 0.1.0" 328,625 82x15.5 out of view 13pt regular
+              text "Shortcode 0.2.0" 328,625 96.5x15.5 out of view 13pt regular
             group 196,648.5 488x15.5 out of view
               text "Emoji available" 196,648.5 120x15.5 out of view 13pt regular #a1a1aa
               text "1870 (built-in + custom)" 328,648.5 145.5x15.5 out of view 13pt regular

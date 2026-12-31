@@ -1,12 +1,12 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // Your emoji habits, no CLI required: totals up top, then the
 // leaderboard with bars proportional to the leader.
 
 pub fn draw_stats(s: State, mut v: ui.View<Msg>, st: Styles) {
     page_head(mut v, st, "Stats", "")
-    let total = plasmoji_core.stats_total(s.usage)
-    let distinct = plasmoji_core.stats_distinct(s.usage)
+    let total = shortcode_core.stats_total(s.usage)
+    let distinct = shortcode_core.stats_distinct(s.usage)
     if total == 0 {
         empty_state(mut v, st, "empty-stats", EmptyState {
             emoji: "📊",
@@ -31,7 +31,7 @@ pub fn draw_stats(s: State, mut v: ui.View<Msg>, st: Styles) {
     v.text("heading", "Most used", st.heading)
     v.scroll("stats-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.col("rows", ui.Box { gap: SPACE_SM, style: st.card }) { mut v =>
-            let top = plasmoji_core.stats_top(s.usage, 20)
+            let top = shortcode_core.stats_top(s.usage, 20)
             let leader = if top.is_empty() { 1 } else { top[0].1 }
             for i in 0..top.len() {
                 let row = top[i]
@@ -42,17 +42,17 @@ pub fn draw_stats(s: State, mut v: ui.View<Msg>, st: Styles) {
 }
 
 pub fn trigger_text(s: State) -> str {
-    plasmoji_core.encode_codepoint(s.cfg.trigger_char)
+    shortcode_core.encode_codepoint(s.cfg.trigger_char)
 }
 
 priv fn favorite_emoji(s: State) -> str {
-    let top = plasmoji_core.stats_top(s.usage, 1)
+    let top = shortcode_core.stats_top(s.usage, 1)
     if top.is_empty() {
         return "🩸"
     }
     for e in s.entries {
         if e.aliases.contains(top[0].0) {
-            return plasmoji_core.hit_for(e, s.cfg.skin_tone).emoji
+            return shortcode_core.hit_for(e, s.cfg.skin_tone).emoji
         }
     }
     "🩸"
@@ -83,7 +83,7 @@ priv fn stats_row(
     let emoji = "🩸"
     for e in s.entries {
         if e.aliases.contains(alias) {
-            emoji = plasmoji_core.hit_for(e, s.cfg.skin_tone).emoji
+            emoji = shortcode_core.hit_for(e, s.cfg.skin_tone).emoji
             break
         }
     }
@@ -106,7 +106,7 @@ priv fn stats_row(
             v.rect("fill", ui.Box { w: .Fill, h: .Fill, style: st.bar })
             v.rect("track", ui.Box { w: .Fill, h: .Fill, style: st.bar_track })
         }
-        let total = plasmoji_core.stats_total(s.usage)
+        let total = shortcode_core.stats_total(s.usage)
         let count_style = v.style(ui.Style {
             color: .Some(ui.Theme.dark().muted),
             font: ui.Font.aligned(TYPE_BODY, ui.FACE_REGULAR, .Right),

@@ -1,25 +1,25 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // The window's only OS contact: where files live, the clipboard, and
 // opening the system Accessibility pane. Everything else is pure UI.
 
 /// Per-user config directory. Must match the daemon's shell_config_dir
-/// (macOS: ~/Library/Application Support/Plasmoji, Linux: XDG config;
-/// PLASMOJI_CONFIG_DIR overrides both).
+/// (macOS: ~/Library/Application Support/Shortcode, Linux: XDG config;
+/// SHORTCODE_CONFIG_DIR overrides both).
 pub fn config_dir() -> str needs { std.sys.Env } {
-    let override = std.sys.Env.var("PLASMOJI_CONFIG_DIR") ?? ""
+    let override = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
     if !override.is_empty() {
         return override
     }
     let home = std.sys.Env.var("HOME") ?? ""
     if std.os.target() is .MacOs {
-        "${home}/Library/Application Support/Plasmoji"
+        "${home}/Library/Application Support/Shortcode"
     } else {
         let xdg = std.sys.Env.var("XDG_CONFIG_HOME") ?? ""
         if xdg.is_empty() {
-            "${home}/.config/plasmoji"
+            "${home}/.config/shortcode"
         } else {
-            "${xdg}/plasmoji"
+            "${xdg}/shortcode"
         }
     }
 }

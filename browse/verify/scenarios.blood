@@ -1,4 +1,4 @@
-namespace plasmoji_browse.verify
+namespace shortcode_browse.verify
 
 // What `./tool shots` renders: one scenario is one picture. Each starts
 // from its own settings folder and gets there by real input, so a
@@ -34,7 +34,7 @@ pub struct Scenario {
     name: str
     about: str
     folder: Folder
-    tab: plasmoji_browse.Tab
+    tab: shortcode_browse.Tab
     /// The daemon's `accessibility=` value; empty for no status file.
     status: str
     w: f32
@@ -101,7 +101,7 @@ priv fn at(
     name: str,
     about: str,
     folder: Folder,
-    tab: plasmoji_browse.Tab,
+    tab: shortcode_browse.Tab,
     move steps: Vec<Step>,
 ) -> Scenario {
     Scenario {
@@ -110,8 +110,8 @@ priv fn at(
         folder,
         tab,
         status: "granted",
-        w: plasmoji_browse.WINDOW_W,
-        h: plasmoji_browse.WINDOW_H,
+        w: shortcode_browse.WINDOW_W,
+        h: shortcode_browse.WINDOW_H,
         steps,
     }
 }
@@ -239,7 +239,7 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
     all.push(with_status(at("setup-first-run-waiting", "First run, permission not granted", .FirstRun, .Setup, []), "waiting"))
     all.push(at("setup-first-run-granted", "First run, permission granted: Get started", .FirstRun, .Setup, []))
     // Only macOS asks for a permission.
-    if plasmoji_browse.is_macos() {
+    if shortcode_browse.is_macos() {
         all.push(with_status(at("setup-grant-untouched", "First run: permission granted 3 s ago while the window sat untouched", .FirstRun, .Setup, [
             .Status("granted"),
             .Wait(3),
@@ -273,6 +273,6 @@ priv fn showcase_scenarios(mut all: Vec<Scenario>) {
     all.push(showcase("readme-settings", "README: the Settings tab", .Settings, 646.0))
 }
 
-priv fn showcase(name: str, about: str, tab: plasmoji_browse.Tab, h: f32) -> Scenario {
-    sized(at(name, about, .Showcase, tab, []), plasmoji_browse.WINDOW_W, h)
+priv fn showcase(name: str, about: str, tab: shortcode_browse.Tab, h: f32) -> Scenario {
+    sized(at(name, about, .Showcase, tab, []), shortcode_browse.WINDOW_W, h)
 }

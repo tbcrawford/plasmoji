@@ -1,14 +1,14 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 /// The state's number, for `MacShell`.
 pub fn boot() -> u64 needs { Cocoa, std.sys.Env } {
-    new_state(target_pid(std.sys.Env.var("PLASMOJI_TARGET_PID"), Cocoa.getpid()))
+    new_state(target_pid(std.sys.Env.var("SHORTCODE_TARGET_PID"), Cocoa.getpid()))
 }
 
 /// The macOS shell. All of it runs on the main thread, where the event loop
 /// is: `next_event` turns it, and so does an insert. Every operation drains
 /// its own autorelease pool.
-pub layer MacShell(cell: u64): plasmoji_shell.Shell
+pub layer MacShell(cell: u64): shortcode_shell.Shell
     needs { Cocoa, std.Unsafe, std.sys.Env, std.sys.Fs }
 {
     fn init() -> i32 {
@@ -55,9 +55,9 @@ pub layer MacShell(cell: u64): plasmoji_shell.Shell
     fn config_dir() -> str {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
-        let given = std.sys.Env.var("PLASMOJI_CONFIG_DIR") ?? ""
+        let given = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
         let dir = if given.is_empty() {
-            std.path.join(text(.Some(Cocoa.home())), "Library/Application Support/Plasmoji")
+            std.path.join(text(.Some(Cocoa.home())), "Library/Application Support/Shortcode")
         } else {
             given
         }
@@ -67,8 +67,8 @@ pub layer MacShell(cell: u64): plasmoji_shell.Shell
     fn open_browse(wait: bool) -> i32 {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
-        let given = std.sys.Env.var("PLASMOJI_BROWSE") ?? ""
-        let config = std.sys.Env.var("PLASMOJI_CONFIG_DIR") ?? ""
+        let given = std.sys.Env.var("SHORTCODE_BROWSE") ?? ""
+        let config = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
         if open_window(cell, given, config, wait) { 0 } else { -1 }
     }
 }
@@ -79,7 +79,7 @@ priv fn remember_trigger(cell: u64, character: str) {
 
 priv fn front_app(cell: u64) -> str needs { Cocoa } {
     let confined = read<bool>(cell) { m => m.target != 0 }
-    if confined { "plasmoji.target" } else { frontmost_id() }
+    if confined { "shortcode.target" } else { frontmost_id() }
 }
 
 priv fn pause(cell: u64, paused: bool) needs { Cocoa, std.Unsafe } {

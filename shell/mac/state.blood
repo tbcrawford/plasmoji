@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 /// Everything the shell remembers. Blood has no global variables, so this
 /// lives in one `std.hot` box; the system hands the box's number back to our
