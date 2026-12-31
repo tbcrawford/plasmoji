@@ -28,8 +28,11 @@ cask "shortcode" do
 
   app "Shortcode.app"
 
-  # The second one is the window, an app of its own inside the first.
+  # .browse is the window, an app of its own inside the other. Shortcode was
+  # called Plasmoji before 0.2.0, and the two must not run side by side.
   uninstall quit: [
+    "com.tbcrawford.plasmoji",
+    "com.tbcrawford.plasmoji.browse",
     "com.tbcrawford.shortcode",
     "com.tbcrawford.shortcode.browse",
   ]

@@ -9,7 +9,7 @@ usage: ./tool <command>
 
   verify                   the gate before every commit: check, shots and e2e.
                            Leaves everything to look at in build/INDEX.md
-  check                    typecheck, then lint and test, the Homebrew scripts too
+  check                    typecheck, then lint and test, the scripts too
   shots [--accept] [NAME...]
                            draw the window and the popup in every scenario, with
                            no visible window, and compare the descriptions with
@@ -297,6 +297,7 @@ cmd_check() {
     find_blood
     step "versions agree" versions_agree
     step "test Homebrew scripts" scripts/test-homebrew.sh
+    step "test install" scripts/test-install.sh
     typecheck
     local lint
     step "lint" "$BLOOD" lint --dead &
@@ -869,7 +870,21 @@ install_macos() {
         mv "$old" "$BUILD/previous.app"
         echo "      the old app is in $BUILD/previous.app"
     fi
+    retire_plasmoji "$dir"
     [ $launch = 0 ] || launch_installed "$app"
+}
+
+# Shortcode was called Plasmoji before 0.2.0. Two of them would both answer,
+# so stop that one and move it out of the way. Its settings stay where they
+# are: Shortcode takes them over when it starts.
+retire_plasmoji() {
+    local old="$1/Plasmoji.app" aside="$BUILD/previous-plasmoji.app"
+    [ -e "$old" ] || return 0
+    stop_from "$old"
+    rm -rf "$aside"
+    mkdir -p "$BUILD"
+    mv "$old" "$aside" || fail "Shortcode is installed, but $old could not be moved away; move it to the Trash, then open Shortcode"
+    echo "      Plasmoji, its earlier name, is in $aside"
 }
 
 # The daemon writes status.txt when it starts and every 2 seconds after.
@@ -926,21 +941,41 @@ install_linux() {
     build_binaries --release
 
     local bin="$HOME/.local/bin" entry="$HOME/.local/share/applications/shortcode.desktop"
+    local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+    # Plasmoji started at login, so Shortcode does too.
+    [ ! -e "$autostart_dir/plasmoji.desktop" ] || autostart=1
     stage_linux "$HOME/.local"
     # Desktop sessions do not always have ~/.local/bin on PATH.
     sed "s|^Exec=shortcode$|Exec=$bin/shortcode|" linux/shortcode.desktop >"$entry"
     echo "ok    installed shortcode and shortcode-browse in $bin"
     if [ $autostart = 1 ]; then
-        local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
         mkdir -p "$autostart_dir"
         cp "$entry" "$autostart_dir/"
         echo "ok    starts at login"
     fi
+    remove_plasmoji_linux "$HOME/.local" "$autostart_dir"
     case ":$PATH:" in
         *":$bin:"*) ;;
         *) echo "note: $bin is not on your PATH" ;;
     esac
     echo "X11: run 'shortcode'. Wayland: bind '$bin/shortcode-browse' to a hotkey (linux/README-linux.md)."
+}
+
+# remove_plasmoji_linux PREFIX AUTOSTART_DIR: what `install` or the archive
+# put there when Shortcode was called Plasmoji. The settings stay.
+remove_plasmoji_linux() {
+    local file removed=0
+    for file in "$1/bin/plasmoji" "$1/bin/plasmoji-browse" \
+        "$1/share/applications/plasmoji.desktop" \
+        "$1/share/icons/hicolor/256x256/apps/plasmoji.png" \
+        "$1/share/doc/plasmoji" "$2/plasmoji.desktop"; do
+        [ -e "$file" ] || continue
+        rm -rf "$file"
+        removed=1
+    done
+    [ $removed = 1 ] || return 0
+    echo "ok    removed Plasmoji, its earlier name"
+    echo "note: if Plasmoji is still running, stop it: pkill -x plasmoji"
 }
 
 make_dmg() {
@@ -1035,6 +1070,9 @@ cmd_gen() {
         *) fail "gen takes data, icons or menubar" ;;
     esac
 }
+
+# scripts/test-install.sh sources this for the functions.
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 
 command=${1:-help}
 [ $# -eq 0 ] || shift
