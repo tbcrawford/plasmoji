@@ -16,7 +16,6 @@ pub const TYPE_BRAND: f32 = 16.0
 pub const TYPE_TITLE: f32 = 20.0
 pub const TYPE_STAT: f32 = 24.0
 pub const TYPE_TILE_EMOJI: f32 = 28.0
-pub const TYPE_HERO_EMOJI: f32 = 44.0
 // Spacing scale, base unit 4.
 pub const SPACE_XS: f32 = 4.0
 pub const SPACE_SM: f32 = 8.0
@@ -27,11 +26,13 @@ pub const SPACE_XXL: f32 = 24.0
 // Radii.
 pub const RADIUS_CONTROL: f32 = 8.0
 pub const RADIUS_CARD: f32 = 12.0
-// Icon sizes: Lucide UI icons, real app icons, empty states.
+// Icon sizes: Lucide UI icons, real app icons, empty states, the brand mark.
 pub const ICON_INLINE: f32 = 14.0
 pub const ICON_NAV: f32 = 16.0
 pub const ICON_APP: f32 = 24.0
 pub const ICON_EMPTY: f32 = 32.0
+pub const ICON_BRAND: f32 = 18.0
+pub const ICON_HERO: f32 = 44.0
 // Control heights and the macOS-proportioned switch.
 pub const CONTROL_SEGMENTED_H: f32 = 28.0
 pub const CONTROL_FIELD_H: f32 = 32.0
@@ -46,26 +47,28 @@ pub const FIELD_OTHER_W: f32 = 72.0
 pub const WINDOW_W: f32 = 720.0
 pub const WINDOW_H: f32 = 640.0
 
-/// Plasma pink-red: the droplet, distilled.
-pub fn accent() -> ui.Color {
-    ui.Color.from_rgb(0xfb2c5du32, 1.0)
-}
+// --- Palette (design/DESIGN.md) ------------------------------------
+// Our own, not ui.Theme.dark(): that one is neutral grey.
+priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
-pub fn accent_soft() -> ui.Color {
-    ui.Color.mix_srgb(ui.Theme.dark().bg, accent(), 0.22)
-}
+pub fn bg() -> ui.Color { rgb(0x0f121au32) }
+pub fn surface() -> ui.Color { rgb(0x171c28u32) }
+pub fn border() -> ui.Color { rgb(0x272f42u32) }
+pub fn track() -> ui.Color { rgb(0x262e42u32) }
+pub fn ink() -> ui.Color { rgb(0xf1f4fcu32) }
+pub fn white() -> ui.Color { rgb(0xffffffu32) }
+pub fn muted() -> ui.Color { rgb(0x9aa4bdu32) }
 
-pub fn good() -> ui.Color {
-    ui.Color.from_rgb(0x4ade80u32, 1.0)
-}
+/// Cobalt: selection, the switch, bars.
+pub fn accent() -> ui.Color { rgb(0x5b7cfau32) }
+pub fn accent_soft() -> ui.Color { ui.Color.mix_srgb(bg(), accent(), 0.22) }
+/// Darker than the accent, so that white text on it is easy to read.
+pub fn primary() -> ui.Color { rgb(0x344ec4u32) }
 
-pub fn warn() -> ui.Color {
-    ui.Color.from_rgb(0xfbbf24u32, 1.0)
-}
-
-pub fn ink() -> ui.Color {
-    ui.Color.from_rgb(0xf5f5f7u32, 1.0)
-}
+pub fn good() -> ui.Color { rgb(0x34d399u32) }
+pub fn warn() -> ui.Color { rgb(0xfbbf24u32) }
+/// The smile in the app icon.
+pub fn gold() -> ui.Color { rgb(0xfbbf24u32) }
 
 /// Every style the window uses, interned once per frame.
 pub struct Styles {
@@ -105,41 +108,46 @@ pub struct Styles {
 }
 
 pub fn styles(mut v: ui.View<Msg>) -> Styles {
-    let t = ui.Theme.dark()
-    let white = ui.Color.from_rgb(0xffffffu32, 1.0)
     Styles {
-        root: v.style(ui.Style { bg: .Some(t.bg) }),
-        title: v.style(ui.Style { font: ui.Font.sized(TYPE_TITLE, ui.FACE_BOLD) }),
+        root: v.style(ui.Style { bg: .Some(bg()) }),
+        title: v.style(ui.Style {
+            color: .Some(ink()),
+            font: ui.Font.sized(TYPE_TITLE, ui.FACE_BOLD),
+        }),
         subtitle: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
         }),
         heading: v.style(ui.Style {
+            color: .Some(ink()),
             font: ui.Font.sized(TYPE_HEADING, ui.FACE_SEMIBOLD),
         }),
-        body: v.style(ui.Style { font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR) }),
+        body: v.style(ui.Style {
+            color: .Some(ink()),
+            font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
+        }),
         muted: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
         }),
         small: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_CAPTION, ui.FACE_REGULAR),
         }),
         section_label: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_CAPTION, ui.FACE_SEMIBOLD),
         }),
         card: v.style(ui.Style {
-            bg: .Some(t.surface),
-            border: .Some(t.border),
+            bg: .Some(surface()),
+            border: .Some(border()),
             border_w: 1.0,
             radius: RADIUS_CARD,
             pad: ui.Insets.all(SPACE_MD),
         }),
         sidebar: v.style(ui.Style {
-            bg: .Some(ui.Color.mix_srgb(t.bg, t.surface, 0.55)),
-            border: .Some(t.border),
+            bg: .Some(ui.Color.mix_srgb(bg(), surface(), 0.55)),
+            border: .Some(border()),
             border_w: 1.0,
             // Top padding clears the macOS traffic lights (the one
             // justified off-scale value; see DESIGN.md).
@@ -150,9 +158,12 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
                 bottom: SPACE_LG,
             },
         }),
-        brand: v.style(ui.Style { font: ui.Font.sized(TYPE_BRAND, ui.FACE_BOLD) }),
+        brand: v.style(ui.Style {
+            color: .Some(ink()),
+            font: ui.Font.sized(TYPE_BRAND, ui.FACE_BOLD),
+        }),
         nav: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             hover_bg: .Some(accent_soft()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
             radius: RADIUS_CONTROL,
@@ -160,7 +171,7 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
         }),
         nav_active: v.style(ui.Style {
             bg: .Some(accent_soft()),
-            color: .Some(white),
+            color: .Some(white()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_SEMIBOLD),
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_SM, SPACE_SM),
@@ -174,17 +185,18 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             },
         }),
         page_title: v.style(ui.Style {
+            color: .Some(ink()),
             font: ui.Font.sized(TYPE_TITLE, ui.FACE_BOLD),
         }),
-        divider: v.style(ui.Style { bg: .Some(t.border) }),
+        divider: v.style(ui.Style { bg: .Some(border()) }),
         list_row: v.style(ui.Style {
             hover_bg: .Some(accent_soft()),
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_SM, SPACE_SM),
         }),
         track: v.style(ui.Style {
-            bg: .Some(ui.Color.from_rgb(0x3a3a40u32, 1.0)),
-            border: .Some(t.border),
+            bg: .Some(track()),
+            border: .Some(border()),
             border_w: 1.0,
             radius: RADIUS_CONTROL + 2.0,
             pad: ui.Insets.all(3.0),
@@ -200,25 +212,25 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             radius: RADIUS_CONTROL - 1.0,
         }),
         chip: v.style(ui.Style {
-            bg: .Some(t.surface),
-            border: .Some(t.border),
+            bg: .Some(surface()),
+            border: .Some(border()),
             border_w: 1.0,
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.aligned(TYPE_LABEL, ui.FACE_MEDIUM, .Center),
             corners: .Capsule,
             pad: ui.Insets.xy(SPACE_SM, SPACE_XS + 2.0),
         }),
         chip_active: v.style(ui.Style {
-            bg: .Some(t.surface),
+            bg: .Some(surface()),
             border: .Some(accent()),
             border_w: 1.0,
-            color: .Some(white),
+            color: .Some(white()),
             font: ui.Font.aligned(TYPE_LABEL, ui.FACE_SEMIBOLD, .Center),
             corners: .Capsule,
             pad: ui.Insets.xy(SPACE_SM, SPACE_XS + 2.0),
         }),
         tile: v.style(ui.Style {
-            bg: .Some(t.surface),
+            bg: .Some(surface()),
             hover_bg: .Some(accent_soft()),
             radius: RADIUS_CARD,
             pad: ui.Insets.xy(SPACE_XS, SPACE_SM),
@@ -227,43 +239,44 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             font: ui.Font.aligned(TYPE_TILE_EMOJI, ui.FACE_REGULAR, .Center),
         }),
         tile_alias: v.style(ui.Style {
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.aligned(TYPE_CAPTION, ui.FACE_REGULAR, .Center),
         }),
         primary: v.style(ui.Style {
-            bg: .Some(ui.Color.from_rgb(0xd41446u32, 1.0)),
-            hover_bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0xd41446u32, 1.0), white, 0.12)),
-            color: .Some(white),
+            bg: .Some(primary()),
+            hover_bg: .Some(ui.Color.mix_srgb(primary(), white(), 0.12)),
+            color: .Some(white()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_SEMIBOLD),
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_LG, SPACE_XS + 2.0),
         }),
         ghost: v.style(ui.Style {
-            bg: .Some(t.surface),
+            bg: .Some(surface()),
             hover_bg: .Some(accent_soft()),
-            border: .Some(t.border),
+            border: .Some(border()),
             border_w: 1.0,
+            color: .Some(ink()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_MD, SPACE_XS + 2.0),
         }),
         danger: v.style(ui.Style {
             hover_bg: .Some(accent_soft()),
-            color: .Some(t.muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_LABEL, ui.FACE_MEDIUM),
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_SM, SPACE_XS + 2.0),
         }),
         field: v.style(ui.Style {
-            bg: .Some(t.surface),
-            border: .Some(t.border),
+            bg: .Some(surface()),
+            border: .Some(border()),
             border_w: 1.0,
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_MD, SPACE_SM),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_REGULAR),
         }),
         bar: v.style(ui.Style { bg: .Some(accent()), radius: SPACE_XS }),
-        bar_track: v.style(ui.Style { bg: .Some(t.border), radius: SPACE_XS }),
+        bar_track: v.style(ui.Style { bg: .Some(border()), radius: SPACE_XS }),
         banner: v.style(ui.Style {
             bg: .Some(accent_soft()),
             border: .Some(accent()),
@@ -272,6 +285,7 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             pad: ui.Insets.xy(SPACE_MD, SPACE_SM),
         }),
         banner_text: v.style(ui.Style {
+            color: .Some(ink()),
             font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
         }),
     }
@@ -290,6 +304,26 @@ pub fn ui_icon(
 ) {
     v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
         paint_lucide_icon(mut c, name, size, color)
+    })
+}
+
+/// The app's own mark, `:)`, with the shapes of assets/menubar.svg in the
+/// colors of the app icon. Decoration: the name is always next to it.
+pub fn brand_mark(mut v: ui.View<Msg>, key: str, size: f32) {
+    v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
+        let k = size / 18.0
+        // A stroke without length is a dot, because its caps are round.
+        let dot = ui.canvas.StrokeStyle { width: 4.3 * k, ink: white(), caps: ui.CAP_ROUND }
+        for y in [6.1f32, 11.9] {
+            c.line(icon_pt(6.0, y, k), icon_pt(6.0, y, k), dot)
+        }
+        c.cubic_bezier(
+            icon_pt(11.1, 3.4, k),
+            icon_pt(14.2, 6.2, k),
+            icon_pt(14.2, 11.8, k),
+            icon_pt(11.1, 14.6, k),
+            ui.canvas.StrokeStyle { width: 2.2 * k, ink: gold(), caps: ui.CAP_ROUND },
+        )
     })
 }
 
@@ -325,15 +359,18 @@ priv fn sidebar(s: State, mut v: ui.View<Msg>, st: Styles) {
         "sidebar",
         ui.Box { w: .Fixed(SIDEBAR_W), h: .Fill, gap: SPACE_XS, style: st.sidebar },
     ) { mut v =>
-        v.text("brand", "🩸 Shortcode", st.brand)
+        v.row("brand", ui.Box { w: .Hug, align: .Center, gap: SPACE_XS + 2.0 }) { mut v =>
+            brand_mark(mut v, "mark", ICON_BRAND)
+            v.text("name", "Shortcode", st.brand)
+        }
         v.rect("brand-gap", ui.Box { h: .Fixed(SPACE_MD) })
         for pair in tabs {
             let active = s.tab == pair.0
             let style = if active { st.nav_active } else { st.nav }
             let color = if active {
-                ui.Color.from_rgb(0xffffffu32, 1.0)
+                white()
             } else {
-                ui.Theme.dark().muted
+                muted()
             }
             let label_style = v.style(ui.Style {
                 color: .Some(color),
@@ -363,8 +400,8 @@ priv fn sidebar_status(s: State, mut v: ui.View<Msg>, st: Styles) {
     let (label, color) = match s.permission {
         .Granted => ("Watching", good())
         .Waiting => ("Needs permission", warn())
-        .Unavailable => ("Picker only", ui.Theme.dark().muted)
-        .Unknown => ("Daemon not seen", ui.Theme.dark().muted)
+        .Unavailable => ("Picker only", muted())
+        .Unknown => ("Daemon not seen", muted())
     }
     let dot = v.style(ui.Style {
         color: .Some(color),
@@ -457,7 +494,7 @@ pub fn segmented(
             let style = if option.1 { st.segment_on } else { st.segment }
             let label_style = v.style(ui.Style {
                 color: .Some(if option.1 {
-                    ui.Color.from_rgb(0xffffffu32, 1.0)
+                    white()
                 } else {
                     ink()
                 }),
@@ -479,14 +516,13 @@ pub fn segmented(
 /// `View.toggle_on` is only a button with a label, and an empty
 /// label rendered as a plain black square.
 pub fn switch(mut v: ui.View<Msg>, st: Styles, key: str, a11y_label: str, on: bool, move msg: Msg) {
-    let t = ui.Theme.dark()
     let track = v.style(ui.Style {
-        bg: .Some(if on { accent() } else { t.border }),
+        bg: .Some(if on { accent() } else { border() }),
         corners: .Capsule,
         pad: ui.Insets.all(2.0),
     })
     let knob = v.style(ui.Style {
-        bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)),
+        bg: .Some(white()),
         corners: .Capsule,
     })
     v.row(
@@ -520,7 +556,7 @@ pub fn chip(
 ) {
     let style = if active { st.chip_active } else { st.chip }
     let color = if active {
-        ui.Color.from_rgb(0xffffffu32, 1.0)
+        white()
     } else {
         ink()
     }
@@ -571,9 +607,9 @@ pub fn icon_action(
         key,
         ui.Box { w: .Hug, align: .Center, gap: SPACE_XS, style: st.danger },
     ) { mut v =>
-        ui_icon(mut v, "icon", icon_name, ICON_INLINE, ui.Theme.dark().muted)
+        ui_icon(mut v, "icon", icon_name, ICON_INLINE, muted())
         let label_style = v.style(ui.Style {
-            color: .Some(ui.Theme.dark().muted),
+            color: .Some(muted()),
             font: ui.Font.sized(TYPE_LABEL, ui.FACE_MEDIUM),
         })
         v.text("label", label, label_style)
@@ -595,16 +631,15 @@ pub fn icon_only_action(
         key,
         ui.Box { w: .Hug, align: .Center, style: st.danger },
     ) { mut v =>
-        ui_icon(mut v, "icon", icon_name, ICON_INLINE, ui.Theme.dark().muted)
+        ui_icon(mut v, "icon", icon_name, ICON_INLINE, muted())
     }
     v.describe(0u8, a11y_label)
     v.on_click(move msg)
 }
 
-/// Friendly nothing-here-yet state: icon or emoji, plain words,
-/// no dead end. `icon` names a Lucide icon; empty means `emoji`.
+/// Friendly nothing-here-yet state: a Lucide icon, plain words, no
+/// dead end.
 pub struct EmptyState {
-    emoji: str
     icon: str
     title: str
     blurb: str
@@ -625,20 +660,7 @@ pub fn empty_state(
             pad: ui.Insets.all(SPACE_XXL),
         },
     ) { mut v =>
-        if empty.icon.is_empty() {
-            let glyph = v.style(ui.Style {
-                font: ui.Font.aligned(TYPE_HERO_EMOJI, ui.FACE_REGULAR, .Center),
-            })
-            v.text("emoji", empty.emoji.clone(), glyph)
-        } else {
-            ui_icon(
-                mut v,
-                "icon",
-                empty.icon.clone(),
-                ICON_EMPTY,
-                ui.Theme.dark().muted,
-            )
-        }
+        ui_icon(mut v, "icon", empty.icon.clone(), ICON_EMPTY, muted())
         v.text("title", empty.title.clone(), st.heading)
         v.text("blurb", empty.blurb.clone(), st.muted)
     }

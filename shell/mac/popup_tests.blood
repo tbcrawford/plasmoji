@@ -58,7 +58,7 @@ test "a screen reader finds a list with every row, and which one is chosen" {
 }
 
 test "a long shortcode leaves room for the name, a short one keeps the column" {
-    let row = ["🩸", ":x:", "custom"]
+    let row = ["📝", ":x:", "custom"]
     let short = place_row(row, 0, false, POPUP_WIDTH, 30.0, 50.0)
     assert short[1].at.w == 150.0
     assert short[2].at.x == 208.0

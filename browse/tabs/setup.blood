@@ -24,10 +24,7 @@ priv fn hero(s: State, mut v: ui.View<Msg>, st: Styles) {
         "hero",
         ui.Box { align: .Center, gap: SPACE_XS + 2.0, style: st.card, pad: ui.Insets.all(SPACE_LG) },
     ) { mut v =>
-        let drop = v.style(ui.Style {
-            font: ui.Font.aligned(TYPE_HERO_EMOJI, ui.FACE_REGULAR, .Center),
-        })
-        v.text("drop", "🩸", drop)
+        brand_mark(mut v, "mark", ICON_HERO)
         v.text(
             "welcome",
             if !s.onboarded {
@@ -96,7 +93,7 @@ priv fn permission_card(s: State, mut v: ui.View<Msg>, st: Styles) {
                 v.text(
                     "waiting",
                     if s.permission == Permission.Waiting {
-                        "Waiting for the switch… the menu bar droplet has a ! until then."
+                        "Waiting for the switch… the menu bar icon has a ! until then."
                     } else {
                         "Waiting to hear from the Shortcode daemon. If this never changes, launch Shortcode from Applications."
                     },

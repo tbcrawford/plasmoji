@@ -1,68 +1,70 @@
 setup-narrow-bottom: Set up at 600x480, scrolled to the end
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 600x480 on #111113
-  group 0,0 160x480 on #151517 border 1 #27272a
-    text "🩸 Shortcode" 12,46 108x19 16pt bold
+group 0,0 600x480 on #0f121a
+  group 0,0 160x480 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
-      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+      text "Emoji" 44,93 33.5x15.5 13pt medium #9aa4bd
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
     button 12,157 136x32
       (shape) 20,165 16x16
-      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
-    button 12,193 136x32 on #441723
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
+    button 12,193 136x32 on #20294b
       (shape) 20,201 16x16
       text "Setup" 44,201 37x15.5 13pt semibold #ffffff
     (shape) 12,229 136x192
     group 12,425 136x22
-      text "●" 20,429 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,429.5 49x13 11pt regular #a1a1aa
-    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #a1a1aa
+      text "●" 20,429 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,429.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #9aa4bd
   group 160,0 440x480
     scroll area 184,24 392x436
-      group 184,-225.5 392x685.5
-        group 184,-225.5 392x134.5 out of view on #18181b border 1 #27272a
-          text "🩸" 355.5,-209.5 49x52 out of view 44pt regular
-          text "Shortcode is set up" 289.5,-151.5 181x23.5 out of view 20pt bold
-          text "Type :smile, press Enter, get 😄." 281.5,-122 197.5x15.5 out of view 13pt regular #a1a1aa
+      group 184,-217.5 392x677.5
+        group 184,-217.5 392x127 out of view on #171c28 border 1 #272f42
+          (shape) 358,-201.5 44x44 out of view
+          text "Shortcode is set up" 289.5,-151.5 181x23.5 out of view 20pt bold #f1f4fc
+          text "Type :smile, press Enter, get 😄." 281.5,-122 197.5x15.5 out of view 13pt regular #9aa4bd
         group 184,-79 392x145
-          text "ACCESSIBILITY" 184,-79 84x13 out of view 11pt semibold #a1a1aa
-          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,-60 392x46 out of view 13pt regular #a1a1aa
-          group 184,-8 392x74.5 on #18181b border 1 #27272a
+          text "ACCESSIBILITY" 184,-79 84x13 out of view 11pt semibold #9aa4bd
+          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,-60 392x46 out of view 13pt regular #9aa4bd
+          group 184,-8 392x74.5 on #171c28 border 1 #272f42
             group 196,4 368x50.5
               (shape) 196,13 32x32
               group 236,4 328x50.5
-                text "Accessibility is granted" 236,4 166x17.5 out of view 15pt semibold
-                text "Shortcode is watching for names like :smile: in every app." 236,23.5 328x30.5 13pt regular #a1a1aa
+                text "Accessibility is granted" 236,4 166x17.5 out of view 15pt semibold #f1f4fc
+                text "Shortcode is watching for names like :smile: in every app." 236,23.5 328x30.5 13pt regular #9aa4bd
         group 184,78.5 392x205
-          text "TRY IT" 184,78.5 35.5x13 11pt semibold #a1a1aa
-          text "In any app — Notes, Mail, your editor:" 184,97.5 225.5x15.5 13pt regular #a1a1aa
-          group 184,118.5 392x164.5 on #18181b border 1 #27272a
-            text ":smile  then Enter  →  😄" 196,130.5 150x15.5 13pt regular
-            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,154 339x15.5 13pt regular
-            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,177.5 354.5x15.5 13pt regular
-            text field "Try typing :smile: here…" 196,200.5 368x32 13pt regular on #18181b border 1 #27272a
-            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,240.5 368x30.5 13pt regular #a1a1aa
+          text "TRY IT" 184,78.5 35.5x13 11pt semibold #9aa4bd
+          text "In any app — Notes, Mail, your editor:" 184,97.5 225.5x15.5 13pt regular #9aa4bd
+          group 184,118.5 392x164.5 on #171c28 border 1 #272f42
+            text ":smile  then Enter  →  😄" 196,130.5 150x15.5 13pt regular #f1f4fc
+            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,154 339x15.5 13pt regular #f1f4fc
+            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,177.5 354.5x15.5 13pt regular #f1f4fc
+            text field "Try typing :smile: here…" 196,200.5 368x32 13pt regular on #171c28 border 1 #272f42
+            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,240.5 368x30.5 13pt regular #9aa4bd
         group 184,295 392x165
-          text "DIAGNOSTICS" 184,295 78x13 11pt semibold #a1a1aa
-          text "For support questions; you should never need these day to day." 184,314 384x15.5 13pt regular #a1a1aa
-          group 184,335.5 392x124.5 on #18181b border 1 #27272a
+          text "DIAGNOSTICS" 184,295 78x13 11pt semibold #9aa4bd
+          text "For support questions; you should never need these day to day." 184,314 384x15.5 13pt regular #9aa4bd
+          group 184,335.5 392x124.5 on #171c28 border 1 #272f42
             group 196,347.5 368x15.5
-              text "Daemon" 196,347.5 120x15.5 13pt regular #a1a1aa
-              text "running, watching the keyboard" 328,347.5 191x15.5 13pt regular
+              text "Daemon" 196,347.5 120x15.5 13pt regular #9aa4bd
+              text "running, watching the keyboard" 328,347.5 191x15.5 13pt regular #f1f4fc
             group 196,371 368x15.5
-              text "Version" 196,371 120x15.5 13pt regular #a1a1aa
-              text "Shortcode 0.2.0" 328,371 96.5x15.5 13pt regular
+              text "Version" 196,371 120x15.5 13pt regular #9aa4bd
+              text "Shortcode 0.2.0" 328,371 96.5x15.5 13pt regular #f1f4fc
             group 196,394 368x15.5
-              text "Emoji available" 196,394 120x15.5 13pt regular #a1a1aa
-              text "1874 (built-in + custom)" 328,394 145.5x15.5 13pt regular
+              text "Emoji available" 196,394 120x15.5 13pt regular #9aa4bd
+              text "1874 (built-in + custom)" 328,394 145.5x15.5 13pt regular #f1f4fc
             group 196,417.5 368x30.5
-              text "Settings storage" 196,425 120x15.5 13pt regular #a1a1aa
-              text "build/shots/work/state/setup-narrow-bottom" 328,417.5 236x30.5 13pt regular
+              text "Settings storage" 196,425 120x15.5 13pt regular #9aa4bd
+              text "build/shots/work/state/setup-narrow-bottom" 328,417.5 236x30.5 13pt regular #f1f4fc
 
 lint
 pill_pad_asymmetry: button "Setup" 20,193 61x32: asymmetric or cramped horizontal padding in rounded pill container (-59, limit 3)

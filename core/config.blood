@@ -93,7 +93,7 @@ priv fn parse_custom(mut cfg: Config, line: str, is_image: bool) {
         return
     }
     cfg.custom.push(Entry {
-        emoji: if is_image { "🖼️" } else { "🩸" },
+        emoji: if is_image { "🖼️" } else { "📝" },
         aliases: [alias.clone()],
         name: if is_image { "custom image" } else { "custom shortcut" },
         category: "Custom",

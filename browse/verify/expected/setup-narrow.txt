@@ -1,70 +1,72 @@
 setup-narrow: Setup at 600x480
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 600x480 on #111113
-  group 0,0 160x480 on #151517 border 1 #27272a
-    text "🩸 Shortcode" 12,46 108x19 16pt bold
+group 0,0 600x480 on #0f121a
+  group 0,0 160x480 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
-      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+      text "Emoji" 44,93 33.5x15.5 13pt medium #9aa4bd
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
     button 12,157 136x32
       (shape) 20,165 16x16
-      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
-    button 12,193 136x32 on #441723
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
+    button 12,193 136x32 on #20294b
       (shape) 20,201 16x16
       text "Setup" 44,201 37x15.5 13pt semibold #ffffff
     (shape) 12,229 136x192
     group 12,425 136x22
       text "●" 20,429 11.5x14 12pt semibold #fbbf24
-      text "Needs permission" 37.5,429.5 94x13 11pt regular #a1a1aa
-    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #a1a1aa
+      text "Needs permission" 37.5,429.5 94x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #9aa4bd
   group 160,0 440x480
     scroll area 184,24 392x436
-      group 184,24 392x786.5
-        group 184,24 392x134.5 on #18181b border 1 #27272a
-          text "🩸" 355.5,40 49x52 44pt regular
-          text "Welcome to Shortcode" 273,98 213.5x23.5 20pt bold
-          text "Type :smile, press Enter, get 😄." 281.5,127.5 197.5x15.5 13pt regular #a1a1aa
-        group 184,170.5 392x261.5
-          text "ACCESSIBILITY" 184,170.5 84x13 11pt semibold #a1a1aa
-          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,189.5 392x46 13pt regular #a1a1aa
-          group 184,241.5 392x190.5 on #18181b border 1 #27272a
-            text "1.  Click the button below — System Settings opens at the right pane." 196,253.5 368x30.5 13pt regular
-            text "2.  Turn on the switch next to Shortcode." 196,292 246x15.5 13pt regular
-            text "3.  Come back here. This page notices on its own — no relaunch." 196,315.5 368x30.5 13pt regular
-            group 196,354 368x27.5
-              button "Open Accessibility Settings" 196,354 205x27.5 13pt semibold #ffffff on #d41446
-              button "Check again" 409,354 100.5x27.5 13pt medium on #18181b border 1 #27272a
-            text "Waiting for the switch… the menu bar droplet has a ! until then." 196,389.5 368x30.5 13pt regular #a1a1aa
-        group 184,444 392x205
-          text "TRY IT" 184,444 35.5x13 11pt semibold #a1a1aa
-          text "In any app — Notes, Mail, your editor:" 184,463 225.5x15.5 out of view 13pt regular #a1a1aa
-          group 184,484.5 392x164.5 out of view on #18181b border 1 #27272a
-            text ":smile  then Enter  →  😄" 196,496.5 150x15.5 out of view 13pt regular
-            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,519.5 339x15.5 out of view 13pt regular
-            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,543 354.5x15.5 out of view 13pt regular
-            text field "Try typing :smile: here…" 196,566.5 368x32 out of view 13pt regular on #18181b border 1 #27272a
-            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,606.5 368x30.5 out of view 13pt regular #a1a1aa
-        group 184,661 392x149.5 out of view
-          text "DIAGNOSTICS" 184,661 78x13 out of view 11pt semibold #a1a1aa
-          text "For support questions; you should never need these day to day." 184,680 384x15.5 out of view 13pt regular #a1a1aa
-          group 184,701 392x109 out of view on #18181b border 1 #27272a
-            group 196,713 368x15.5 out of view
-              text "Daemon" 196,713 120x15.5 out of view 13pt regular #a1a1aa
-              text "running, waiting for Accessibility" 328,713 196x15.5 out of view 13pt regular
+      group 184,24 392x763.5
+        group 184,24 392x127 on #171c28 border 1 #272f42
+          (shape) 358,40 44x44
+          text "Welcome to Shortcode" 273,90 213.5x23.5 20pt bold #f1f4fc
+          text "Type :smile, press Enter, get 😄." 281.5,119.5 197.5x15.5 13pt regular #9aa4bd
+        group 184,163 392x246
+          text "ACCESSIBILITY" 184,163 84x13 11pt semibold #9aa4bd
+          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,182 392x46 13pt regular #9aa4bd
+          group 184,234 392x175 on #171c28 border 1 #272f42
+            text "1.  Click the button below — System Settings opens at the right pane." 196,246 368x30.5 13pt regular #f1f4fc
+            text "2.  Turn on the switch next to Shortcode." 196,284.5 246x15.5 13pt regular #f1f4fc
+            text "3.  Come back here. This page notices on its own — no relaunch." 196,307.5 368x30.5 13pt regular #f1f4fc
+            group 196,346.5 368x27.5
+              button "Open Accessibility Settings" 196,346.5 205x27.5 13pt semibold #ffffff on #344ec4
+              button "Check again" 409,346.5 100.5x27.5 13pt medium #f1f4fc on #171c28 border 1 #272f42
+            text "Waiting for the switch… the menu bar icon has a ! until then." 196,381.5 362x15.5 13pt regular #9aa4bd
+        group 184,421 392x205
+          text "TRY IT" 184,421 35.5x13 11pt semibold #9aa4bd
+          text "In any app — Notes, Mail, your editor:" 184,440 225.5x15.5 13pt regular #9aa4bd
+          group 184,461 392x164.5 out of view on #171c28 border 1 #272f42
+            text ":smile  then Enter  →  😄" 196,473 150x15.5 out of view 13pt regular #f1f4fc
+            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,496.5 339x15.5 out of view 13pt regular #f1f4fc
+            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,520 354.5x15.5 out of view 13pt regular #f1f4fc
+            text field "Try typing :smile: here…" 196,543 368x32 out of view 13pt regular on #171c28 border 1 #272f42
+            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,583 368x30.5 out of view 13pt regular #9aa4bd
+        group 184,637.5 392x149.5 out of view
+          text "DIAGNOSTICS" 184,637.5 78x13 out of view 11pt semibold #9aa4bd
+          text "For support questions; you should never need these day to day." 184,656.5 384x15.5 out of view 13pt regular #9aa4bd
+          group 184,678 392x109 out of view on #171c28 border 1 #272f42
+            group 196,690 368x15.5 out of view
+              text "Daemon" 196,690 120x15.5 out of view 13pt regular #9aa4bd
+              text "running, waiting for Accessibility" 328,690 196x15.5 out of view 13pt regular #f1f4fc
+            group 196,713.5 368x15.5 out of view
+              text "Version" 196,713.5 120x15.5 out of view 13pt regular #9aa4bd
+              text "Shortcode 0.2.0" 328,713.5 96.5x15.5 out of view 13pt regular #f1f4fc
             group 196,736.5 368x15.5 out of view
-              text "Version" 196,736.5 120x15.5 out of view 13pt regular #a1a1aa
-              text "Shortcode 0.2.0" 328,736.5 96.5x15.5 out of view 13pt regular
+              text "Emoji available" 196,736.5 120x15.5 out of view 13pt regular #9aa4bd
+              text "1870 (built-in + custom)" 328,736.5 145.5x15.5 out of view 13pt regular #f1f4fc
             group 196,760 368x15.5 out of view
-              text "Emoji available" 196,760 120x15.5 out of view 13pt regular #a1a1aa
-              text "1870 (built-in + custom)" 328,760 145.5x15.5 out of view 13pt regular
-            group 196,783 368x15.5 out of view
-              text "Settings storage" 196,783 120x15.5 out of view 13pt regular #a1a1aa
-              text "build/shots/work/state/setup-narrow" 328,783 219.5x15.5 out of view 13pt regular
+              text "Settings storage" 196,760 120x15.5 out of view 13pt regular #9aa4bd
+              text "build/shots/work/state/setup-narrow" 328,760 219.5x15.5 out of view 13pt regular #f1f4fc
 
 lint
 pill_pad_asymmetry: button "Setup" 20,193 61x32: asymmetric or cramped horizontal padding in rounded pill container (-59, limit 3)

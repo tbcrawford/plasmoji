@@ -67,7 +67,7 @@ priv fn find_entry(s: State, alias: str) -> Option<shortcode_core.Entry> {
 pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     let (hits, heading) = visible_hits(s)
     v.row("search-row", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-        ui_icon(mut v, "search-icon", "search", ICON_NAV, ui.Theme.dark().muted)
+        ui_icon(mut v, "search-icon", "search", ICON_NAV, muted())
         v.field(
             "search",
             "Search emoji… try smile, launch, blood",
@@ -97,14 +97,12 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     if hits.is_empty() {
         if s.category == "Custom" {
             empty_state(mut v, st, "empty-custom", EmptyState {
-                emoji: "🩸",
-                icon: "",
+                icon: "type",
                 title: "No customs yet",
                 blurb: "Add your own shortcuts, snippets, and images in Settings.",
             })
         } else {
             empty_state(mut v, st, "empty-search", EmptyState {
-                emoji: "🔍",
                 icon: "search",
                 title: "Nothing matches “${s.query.trim()}”",
                 blurb: "Try a shorter word — search understands keywords and typos.",
@@ -156,7 +154,7 @@ priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
         ("Flags", "🏳️ Flags"),
     ]
     if !s.cfg.custom.is_empty() {
-        chips.push(("Custom", "🩸 Custom"))
+        chips.push(("Custom", "Custom"))
     }
     let row1: u64 = 4
     let row2: u64 = if chips.len() > 10 { 8 } else { 7 }

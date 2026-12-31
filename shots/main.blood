@@ -72,7 +72,7 @@ priv fn scenarios() -> Vec<Scenario> {
             lines: """
 🧑🏽‍🤝‍🧑🏻	:people_holding_hands:	people holding hands: medium skin tone, light skin tone
 🏴󠁧󠁢󠁳󠁣󠁴󠁿	:scotland:	flag: Scotland
-🩸	:standup-template-for-mondays:	custom shortcut
+📝	:standup-template-for-mondays:	custom shortcut
 🖼️	:party:	custom image
 🇬🇸	:south_georgia_south_sandwich_islands:	flag: South Georgia & South Sandwich Islands
 """,

@@ -1,77 +1,79 @@
 app-picker: Choosing apps to pause in
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 720x640 on #111113
-  group 0,0 160x640 on #151517 border 1 #27272a
-    text "🩸 Shortcode" 12,46 108x19 16pt bold
+group 0,0 720x640 on #0f121a
+  group 0,0 160x640 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
-      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+      text "Emoji" 44,93 33.5x15.5 13pt medium #9aa4bd
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
-    button 12,157 136x32 on #441723
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
+    button 12,157 136x32 on #20294b
       (shape) 20,165 16x16
       text "Settings" 44,165 53x15.5 13pt semibold #ffffff
     button 12,193 136x32
       (shape) 20,201 16x16
-      text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
+      text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
     (shape) 12,229 136x352
     group 12,585 136x22
-      text "●" 20,589 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
-    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #a1a1aa
+      text "●" 20,589 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,589.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #9aa4bd
   group 160,0 560x640
     group 184,24 512x23.5
-      text "Pause in apps" 184,24 129.5x23.5 20pt bold
+      text "Pause in apps" 184,24 129.5x23.5 20pt bold #f1f4fc
       (shape) 321.5,24 374.5x23.5
-    text field "Search apps…" 184,59.5 512x32 13pt regular on #18181b border 1 #27272a
+    text field "Search apps…" 184,59.5 512x32 13pt regular on #171c28 border 1 #272f42
     scroll area 184,103.5 512x477
-      group 184,103.5 512x274 on #18181b border 1 #27272a
+      group 184,103.5 512x274 on #171c28 border 1 #272f42
         button 196,115.5 488x40
           (icon) "/System/Applications/Calculator.app" 204,123.5 24x24
-          text "Calculator" 236,128 61.5x15.5 13pt regular
+          text "Calculator" 236,128 61.5x15.5 13pt regular #f1f4fc
           (shape) 305.5,123.5 316.5x24
           (shape) 630,128.5 14x14
-          text "Add" 652,128 24x15.5 13pt regular #a1a1aa
+          text "Add" 652,128 24x15.5 13pt regular #9aa4bd
         button 196,157.5 488x40
           (icon) "/System/Applications/Notes.app" 204,165.5 24x24
-          text "Notes" 236,170 36x15.5 13pt regular
+          text "Notes" 236,170 36x15.5 13pt regular #f1f4fc
           (shape) 280,165.5 320.5x24
           (shape) 608.5,170.5 14x14
-          text "Paused" 630.5,170 45.5x15.5 13pt medium
+          text "Paused" 630.5,170 45.5x15.5 13pt medium #f1f4fc
         button 196,199.5 488x40
           (icon) "/System/Applications/Preview.app" 204,207.5 24x24
-          text "Preview" 236,212 47.5x15.5 13pt regular
+          text "Preview" 236,212 47.5x15.5 13pt regular #f1f4fc
           (shape) 291.5,207.5 330.5x24
           (shape) 630,212.5 14x14
-          text "Add" 652,212 24x15.5 13pt regular #a1a1aa
+          text "Add" 652,212 24x15.5 13pt regular #9aa4bd
         button 196,241.5 488x40
           (icon) "/System/Applications/Utilities/Terminal.app" 204,249.5 24x24
-          text "Terminal" 236,254 51.5x15.5 13pt regular
+          text "Terminal" 236,254 51.5x15.5 13pt regular #f1f4fc
           (shape) 295.5,249.5 305x24
           (shape) 608.5,254.5 14x14
-          text "Paused" 630.5,254 45.5x15.5 13pt medium
+          text "Paused" 630.5,254 45.5x15.5 13pt medium #f1f4fc
         button 196,283.5 488x40
-          group 204,291.5 24x24 on #27272a
-            text "A" 204,296 24x15.5 13pt semibold #a1a1aa
-          text "A Text Editor With a Remarkably Long Name for Programmers" 236,296 371.5x15.5 13pt regular
+          group 204,291.5 24x24 on #272f42
+            text "A" 204,296 24x15.5 13pt semibold #9aa4bd
+          text "A Text Editor With a Remarkably Long Name for Programmers" 236,296 371.5x15.5 13pt regular #f1f4fc
           (shape) 615.5,291.5 6.5x24
           (shape) 630,296.5 14x14
-          text "Add" 652,296 24x15.5 13pt regular #a1a1aa
+          text "Add" 652,296 24x15.5 13pt regular #9aa4bd
         button 196,325.5 488x40
-          group 204,333.5 24x24 on #27272a
-            text "Z" 204,338 24x15.5 13pt semibold #a1a1aa
-          text "Zoë’s Éditeur" 236,338 79.5x15.5 13pt regular
+          group 204,333.5 24x24 on #272f42
+            text "Z" 204,338 24x15.5 13pt semibold #9aa4bd
+          text "Zoë’s Éditeur" 236,338 79.5x15.5 13pt regular #f1f4fc
           (shape) 323.5,333.5 298.5x24
           (shape) 630,338.5 14x14
-          text "Add" 652,338 24x15.5 13pt regular #a1a1aa
+          text "Add" 652,338 24x15.5 13pt regular #9aa4bd
     group 184,592.5 512x27.5
-      button "Add by bundle ID…" 184,592.5 140.5x27.5 13pt medium on #18181b border 1 #27272a
+      button "Add by bundle ID…" 184,592.5 140.5x27.5 13pt medium #f1f4fc on #171c28 border 1 #272f42
       (shape) 332.5,592.5 235x27.5
-      text "3 paused" 575.5,598.5 56x15.5 13pt regular #a1a1aa
-      button "Done" 639.5,592.5 56.5x27.5 13pt medium on #18181b border 1 #27272a
+      text "3 paused" 575.5,598.5 56x15.5 13pt regular #9aa4bd
+      button "Done" 639.5,592.5 56.5x27.5 13pt medium #f1f4fc on #171c28 border 1 #272f42
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)

@@ -137,12 +137,11 @@ pub extern service Cocoa {
     @objc("visibleFrame") fn visible_frame(o: Obj) -> Rect
     @objc("clearColor") fn clear(c: Cls) -> Obj
     @objc("whiteColor") fn white(c: Cls) -> Obj
-    @objc("textColor") fn text_color(c: Cls) -> Obj
-    @objc("labelColor") fn label(c: Cls) -> Obj
-    @objc("secondaryLabelColor") fn secondary_label(c: Cls) -> Obj
-    @objc("windowBackgroundColor") fn window_background(c: Cls) -> Obj
-    @objc("separatorColor") fn separator_color(c: Cls) -> Obj
-    @objc("selectedContentBackgroundColor") fn selection(c: Cls) -> Obj
+    @objc("colorWithSRGBRed:green:blue:alpha:")
+    fn srgb(c: Cls, red: f64, green: f64, blue: f64, alpha: f64) -> Obj
+    @objc("effectiveAppearance") fn appearance(o: Obj) -> Obj
+    @objc("bestMatchFromAppearancesWithNames:")
+    fn best_match(o: Obj, names: Obj) -> Option<Obj>
     @objc("colorWithAlphaComponent:") fn with_alpha(o: Obj, a: f64) -> Obj
     @objc("setFill") fn set_fill(o: Obj)
     @objc("setStroke") fn set_stroke(o: Obj)

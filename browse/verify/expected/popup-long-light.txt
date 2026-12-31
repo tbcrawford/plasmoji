@@ -8,7 +8,7 @@ popup 0,0 480x182
   text "🏴󠁧󠁢󠁳󠁣󠁴󠁿" 8,44 36x26 20pt
   text ":scotland:" 50,48 150x18 13pt
   text "flag: Scotland" 208,49 258x18 12pt
-  text "🩸" 8,78 36x26 20pt
+  text "📝" 8,78 36x26 20pt
   text ":standup-template-for-mondays:" 50,82 244x18 13pt
   text "custom shortcut" 302,83 164x18 12pt
   text "🖼️" 8,112 36x26 20pt

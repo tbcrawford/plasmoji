@@ -198,7 +198,7 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
     s.cfg.custom = kept
     let is_image = s.custom_kind == CustomKind.Image
     s.cfg.custom.push(shortcode_core.Entry {
-        emoji: if is_image { "🖼️" } else { "🩸" },
+        emoji: if is_image { "🖼️" } else { "📝" },
         aliases: [alias.clone()],
         name: if is_image { "custom image" } else { "custom shortcut" },
         category: "Custom",

@@ -162,21 +162,44 @@ pub fn on_draw(this: Obj, cmd: Sel, move dirty: Rect) {
     provide { std.Unsafe, Cocoa } {
         let cell = cell_of(this)
         let (rows, selected) = shown(cell)
-        let texts = draw(Cocoa.bounds(this), rows, selected)
+        let texts = draw(Cocoa.bounds(this), palette(this), rows, selected)
         change<()>(cell) { (mut m: Mac) -> () => m.drawn = texts.clone() }
     }
 }
 
-priv fn draw(bounds: Rect, rows: Vec<Vec<str>>, selected: u64) -> Vec<Text>
+/// The colors of design/DESIGN.md, as 0xRRGGBB. What is on the chosen row is
+/// white in both.
+@derive(Copy)
+priv struct Palette { back: u32, edge: u32, ink: u32, soft: u32 }
+
+priv const LIGHT: Palette = Palette { back: 0xf8f9fc, edge: 0xd6dce8, ink: 0x141824, soft: 0x535e78 }
+priv const DARK: Palette = Palette { back: 0x141824, edge: 0x2b344a, ink: 0xf1f4fc, soft: 0x9aa4bd }
+priv const CHOSEN: u32 = 0x344ec4
+
+/// The one for the appearance of the view, which follows the system.
+priv fn palette(view: Obj) -> Palette needs { Cocoa } {
+    let (light, dark) = ("NSAppearanceNameAqua", "NSAppearanceNameDarkAqua")
+    let names = Cocoa.array(Cocoa.NSMutableArray())
+    Cocoa.array_add(names, ns(light))
+    Cocoa.array_add(names, ns(dark))
+    if text(Cocoa.best_match(Cocoa.appearance(view), names)) == dark { DARK } else { LIGHT }
+}
+
+priv fn color(hex: u32) -> Obj needs { Cocoa } {
+    Cocoa.srgb(Cocoa.NSColor(), channel(hex >> 16), channel(hex >> 8), channel(hex), 1.0)
+}
+
+priv fn channel(bits: u32) -> f64 { (bits & 0xff).to_f64() / 255.0 }
+
+priv fn draw(bounds: Rect, look: Palette, rows: Vec<Vec<str>>, selected: u64) -> Vec<Text>
     needs { Cocoa, std.Unsafe }
 {
-    let color = Cocoa.NSColor()
     let path = Cocoa.NSBezierPath()
     let edge = Rect { x: 0.5, y: 0.5, w: bounds.w - 1.0, h: bounds.h - 1.0 }
     let chrome = Cocoa.rounded(path, move edge, 10.0, 10.0)
-    Cocoa.set_fill(Cocoa.window_background(color))
+    Cocoa.set_fill(color(look.back))
     Cocoa.fill(chrome)
-    Cocoa.set_stroke(Cocoa.separator_color(color))
+    Cocoa.set_stroke(color(look.edge))
     Cocoa.set_line_width(chrome, 1.0)
     Cocoa.stroke(chrome)
 
@@ -184,13 +207,13 @@ priv fn draw(bounds: Rect, rows: Vec<Vec<str>>, selected: u64) -> Vec<Text>
     for i in 0..rows.len() {
         let chosen = i == selected
         if chosen {
-            Cocoa.set_fill(Cocoa.selection(color))
+            Cocoa.set_fill(color(CHOSEN))
             Cocoa.fill(Cocoa.rounded(path, move row_rect(i, bounds.w), 6.0, 6.0))
         }
         let alias_needs = std.f64.ceil(text_width(field(rows[i], 1), .Alias)) + 2.0
         let name_needs = std.f64.ceil(text_width(field(rows[i], 2), .Name)) + 2.0
         for t in place_row(rows[i], i, chosen, bounds.w, alias_needs, name_needs) {
-            let ink = ink(t.column, chosen)
+            let ink = ink(t.column, chosen, look)
             if t.column == .Emoji && is_grey(t.text) {
                 draw_filled(t, ink)
             } else {
@@ -235,15 +258,14 @@ priv fn font(column: Column) -> Option<Obj> needs { Cocoa } {
     }
 }
 
-priv fn ink(column: Column, chosen: bool) -> Obj needs { Cocoa } {
-    let color = Cocoa.NSColor()
+priv fn ink(column: Column, chosen: bool, look: Palette) -> Obj needs { Cocoa } {
+    let white = Cocoa.white(Cocoa.NSColor())
     match (column, chosen) {
-        // For symbols such as ♂. Opaque, because an emoji fades with it.
-        (.Emoji, false) => Cocoa.text_color(color)
-        (.Emoji | .Alias, true) => Cocoa.white(color)
-        (.Alias, false) => Cocoa.label(color)
-        (.Name, true) => Cocoa.with_alpha(Cocoa.white(color), 0.75)
-        (.Name, false) => Cocoa.secondary_label(color)
+        // An emoji takes it for symbols such as ♂. Opaque, or it would fade.
+        (.Emoji | .Alias, false) => color(look.ink)
+        (.Emoji | .Alias, true) => white
+        (.Name, false) => color(look.soft)
+        (.Name, true) => Cocoa.with_alpha(white, 0.75)
     }
 }
 

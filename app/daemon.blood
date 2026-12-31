@@ -105,7 +105,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
         return 2
     }
     write_status(p, "granted")
-    out("🩸 Shortcode is running. Type :smile: anywhere.\n")
+    out("Shortcode is running. Type :smile: anywhere.\n")
     let trigger = shortcode_core.trigger_new(cfg.trigger_char)
     shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
     let hits: Vec<shortcode_core.Hit> = []

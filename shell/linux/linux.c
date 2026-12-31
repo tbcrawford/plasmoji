@@ -627,8 +627,8 @@ static void try_load_xft(void) {
         return;
     Visual *visual = DefaultVisual(g_dpy, screen);
     Colormap cmap = DefaultColormap(g_dpy, screen);
-    if (pl_XftColorAllocName(g_dpy, visual, cmap, "#f2f2f2", &g_xft_fg) &&
-        pl_XftColorAllocName(g_dpy, visual, cmap, "#c9b8e8", &g_xft_alias))
+    if (pl_XftColorAllocName(g_dpy, visual, cmap, "#f1f4fc", &g_xft_fg) &&
+        pl_XftColorAllocName(g_dpy, visual, cmap, "#dce5ff", &g_xft_alias))
         g_xft_colors_ok = 1;
     g_xft_ok = g_xft_colors_ok;
 }
@@ -834,10 +834,10 @@ int shortcode_shell_init(void) {
     g_atom_text_plain =
         XInternAtom(g_dpy, "text/plain;charset=utf-8", False);
 
-    g_bg = alloc_color("#202028", BlackPixel(g_dpy, screen));
-    g_fg = alloc_color("#f2f2f2", WhitePixel(g_dpy, screen));
-    g_sel_bg = alloc_color("#4a3577", g_bg);
-    g_alias_fg = alloc_color("#c9b8e8", g_fg);
+    g_bg = alloc_color("#141824", BlackPixel(g_dpy, screen));
+    g_fg = alloc_color("#f1f4fc", WhitePixel(g_dpy, screen));
+    g_sel_bg = alloc_color("#2c42a3", g_bg);
+    g_alias_fg = alloc_color("#dce5ff", g_fg);
 
     XSetWindowAttributes attrs;
     memset(&attrs, 0, sizeof(attrs));
