@@ -33,7 +33,7 @@ pub struct Mac {
 
     status: Option<Obj> = .None
     pause_item: Option<Obj> = .None
-    drop: Option<Obj> = .None
+    mark: Option<Obj> = .None
     last_app: str = ""
     loan: Option<Loan> = .None
     window: Option<Obj> = .None

@@ -88,13 +88,13 @@ priv fn menu(target: Obj) -> Menu needs { Cocoa } {
 }
 
 /// Black and transparent, so macOS tints it to match the menu bar. Only the
-/// app bundle has it; a bare program shows an emoji instead.
-priv fn droplet() -> Option<Obj> needs { Cocoa } {
-    let image = match Cocoa.image_named(Cocoa.NSImage(), ns("menubar-drop")) {
+/// app bundle has it; a bare program shows text instead.
+priv fn mark() -> Option<Obj> needs { Cocoa } {
+    let image = match Cocoa.image_named(Cocoa.NSImage(), ns("menubar")) {
         .Some(found) => .Some(Cocoa.retain(found))
         .None => {
             let bundle = Cocoa.main_bundle(Cocoa.NSBundle())
-            match Cocoa.resource(bundle, ns("menubar-drop"), ns("png")) {
+            match Cocoa.resource(bundle, ns("menubar"), ns("png")) {
                 .Some(path) => Cocoa.image_file(Cocoa.alloc(Cocoa.NSImage()), path)
                 .None => .None
             }
@@ -110,14 +110,14 @@ priv fn droplet() -> Option<Obj> needs { Cocoa } {
 priv struct Look { title: str, tip: str }
 
 /// "!" while waiting for Accessibility, a pause sign while paused.
-priv fn look(has_drop: bool, waiting: bool, paused: bool) -> Look {
+priv fn look(has_mark: bool, waiting: bool, paused: bool) -> Look {
     if waiting {
-        let title = if has_drop { "!" } else { "🩸!" }
+        let title = if has_mark { "!" } else { ":)!" }
         Look { title, tip: "Shortcode — waiting for Accessibility permission" }
     } else if paused {
         Look { title: "⏸", tip: "Shortcode — paused" }
     } else {
-        Look { title: if has_drop { "" } else { "🩸" }, tip: "Shortcode" }
+        Look { title: if has_mark { "" } else { ":)" }, tip: "Shortcode" }
     }
 }
 
@@ -125,11 +125,11 @@ priv fn refresh_status(cell: u64) needs { Cocoa } {
     let status = read<Option<Obj>>(cell) { m => m.status }
     let .Some(item) = status else { return }
     let .Some(button) = Cocoa.button(item) else { return }
-    let drop = read<Option<Obj>>(cell) { m => m.drop }
-    let now = read<Look>(cell) { m => look(m.drop is .Some(_), m.waiting, m.paused) }
-    Cocoa.set_image(button, drop)
+    let mark = read<Option<Obj>>(cell) { m => m.mark }
+    let now = read<Look>(cell) { m => look(m.mark is .Some(_), m.waiting, m.paused) }
+    Cocoa.set_image(button, mark)
     Cocoa.set_title(button, ns(now.title))
-    if drop is .Some(_) {
+    if mark is .Some(_) {
         // Only the image, or the image left of the title.
         Cocoa.set_image_position(button, if now.title.is_empty() { 1 } else { 2 })
     }
@@ -155,12 +155,12 @@ priv fn set_up_menu(cell: u64) needs { Cocoa, std.Unsafe } {
     let bar = Cocoa.status_bar(Cocoa.NSStatusBar())
     let status = Cocoa.retain(Cocoa.status_item(bar, as_wide_as_needed))
     Cocoa.set_menu(status, made.menu)
-    let drop = droplet()
+    let mark = mark()
     let front = frontmost_id()
     change<()>(cell) { (mut m: Mac) -> () => {
         m.status = .Some(status)
         m.pause_item = .Some(made.pause)
-        m.drop = drop
+        m.mark = mark
         m.last_app = front.clone()
     } }
     refresh_status(cell)

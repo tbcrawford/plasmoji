@@ -107,7 +107,8 @@ output goes in `build/` (gitignored).
   the key script in `shots/demo.blood`; the pictures are the `readme-*`
   scenarios, framed by `scripts/media.swift`. Sample data only.
 - `./tool gen` after changing an SVG in `browse/icons/src/` or
-  `scripts/gen_*.py`.
+  `scripts/gen_*.py`; `./tool gen brand` after changing `assets/*.svg`, the
+  app icon and the menu bar icon.
 - `./tool install` only when the user asks: it replaces the app in
   /Applications.
 

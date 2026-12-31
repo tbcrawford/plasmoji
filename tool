@@ -32,7 +32,8 @@ usage: ./tool <command>
                            again, from the real views (needs ffmpeg)
   version                  print the version, from core/version.blood
   blood [VERSION]          move the pinned Blood compiler (default: latest)
-  gen [data|icons|menubar] regenerate checked-in files (default: data and icons)
+  gen [data|icons|brand]   regenerate checked-in files (default: data and icons);
+                           brand is the app icon and menu bar icon, on macOS
 
 NAME is a scenario, such as settings-narrow; build/INDEX.md lists them.
 TAB is emoji, stats, settings or setup.
@@ -225,7 +226,7 @@ assemble_app() {
             "$window/Contents/MacOS" "$window/Contents/Resources" &&
         cp "$bin/shortcode" "$app/Contents/MacOS/" &&
         cp "$bin/shortcode-browse" "$window/Contents/MacOS/" &&
-        cp assets/Shortcode.icns assets/menubar-drop.png "assets/menubar-drop@2x.png" \
+        cp assets/Shortcode.icns assets/menubar.png "assets/menubar@2x.png" \
             "$app/Contents/Resources/" &&
         cp assets/Shortcode.icns "$window/Contents/Resources/" &&
         write_plist "$app/Contents/Info.plist" "$id" "$name" &&
@@ -1066,8 +1067,13 @@ cmd_gen() {
             python3 scripts/gen_icons.py
             ;;
         data | icons) python3 "scripts/gen_$1.py" ;;
-        menubar) python3 scripts/gen_menubar_icon.py ;; # needs Pillow
-        *) fail "gen takes data, icons or menubar" ;;
+        brand)
+            need_macos "gen brand"
+            mkdir -p "$BUILD/dev"
+            step "build gen_brand" swiftc scripts/gen_brand.swift -o "$BUILD/dev/gen-brand"
+            step "draw the icons" "$BUILD/dev/gen-brand"
+            ;;
+        *) fail "gen takes data, icons or brand" ;;
     esac
 }
 
