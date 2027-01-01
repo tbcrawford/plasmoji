@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 // Watching the keyboard, and typing.
 //
@@ -39,7 +39,7 @@ pub struct Replay {
 /// tap is off, and then the keys behind it must not wait forever.
 priv const REPLAY_LOST: u64 = 1_000_000_000
 
-/// The process PLASMOJI_TARGET_PID confines the daemon to: 0 when it is unset
+/// The process SHORTCODE_TARGET_PID confines the daemon to: 0 when it is unset
 /// (watch every app), -1 when it does not name another live process of this
 /// user.
 priv fn target_pid(value: Option<str>, me: i32) -> i32 needs { Cocoa } {
@@ -107,7 +107,7 @@ priv struct TapView {
 }
 
 @target(os: "macos")
-@c_fn("plasmoji_mac_tap")
+@c_fn("shortcode_mac_tap")
 pub fn on_key(proxy: Option<std.ffi.Ptr<u8>>, kind: u32, event: Obj, ctx: std.ffi.Ptr<u8>) -> Option<Obj>
     needs { Cocoa }
 {

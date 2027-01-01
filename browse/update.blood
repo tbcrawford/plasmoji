@@ -1,4 +1,4 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // Every state change in one exhaustive match. Settings mutate `cfg`
 // and persist immediately; the daemon hot-reloads within ~2 seconds.
@@ -9,7 +9,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     match move msg {
         .Tick => {
             refresh_status(mut s)
-            s.usage = plasmoji_core.stats_parse(
+            s.usage = shortcode_core.stats_parse(
                 std.sys.Fs.read_text(std.path.join(s.dir, "stats.txt")) ?? "",
             )
             match take_tab_request(s.dir.clone()) {
@@ -39,7 +39,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let (hits, _heading) = visible_hits(s)
             if index < hits.len() {
                 let h = hits[index]
-                if copy_to_clipboard(plasmoji_core.hit_insert_text(h)) {
+                if copy_to_clipboard(shortcode_core.hit_insert_text(h)) {
                     s.copied = h.emoji.clone()
                 }
             }
@@ -54,7 +54,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             // no separate Use button to hunt for.
             match first_char(s.trigger_custom.trim()) {
                 .Some(code) => {
-                    if s.trigger_custom.trim().len() == plasmoji_core.encode_codepoint(code).len() {
+                    if s.trigger_custom.trim().len() == shortcode_core.encode_codepoint(code).len() {
                         s.cfg.trigger_char = code
                         save_config(mut s)
                     }
@@ -139,7 +139,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
                 } else {
                     CustomKind.Image
                 }
-                s.custom_alias = plasmoji_core.primary_alias(e)
+                s.custom_alias = shortcode_core.primary_alias(e)
                 s.custom_value = if e.image_path.is_empty() {
                     escape_form(e.insert_text)
                 } else {
@@ -174,7 +174,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
 }
 
 priv fn add_custom(mut s: State) needs { std.sys.Fs } {
-    let alias = plasmoji_core.normalize_query(s.custom_alias)
+    let alias = shortcode_core.normalize_query(s.custom_alias)
     let value = s.custom_value.trim().clone()
     if alias.is_empty() {
         s.form_error = "Give the shortcode a name, like shrug."
@@ -189,7 +189,7 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
         return
     }
     // Saving over an existing alias replaces it: that is the edit flow.
-    let kept: Vec<plasmoji_core.Entry> = []
+    let kept: Vec<shortcode_core.Entry> = []
     for e in s.cfg.custom {
         if !e.aliases.contains(alias) {
             kept.push(e.clone())
@@ -197,8 +197,8 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
     }
     s.cfg.custom = kept
     let is_image = s.custom_kind == CustomKind.Image
-    s.cfg.custom.push(plasmoji_core.Entry {
-        emoji: if is_image { "🖼️" } else { "🩸" },
+    s.cfg.custom.push(shortcode_core.Entry {
+        emoji: if is_image { "🖼️" } else { "📝" },
         aliases: [alias.clone()],
         name: if is_image { "custom image" } else { "custom shortcut" },
         category: "Custom",
@@ -219,11 +219,11 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
 /// The form speaks the same \n / \t / \\ shorthand the storage format
 /// does, so multiline snippets and literal backslashes round-trip.
 priv fn unescape_form(text: str) -> str {
-    plasmoji_core.unescape(text)
+    shortcode_core.unescape(text)
 }
 
 priv fn escape_form(text: str) -> str {
-    plasmoji_core.escape(text)
+    shortcode_core.escape(text)
 }
 
 test "form escaping round-trips multiline snippets and literal backslashes" {

@@ -1,18 +1,18 @@
-namespace plasmoji
+namespace shortcode
 
-// Plasmoji: Slack-style `:shortcode:` emoji in every app, written in
+// Shortcode: Slack-style `:smile:` emoji in every app, written in
 // Blood. No arguments runs the daemon (menu bar on macOS); the window
 // (browse/) is where people configure it. See docs/.
 
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         if std.os.target() is .MacOs {
-            provide { std.Unsafe, plasmoji_shell.mac.Cocoa } {
-                let cell = plasmoji_shell.mac.boot()
-                provide { plasmoji_shell.mac.MacShell(cell) } { run() }
+            provide { std.Unsafe, shortcode_shell.mac.Cocoa } {
+                let cell = shortcode_shell.mac.boot()
+                provide { shortcode_shell.mac.MacShell(cell) } { run() }
             }
         } else {
-            provide { plasmoji_shell.linux.Native, plasmoji_shell.linux.LinuxShell } { run() }
+            provide { shortcode_shell.linux.Native, shortcode_shell.linux.LinuxShell } { run() }
         }
     }
 }
@@ -21,18 +21,18 @@ pub fn out(s: str) needs { std.sys.Stdio } {
     std.sys.Stdio.write_out(s) ?? {}
 }
 
-priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, plasmoji_shell.Shell } {
+priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, shortcode_shell.Shell } {
     let args = std.os.args()
     let cmd = args.get_cloned(0) ?? ""
     match cmd {
         "" | "daemon" => daemon()
         "search" => cli_search(args)
-        "browse" => if plasmoji_shell.Shell.open_browse(true) == 0 { 0 } else { 2 }
+        "browse" => if shortcode_shell.Shell.open_browse(true) == 0 { 0 } else { 2 }
         "stats" => cli_stats()
         "config" => cli_config()
         "doctor" => cli_doctor()
         "version" | "--version" => {
-            out("plasmoji ${plasmoji_core.VERSION}\n")
+            out("shortcode ${shortcode_core.VERSION}\n")
             0
         }
         _ => {
@@ -44,16 +44,16 @@ priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, plasmoji_she
 
 priv fn usage() -> str {
     """
-Plasmoji — type :smile: anywhere, get 😄
+Shortcode — type :smile: anywhere, get 😄
 
 Usage:
-  plasmoji              run the daemon (menu bar)
-  plasmoji browse       open the Plasmoji window (emoji, stats, settings, setup)
-  plasmoji search WORD  print matching emoji
-  plasmoji stats        your most-used emoji (also in the window's Stats tab)
-  plasmoji config       print the settings storage path (edit in Settings tab)
-  plasmoji doctor       check permissions (also live in the Setup tab)
-  plasmoji version
+  shortcode              run the daemon (menu bar)
+  shortcode browse       open the Shortcode window (emoji, stats, settings, setup)
+  shortcode search WORD  print matching emoji
+  shortcode stats        your most-used emoji (also in the window's Stats tab)
+  shortcode config       print the settings storage path (edit in Settings tab)
+  shortcode doctor       check permissions (also live in the Setup tab)
+  shortcode version
 
 While typing: Enter/Tab or the closing : inserts, arrows choose,
 Escape cancels. Everything configurable lives in the window.

@@ -1,6 +1,6 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
-// The Plasmoji window: one state, four tabs. Emoji is the picker,
+// The Shortcode window: one state, four tabs. Emoji is the picker,
 // Stats is the usage story, Settings owns every configuration knob,
 // Setup is first-run onboarding plus diagnostics. The daemon and this
 // window talk through small files in the config directory (status,
@@ -41,8 +41,8 @@ pub enum CustomKind {
 /// truth for settings; every change is serialized straight to storage.
 pub struct State {
     tab: Tab
-    cfg: plasmoji_core.Config
-    entries: Vec<plasmoji_core.Entry>
+    cfg: shortcode_core.Config
+    entries: Vec<shortcode_core.Entry>
     usage: Map<str, u64>
     // Emoji tab
     query: str
@@ -112,7 +112,11 @@ pub enum Msg {
 /// Load config, stats, daemon status, and decide where to land:
 /// an explicit tab request wins, then first-run Setup, else Emoji.
 pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    load_state_in(move config_dir())
+    let dir = config_dir()
+    if (std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? "").is_empty() {
+        adopt_plasmoji_dir(dir)
+    }
+    load_state_in(move dir)
 }
 
 /// `load_state` from a given folder, so the verify harness can load one
@@ -122,7 +126,7 @@ pub fn load_state_in(move dir: str) -> State
 {
     std.sys.Fs.make_dir_all(dir) ?? {}
     let config_path = std.path.join(dir, "config.txt")
-    let cfg = plasmoji_core.config_parse(std.sys.Fs.read_text(config_path) ?? "")
+    let cfg = shortcode_core.config_parse(std.sys.Fs.read_text(config_path) ?? "")
     let onboarded = std.sys.Fs.exists(std.path.join(dir, "onboarded")) ?? false
     let requested = take_tab_request(dir)
     let tab = match requested {
@@ -133,7 +137,7 @@ pub fn load_state_in(move dir: str) -> State
         tab,
         cfg,
         entries: [],
-        usage: plasmoji_core.stats_parse(
+        usage: shortcode_core.stats_parse(
             std.sys.Fs.read_text(std.path.join(dir, "stats.txt")) ?? "",
         ),
         query: "",
@@ -170,7 +174,7 @@ pub fn load_state_in(move dir: str) -> State
 
 /// Built-ins plus the user's customs, in dataset order.
 pub fn rebuild_entries(mut s: State) {
-    let entries = plasmoji_core.builtin_entries()
+    let entries = shortcode_core.builtin_entries()
     for e in s.cfg.custom {
         entries.push(e.clone())
     }
@@ -192,7 +196,7 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
 /// Persist settings. The daemon notices within ~2 seconds and applies
 /// them live; there is no Save button because there is nothing to save.
 pub fn save_config(mut s: State) needs { std.sys.Fs } {
-    write_atomic(s.config_path, plasmoji_core.config_serialize(s.cfg))
+    write_atomic(s.config_path, shortcode_core.config_serialize(s.cfg))
     s.saved_note = "Saved — applies everywhere within a couple of seconds."
 }
 

@@ -1,8 +1,13 @@
-# Plasmoji
+# Shortcode
 
-Rocket-style `:shortcode:` emoji typer in Blood (version pinned in
+Rocket-style emoji typer (`:smile:` becomes 😄) in Blood (version pinned in
 `workspace.blood`).
 macOS first, Linux second. Run `blood guide` for syntax/laws.
+
+Shortcode, with a capital, is the app; a shortcode is what the user types or
+adds. Where a sentence would need both, say "name" or "what you type" for the
+second. The app was called Plasmoji before 0.2.0: that name stays only in the
+code that moves its settings and removes the old app, and as an alias of 🩸.
 
 ## Architecture
 
@@ -10,22 +15,22 @@ Blood workspace, four packages and a program that draws the popup (`shots/`). Sh
 dumb OS glue, in Blood on macOS and in C on Linux; the window owns everything user-facing (no config-file
 editing, no CLI-only data).
 
-- `core/` (`plasmoji_core`, pure, no caps): `entry` (dataset model,
+- `core/` (`shortcode_core`, pure, no caps): `entry` (dataset model,
   skin tones), `data_table` (generated from gemoji by
   `scripts/gen_data.py` — never hand-edit), `search` (ranking, popular
   set, categories), `trigger` (the `:query:` state machine), `config`
   (settings storage format: parse + serialize, round-trip tested),
   `stats` (usage counts).
-- `app/` (`plasmoji`): `main` (entry + dispatch), `daemon` (event loop,
+- `app/` (`shortcode`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status
-  heartbeat, tab requests, onboarded marker).
-- `shell/` (`plasmoji_shell`): `shell` (the `Shell` service and the event
-  protocol), `linux/` (C behind `plasmoji_shell.h`) and `mac/`: `cocoa`
+  heartbeat, tab requests, onboarded marker; moves Plasmoji's folder).
+- `shell/` (`shortcode_shell`): `shell` (the `Shell` service and the event
+  protocol), `linux/` (C behind `shortcode_shell.h`) and `mac/`: `cocoa`
   (every system call, nothing else), `state`, `keys` (event tap, typing),
   `popup` (the view), `panel` (its window and place), `menu`,
   `clipboard` (image pastes), `window` (opening it), `shell` (the layer).
-- `browse/` (`plasmoji_browse`, pkg/ui): `main` (window entry),
+- `browse/` (`shortcode_browse`, pkg/ui): `main` (window entry),
   `state` (Tab/Permission/CustomKind enums, State, Msg, persistence),
   `menu` (the macOS About item; the rest of the menu bar is pkg/ui's),
   `update` (one exhaustive match), `view` (palette, styles, sidebar,
@@ -47,7 +52,7 @@ Settings tab writes, writes a status heartbeat the Setup tab polls,
 drops tab requests for menu items, and opens Setup on first run.
 
 In the macOS bundle the window is a nested app
-(`Contents/Helpers/Plasmoji.app`): macOS reads `LSUIElement`, the menu bar
+(`Contents/Helpers/Shortcode.app`): macOS reads `LSUIElement`, the menu bar
 name and the Dock icon from the bundle a program is in. The daemon opens it
 through LaunchServices, which also brings an open one to the front.
 
@@ -102,7 +107,8 @@ output goes in `build/` (gitignored).
   the key script in `shots/demo.blood`; the pictures are the `readme-*`
   scenarios, framed by `scripts/media.swift`. Sample data only.
 - `./tool gen` after changing an SVG in `browse/icons/src/` or
-  `scripts/gen_*.py`.
+  `scripts/gen_*.py`; `./tool gen brand` after changing the app icon's
+  pictures in `assets/AppIcon.appiconset/`.
 - `./tool install` only when the user asks: it replaces the app in
   /Applications.
 
@@ -133,12 +139,12 @@ How verification works:
 
 Rules for agents:
 
-- Never start the daemon, or `plasmoji doctor`, which opens the same
-  key tap, without `PLASMOJI_TARGET_PID`. It inherits
+- Never start the daemon, or `shortcode doctor`, which opens the same
+  key tap, without `SHORTCODE_TARGET_PID`. It inherits
   your terminal's Accessibility grant and would read everything the
   user types. `./tool run` refuses to when it has no terminal.
-- Never run a built binary without `PLASMOJI_CONFIG_DIR`: it would use
-  the user's real settings and stats. `plasmoji-browse` opens a window
+- Never run a built binary without `SHORTCODE_CONFIG_DIR`: it would use
+  the user's real settings and stats. `shortcode-browse` opens a window
   for any argument it does not know, `--help` included; to render
   without one, pass `--headless-render FILE.png --frames 2`.
 - Run `blood check` alone before starting other `blood` commands in

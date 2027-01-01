@@ -1,411 +1,413 @@
 emoji-people: A category with long names
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 720x640 on #111113
-  group 0,0 160x640 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+group 0,0 720x640 on #0f121a
+  group 0,0 160x640 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
-    button 12,85 136x32 on #441723
+    button 12,85 136x32 on #20294b
       (shape) 20,93 16x16
       text "Emoji" 44,93 34.5x15.5 13pt semibold #ffffff
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
     button 12,157 136x32
       (shape) 20,165 16x16
-      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
     button 12,193 136x32
       (shape) 20,201 16x16
-      text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
+      text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
     (shape) 12,229 136x352
     group 12,585 136x22
-      text "●" 20,589 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,589.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,611 71x13 11pt regular #a1a1aa
+      text "●" 20,589 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,589.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #9aa4bd
   group 160,0 560x640
     group 184,24 512x32
       (shape) 184,32 16x16
-      text field "Search emoji… try smile, launch, blood" 208,24 488x32 13pt regular on #18181b border 1 #27272a
+      text field "Search emoji… try smile, launch, blood" 208,24 488x32 13pt regular on #171c28 border 1 #272f42
     group 184,68 512x26
-      button "✨ For you" 184,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "😄 Smileys" 314,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "👋 People" 444,68 122x26 12pt semibold #ffffff on #18181b border 1 #fb2c5d
-      button "🐶 Animals" 574,68 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "✨ For you" 184,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "😄 Smileys" 314,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "👋 People" 444,68 122x26 12pt semibold #ffffff on #171c28 border 1 #5b7cfa
+      button "🐶 Animals" 574,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
     group 184,106 512x26
-      button "🍕 Food" 184,106 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "🚀 Travel" 314,106 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "⚽ Activities" 444,106 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "💡 Objects" 574,106 122x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "🍕 Food" 184,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "🚀 Travel" 314,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "⚽ Activities" 444,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "💡 Objects" 574,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
     group 184,144.5 512x26
-      button "❤️ Symbols" 184,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "🏳️ Flags" 357.5,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
-      button "🩸 Custom" 530.5,144.5 165.5x26 12pt medium #a1a1aa on #18181b border 1 #27272a
+      button "❤️ Symbols" 184,144.5 165.5x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "🏳️ Flags" 357.5,144.5 165.5x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "Custom" 530.5,144.5 165.5x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
     group 184,182.5 512x17.5
-      text "People & Body" 184,182.5 103.5x17.5 15pt semibold
+      text "People & Body" 184,182.5 103.5x17.5 15pt semibold #f1f4fc
       (shape) 295.5,182.5 260.5x17.5
-      text "120 shown · click to copy" 564,185 132x13 11pt regular #a1a1aa
+      text "120 shown · click to copy" 564,185 132x13 11pt regular #9aa4bd
     scroll area 184,212 512x408
       grid 184,212 512x1491.5
-        button 184,212 78.5x67 on #18181b
+        button 184,212 78.5x67 on #171c28
           text "👋🏽" 207.5,220 32x33 28pt regular
-          text ":wave:" 188,257 70.5x14 11pt regular #a1a1aa
-        button 270.5,212 78.5x67 on #18181b
+          text ":wave:" 188,257 70.5x14 11pt regular #9aa4bd
+        button 270.5,212 78.5x67 on #171c28
           text "🤚🏽" 294,220 32x33 28pt regular
-          text ":raised_back_of_hand:" 274.5,257 70.5x14 11pt regular #a1a1aa
-        button 357.5,212 78.5x67 on #18181b
+          text ":raised_back_of_hand:" 274.5,257 70.5x14 11pt regular #9aa4bd
+        button 357.5,212 78.5x67 on #171c28
           text "🖐🏽" 380.5,220 32x33 28pt regular
-          text ":raised_hand_with_fingers_splayed:" 361.5,257 70.5x14 11pt regular #a1a1aa
-        button 444,212 78.5x67 on #18181b
+          text ":raised_hand_with_fingers_splayed:" 361.5,257 70.5x14 11pt regular #9aa4bd
+        button 444,212 78.5x67 on #171c28
           text "✋🏽" 467.5,220 32x33 28pt regular
-          text ":hand:" 448,257 70.5x14 11pt regular #a1a1aa
-        button 530.5,212 78.5x67 on #18181b
+          text ":hand:" 448,257 70.5x14 11pt regular #9aa4bd
+        button 530.5,212 78.5x67 on #171c28
           text "🖖🏽" 554,220 32x33 28pt regular
-          text ":vulcan_salute:" 534.5,257 70.5x14 11pt regular #a1a1aa
-        button 617.5,212 78.5x67 on #18181b
+          text ":vulcan_salute:" 534.5,257 70.5x14 11pt regular #9aa4bd
+        button 617.5,212 78.5x67 on #171c28
           text "🫱🏽" 640.5,220 32x33 28pt regular
-          text ":rightwards_hand:" 621.5,257 70.5x14 11pt regular #a1a1aa
-        button 184,287 78.5x67 on #18181b
+          text ":rightwards_hand:" 621.5,257 70.5x14 11pt regular #9aa4bd
+        button 184,287 78.5x67 on #171c28
           text "🫲🏽" 207.5,295 32x33 28pt regular
-          text ":leftwards_hand:" 188,332 70.5x14 11pt regular #a1a1aa
-        button 270.5,287 78.5x67 on #18181b
+          text ":leftwards_hand:" 188,332 70.5x14 11pt regular #9aa4bd
+        button 270.5,287 78.5x67 on #171c28
           text "🫳🏽" 294,295 32x33 28pt regular
-          text ":palm_down_hand:" 274.5,332 70.5x14 11pt regular #a1a1aa
-        button 357.5,287 78.5x67 on #18181b
+          text ":palm_down_hand:" 274.5,332 70.5x14 11pt regular #9aa4bd
+        button 357.5,287 78.5x67 on #171c28
           text "🫴🏽" 380.5,295 32x33 28pt regular
-          text ":palm_up_hand:" 361.5,332 70.5x14 11pt regular #a1a1aa
-        button 444,287 78.5x67 on #18181b
+          text ":palm_up_hand:" 361.5,332 70.5x14 11pt regular #9aa4bd
+        button 444,287 78.5x67 on #171c28
           text "🫷🏽" 467.5,295 32x33 28pt regular
-          text ":leftwards_pushing_hand:" 448,332 70.5x14 11pt regular #a1a1aa
-        button 530.5,287 78.5x67 on #18181b
+          text ":leftwards_pushing_hand:" 448,332 70.5x14 11pt regular #9aa4bd
+        button 530.5,287 78.5x67 on #171c28
           text "🫸🏽" 554,295 32x33 28pt regular
-          text ":rightwards_pushing_hand:" 534.5,332 70.5x14 11pt regular #a1a1aa
-        button 617.5,287 78.5x67 on #18181b
+          text ":rightwards_pushing_hand:" 534.5,332 70.5x14 11pt regular #9aa4bd
+        button 617.5,287 78.5x67 on #171c28
           text "👌🏽" 640.5,295 32x33 28pt regular
-          text ":ok_hand:" 621.5,332 70.5x14 11pt regular #a1a1aa
-        button 184,362 78.5x67 on #18181b
+          text ":ok_hand:" 621.5,332 70.5x14 11pt regular #9aa4bd
+        button 184,362 78.5x67 on #171c28
           text "🤌🏽" 207.5,370 32x33 28pt regular
-          text ":pinched_fingers:" 188,407 70.5x14 11pt regular #a1a1aa
-        button 270.5,362 78.5x67 on #18181b
+          text ":pinched_fingers:" 188,407 70.5x14 11pt regular #9aa4bd
+        button 270.5,362 78.5x67 on #171c28
           text "🤏🏽" 294,370 32x33 28pt regular
-          text ":pinching_hand:" 274.5,407 70.5x14 11pt regular #a1a1aa
-        button 357.5,362 78.5x67 on #18181b
+          text ":pinching_hand:" 274.5,407 70.5x14 11pt regular #9aa4bd
+        button 357.5,362 78.5x67 on #171c28
           text "✌🏽" 380.5,370 32x33 28pt regular
-          text ":v:" 361.5,407 70.5x14 11pt regular #a1a1aa
-        button 444,362 78.5x67 on #18181b
+          text ":v:" 361.5,407 70.5x14 11pt regular #9aa4bd
+        button 444,362 78.5x67 on #171c28
           text "🤞🏽" 467.5,370 32x33 28pt regular
-          text ":crossed_fingers:" 448,407 70.5x14 11pt regular #a1a1aa
-        button 530.5,362 78.5x67 on #18181b
+          text ":crossed_fingers:" 448,407 70.5x14 11pt regular #9aa4bd
+        button 530.5,362 78.5x67 on #171c28
           text "🫰🏽" 554,370 32x33 28pt regular
-          text ":hand_with_index_finger_and_thumb_crossed:" 534.5,407 70.5x14 11pt regular #a1a1aa
-        button 617.5,362 78.5x67 on #18181b
+          text ":hand_with_index_finger_and_thumb_crossed:" 534.5,407 70.5x14 11pt regular #9aa4bd
+        button 617.5,362 78.5x67 on #171c28
           text "🤟🏽" 640.5,370 32x33 28pt regular
-          text ":love_you_gesture:" 621.5,407 70.5x14 11pt regular #a1a1aa
-        button 184,437 78.5x67 on #18181b
+          text ":love_you_gesture:" 621.5,407 70.5x14 11pt regular #9aa4bd
+        button 184,437 78.5x67 on #171c28
           text "🤘🏽" 207.5,445 32x33 28pt regular
-          text ":metal:" 188,482 70.5x14 11pt regular #a1a1aa
-        button 270.5,437 78.5x67 on #18181b
+          text ":metal:" 188,482 70.5x14 11pt regular #9aa4bd
+        button 270.5,437 78.5x67 on #171c28
           text "🤙🏽" 294,445 32x33 28pt regular
-          text ":call_me_hand:" 274.5,482 70.5x14 11pt regular #a1a1aa
-        button 357.5,437 78.5x67 on #18181b
+          text ":call_me_hand:" 274.5,482 70.5x14 11pt regular #9aa4bd
+        button 357.5,437 78.5x67 on #171c28
           text "👈🏽" 380.5,445 32x33 28pt regular
-          text ":point_left:" 361.5,482 70.5x14 11pt regular #a1a1aa
-        button 444,437 78.5x67 on #18181b
+          text ":point_left:" 361.5,482 70.5x14 11pt regular #9aa4bd
+        button 444,437 78.5x67 on #171c28
           text "👉🏽" 467.5,445 32x33 28pt regular
-          text ":point_right:" 448,482 70.5x14 11pt regular #a1a1aa
-        button 530.5,437 78.5x67 on #18181b
+          text ":point_right:" 448,482 70.5x14 11pt regular #9aa4bd
+        button 530.5,437 78.5x67 on #171c28
           text "👆🏽" 554,445 32x33 28pt regular
-          text ":point_up_2:" 534.5,482 70.5x14 11pt regular #a1a1aa
-        button 617.5,437 78.5x67 on #18181b
+          text ":point_up_2:" 534.5,482 70.5x14 11pt regular #9aa4bd
+        button 617.5,437 78.5x67 on #171c28
           text "🖕🏽" 640.5,445 32x33 28pt regular
-          text ":middle_finger:" 621.5,482 70.5x14 11pt regular #a1a1aa
-        button 184,512 78.5x67 on #18181b
+          text ":middle_finger:" 621.5,482 70.5x14 11pt regular #9aa4bd
+        button 184,512 78.5x67 on #171c28
           text "👇🏽" 207.5,520 32x33 28pt regular
-          text ":point_down:" 188,557 70.5x14 11pt regular #a1a1aa
-        button 270.5,512 78.5x67 on #18181b
+          text ":point_down:" 188,557 70.5x14 11pt regular #9aa4bd
+        button 270.5,512 78.5x67 on #171c28
           text "☝🏽" 294,520 32x33 28pt regular
-          text ":point_up:" 274.5,557 70.5x14 11pt regular #a1a1aa
-        button 357.5,512 78.5x67 on #18181b
+          text ":point_up:" 274.5,557 70.5x14 11pt regular #9aa4bd
+        button 357.5,512 78.5x67 on #171c28
           text "🫵🏽" 380.5,520 32x33 28pt regular
-          text ":index_pointing_at_the_viewer:" 361.5,557 70.5x14 11pt regular #a1a1aa
-        button 444,512 78.5x67 on #18181b
+          text ":index_pointing_at_the_viewer:" 361.5,557 70.5x14 11pt regular #9aa4bd
+        button 444,512 78.5x67 on #171c28
           text "👍🏽" 467.5,520 32x33 28pt regular
-          text ":+1:" 448,557 70.5x14 11pt regular #a1a1aa
-        button 530.5,512 78.5x67 on #18181b
+          text ":+1:" 448,557 70.5x14 11pt regular #9aa4bd
+        button 530.5,512 78.5x67 on #171c28
           text "👎🏽" 554,520 32x33 28pt regular
-          text ":-1:" 534.5,557 70.5x14 11pt regular #a1a1aa
-        button 617.5,512 78.5x67 on #18181b
+          text ":-1:" 534.5,557 70.5x14 11pt regular #9aa4bd
+        button 617.5,512 78.5x67 on #171c28
           text "✊🏽" 640.5,520 32x33 28pt regular
-          text ":fist_raised:" 621.5,557 70.5x14 11pt regular #a1a1aa
-        button 184,587 78.5x67 on #18181b
+          text ":fist_raised:" 621.5,557 70.5x14 11pt regular #9aa4bd
+        button 184,587 78.5x67 on #171c28
           text "👊🏽" 207.5,595 32x33 28pt regular
-          text ":fist_oncoming:" 188,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,587 78.5x67 on #18181b
+          text ":fist_oncoming:" 188,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,587 78.5x67 on #171c28
           text "🤛🏽" 294,595 32x33 28pt regular
-          text ":fist_left:" 274.5,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,587 78.5x67 on #18181b
+          text ":fist_left:" 274.5,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,587 78.5x67 on #171c28
           text "🤜🏽" 380.5,595 32x33 28pt regular
-          text ":fist_right:" 361.5,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,587 78.5x67 on #18181b
+          text ":fist_right:" 361.5,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,587 78.5x67 on #171c28
           text "👏🏽" 467.5,595 32x33 28pt regular
-          text ":clap:" 448,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,587 78.5x67 on #18181b
+          text ":clap:" 448,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,587 78.5x67 on #171c28
           text "🙌🏽" 554,595 32x33 28pt regular
-          text ":raised_hands:" 534.5,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,587 78.5x67 on #18181b
+          text ":raised_hands:" 534.5,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,587 78.5x67 on #171c28
           text "🫶🏽" 640.5,595 32x33 28pt regular
-          text ":heart_hands:" 621.5,632 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,662 78.5x67 out of view on #18181b
+          text ":heart_hands:" 621.5,632 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,662 78.5x67 out of view on #171c28
           text "👐🏽" 207.5,670 32x33 out of view 28pt regular
-          text ":open_hands:" 188,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,662 78.5x67 out of view on #18181b
+          text ":open_hands:" 188,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,662 78.5x67 out of view on #171c28
           text "🤲🏽" 294,670 32x33 out of view 28pt regular
-          text ":palms_up_together:" 274.5,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,662 78.5x67 out of view on #18181b
+          text ":palms_up_together:" 274.5,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,662 78.5x67 out of view on #171c28
           text "🤝🏽" 380.5,670 32x33 out of view 28pt regular
-          text ":handshake:" 361.5,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,662 78.5x67 out of view on #18181b
+          text ":handshake:" 361.5,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,662 78.5x67 out of view on #171c28
           text "🙏🏽" 467.5,670 32x33 out of view 28pt regular
-          text ":pray:" 448,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,662 78.5x67 out of view on #18181b
+          text ":pray:" 448,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,662 78.5x67 out of view on #171c28
           text "✍🏽" 554,670 32x33 out of view 28pt regular
-          text ":writing_hand:" 534.5,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,662 78.5x67 out of view on #18181b
+          text ":writing_hand:" 534.5,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,662 78.5x67 out of view on #171c28
           text "💅🏽" 640.5,670 32x33 out of view 28pt regular
-          text ":nail_care:" 621.5,707 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,737 78.5x67 out of view on #18181b
+          text ":nail_care:" 621.5,707 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,737 78.5x67 out of view on #171c28
           text "🤳🏽" 207.5,745 32x33 out of view 28pt regular
-          text ":selfie:" 188,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,737 78.5x67 out of view on #18181b
+          text ":selfie:" 188,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,737 78.5x67 out of view on #171c28
           text "💪🏽" 294,745 32x33 out of view 28pt regular
-          text ":muscle:" 274.5,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,737 78.5x67 out of view on #18181b
+          text ":muscle:" 274.5,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,737 78.5x67 out of view on #171c28
           text "🦾" 380.5,745 32x33 out of view 28pt regular
-          text ":mechanical_arm:" 361.5,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,737 78.5x67 out of view on #18181b
+          text ":mechanical_arm:" 361.5,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,737 78.5x67 out of view on #171c28
           text "🦿" 467.5,745 32x33 out of view 28pt regular
-          text ":mechanical_leg:" 448,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,737 78.5x67 out of view on #18181b
+          text ":mechanical_leg:" 448,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,737 78.5x67 out of view on #171c28
           text "🦵🏽" 554,745 32x33 out of view 28pt regular
-          text ":leg:" 534.5,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,737 78.5x67 out of view on #18181b
+          text ":leg:" 534.5,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,737 78.5x67 out of view on #171c28
           text "🦶🏽" 640.5,745 32x33 out of view 28pt regular
-          text ":foot:" 621.5,782 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,812 78.5x67 out of view on #18181b
+          text ":foot:" 621.5,782 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,812 78.5x67 out of view on #171c28
           text "👂🏽" 207.5,820 32x33 out of view 28pt regular
-          text ":ear:" 188,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,812 78.5x67 out of view on #18181b
+          text ":ear:" 188,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,812 78.5x67 out of view on #171c28
           text "🦻🏽" 294,820 32x33 out of view 28pt regular
-          text ":ear_with_hearing_aid:" 274.5,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,812 78.5x67 out of view on #18181b
+          text ":ear_with_hearing_aid:" 274.5,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,812 78.5x67 out of view on #171c28
           text "👃🏽" 380.5,820 32x33 out of view 28pt regular
-          text ":nose:" 361.5,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,812 78.5x67 out of view on #18181b
+          text ":nose:" 361.5,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,812 78.5x67 out of view on #171c28
           text "🧠" 467.5,820 32x33 out of view 28pt regular
-          text ":brain:" 448,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,812 78.5x67 out of view on #18181b
+          text ":brain:" 448,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,812 78.5x67 out of view on #171c28
           text "🫀" 554,820 32x33 out of view 28pt regular
-          text ":anatomical_heart:" 534.5,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,812 78.5x67 out of view on #18181b
+          text ":anatomical_heart:" 534.5,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,812 78.5x67 out of view on #171c28
           text "🫁" 640.5,820 32x33 out of view 28pt regular
-          text ":lungs:" 621.5,857 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,887 78.5x67 out of view on #18181b
+          text ":lungs:" 621.5,857 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,887 78.5x67 out of view on #171c28
           text "🦷" 207.5,895 32x33 out of view 28pt regular
-          text ":tooth:" 188,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,887 78.5x67 out of view on #18181b
+          text ":tooth:" 188,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,887 78.5x67 out of view on #171c28
           text "🦴" 294,895 32x33 out of view 28pt regular
-          text ":bone:" 274.5,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,887 78.5x67 out of view on #18181b
+          text ":bone:" 274.5,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,887 78.5x67 out of view on #171c28
           text "👀" 380.5,895 32x33 out of view 28pt regular
-          text ":eyes:" 361.5,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,887 78.5x67 out of view on #18181b
+          text ":eyes:" 361.5,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,887 78.5x67 out of view on #171c28
           text "👁️" 467.5,895 32x33 out of view 28pt regular
-          text ":eye:" 448,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,887 78.5x67 out of view on #18181b
+          text ":eye:" 448,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,887 78.5x67 out of view on #171c28
           text "👅" 554,895 32x33 out of view 28pt regular
-          text ":tongue:" 534.5,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,887 78.5x67 out of view on #18181b
+          text ":tongue:" 534.5,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,887 78.5x67 out of view on #171c28
           text "👄" 640.5,895 32x33 out of view 28pt regular
-          text ":lips:" 621.5,932 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,962 78.5x67 out of view on #18181b
+          text ":lips:" 621.5,932 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,962 78.5x67 out of view on #171c28
           text "🫦" 207.5,970 32x33 out of view 28pt regular
-          text ":biting_lip:" 188,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,962 78.5x67 out of view on #18181b
+          text ":biting_lip:" 188,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,962 78.5x67 out of view on #171c28
           text "👶🏽" 294,970 32x33 out of view 28pt regular
-          text ":baby:" 274.5,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,962 78.5x67 out of view on #18181b
+          text ":baby:" 274.5,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,962 78.5x67 out of view on #171c28
           text "🧒🏽" 380.5,970 32x33 out of view 28pt regular
-          text ":child:" 361.5,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,962 78.5x67 out of view on #18181b
+          text ":child:" 361.5,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,962 78.5x67 out of view on #171c28
           text "👦🏽" 467.5,970 32x33 out of view 28pt regular
-          text ":boy:" 448,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,962 78.5x67 out of view on #18181b
+          text ":boy:" 448,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,962 78.5x67 out of view on #171c28
           text "👧🏽" 554,970 32x33 out of view 28pt regular
-          text ":girl:" 534.5,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,962 78.5x67 out of view on #18181b
+          text ":girl:" 534.5,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,962 78.5x67 out of view on #171c28
           text "🧑🏽" 640.5,970 32x33 out of view 28pt regular
-          text ":adult:" 621.5,1007 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1037 78.5x67 out of view on #18181b
+          text ":adult:" 621.5,1007 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1037 78.5x67 out of view on #171c28
           text "👱🏽" 207.5,1045 32x33 out of view 28pt regular
-          text ":blond_haired_person:" 188,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1037 78.5x67 out of view on #18181b
+          text ":blond_haired_person:" 188,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1037 78.5x67 out of view on #171c28
           text "👨🏽" 294,1045 32x33 out of view 28pt regular
-          text ":man:" 274.5,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1037 78.5x67 out of view on #18181b
+          text ":man:" 274.5,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1037 78.5x67 out of view on #171c28
           text "🧔🏽" 380.5,1045 32x33 out of view 28pt regular
-          text ":bearded_person:" 361.5,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1037 78.5x67 out of view on #18181b
+          text ":bearded_person:" 361.5,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1037 78.5x67 out of view on #171c28
           text "🧔🏽‍♂️" 467.5,1045 32x33 out of view 28pt regular
-          text ":man_beard:" 448,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1037 78.5x67 out of view on #18181b
+          text ":man_beard:" 448,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1037 78.5x67 out of view on #171c28
           text "🧔🏽‍♀️" 554,1045 32x33 out of view 28pt regular
-          text ":woman_beard:" 534.5,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1037 78.5x67 out of view on #18181b
+          text ":woman_beard:" 534.5,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1037 78.5x67 out of view on #171c28
           text "👨🏽‍🦰" 640.5,1045 32x33 out of view 28pt regular
-          text ":red_haired_man:" 621.5,1082 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1112 78.5x67 out of view on #18181b
+          text ":red_haired_man:" 621.5,1082 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1112 78.5x67 out of view on #171c28
           text "👨🏽‍🦱" 207.5,1120 32x33 out of view 28pt regular
-          text ":curly_haired_man:" 188,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1112 78.5x67 out of view on #18181b
+          text ":curly_haired_man:" 188,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1112 78.5x67 out of view on #171c28
           text "👨🏽‍🦳" 294,1120 32x33 out of view 28pt regular
-          text ":white_haired_man:" 274.5,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1112 78.5x67 out of view on #18181b
+          text ":white_haired_man:" 274.5,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1112 78.5x67 out of view on #171c28
           text "👨🏽‍🦲" 380.5,1120 32x33 out of view 28pt regular
-          text ":bald_man:" 361.5,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1112 78.5x67 out of view on #18181b
+          text ":bald_man:" 361.5,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1112 78.5x67 out of view on #171c28
           text "👩🏽" 467.5,1120 32x33 out of view 28pt regular
-          text ":woman:" 448,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1112 78.5x67 out of view on #18181b
+          text ":woman:" 448,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1112 78.5x67 out of view on #171c28
           text "👩🏽‍🦰" 554,1120 32x33 out of view 28pt regular
-          text ":red_haired_woman:" 534.5,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1112 78.5x67 out of view on #18181b
+          text ":red_haired_woman:" 534.5,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1112 78.5x67 out of view on #171c28
           text "🧑🏽‍🦰" 640.5,1120 32x33 out of view 28pt regular
-          text ":person_red_hair:" 621.5,1157 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1187 78.5x67 out of view on #18181b
+          text ":person_red_hair:" 621.5,1157 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1187 78.5x67 out of view on #171c28
           text "👩🏽‍🦱" 207.5,1195 32x33 out of view 28pt regular
-          text ":curly_haired_woman:" 188,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1187 78.5x67 out of view on #18181b
+          text ":curly_haired_woman:" 188,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1187 78.5x67 out of view on #171c28
           text "🧑🏽‍🦱" 294,1195 32x33 out of view 28pt regular
-          text ":person_curly_hair:" 274.5,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1187 78.5x67 out of view on #18181b
+          text ":person_curly_hair:" 274.5,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1187 78.5x67 out of view on #171c28
           text "👩🏽‍🦳" 380.5,1195 32x33 out of view 28pt regular
-          text ":white_haired_woman:" 361.5,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1187 78.5x67 out of view on #18181b
+          text ":white_haired_woman:" 361.5,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1187 78.5x67 out of view on #171c28
           text "🧑🏽‍🦳" 467.5,1195 32x33 out of view 28pt regular
-          text ":person_white_hair:" 448,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1187 78.5x67 out of view on #18181b
+          text ":person_white_hair:" 448,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1187 78.5x67 out of view on #171c28
           text "👩🏽‍🦲" 554,1195 32x33 out of view 28pt regular
-          text ":bald_woman:" 534.5,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1187 78.5x67 out of view on #18181b
+          text ":bald_woman:" 534.5,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1187 78.5x67 out of view on #171c28
           text "🧑🏽‍🦲" 640.5,1195 32x33 out of view 28pt regular
-          text ":person_bald:" 621.5,1231.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1261.5 78.5x67 out of view on #18181b
+          text ":person_bald:" 621.5,1231.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1261.5 78.5x67 out of view on #171c28
           text "👱🏽‍♀️" 207.5,1269.5 32x33 out of view 28pt regular
-          text ":blond_haired_woman:" 188,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1261.5 78.5x67 out of view on #18181b
+          text ":blond_haired_woman:" 188,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1261.5 78.5x67 out of view on #171c28
           text "👱🏽‍♂️" 294,1269.5 32x33 out of view 28pt regular
-          text ":blond_haired_man:" 274.5,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1261.5 78.5x67 out of view on #18181b
+          text ":blond_haired_man:" 274.5,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1261.5 78.5x67 out of view on #171c28
           text "🧓🏽" 380.5,1269.5 32x33 out of view 28pt regular
-          text ":older_adult:" 361.5,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1261.5 78.5x67 out of view on #18181b
+          text ":older_adult:" 361.5,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1261.5 78.5x67 out of view on #171c28
           text "👴🏽" 467.5,1269.5 32x33 out of view 28pt regular
-          text ":older_man:" 448,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1261.5 78.5x67 out of view on #18181b
+          text ":older_man:" 448,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1261.5 78.5x67 out of view on #171c28
           text "👵🏽" 554,1269.5 32x33 out of view 28pt regular
-          text ":older_woman:" 534.5,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1261.5 78.5x67 out of view on #18181b
+          text ":older_woman:" 534.5,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1261.5 78.5x67 out of view on #171c28
           text "🙍🏽" 640.5,1269.5 32x33 out of view 28pt regular
-          text ":frowning_person:" 621.5,1306.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1336.5 78.5x67 out of view on #18181b
+          text ":frowning_person:" 621.5,1306.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1336.5 78.5x67 out of view on #171c28
           text "🙍🏽‍♂️" 207.5,1344.5 32x33 out of view 28pt regular
-          text ":frowning_man:" 188,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1336.5 78.5x67 out of view on #18181b
+          text ":frowning_man:" 188,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1336.5 78.5x67 out of view on #171c28
           text "🙍🏽‍♀️" 294,1344.5 32x33 out of view 28pt regular
-          text ":frowning_woman:" 274.5,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1336.5 78.5x67 out of view on #18181b
+          text ":frowning_woman:" 274.5,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1336.5 78.5x67 out of view on #171c28
           text "🙎🏽" 380.5,1344.5 32x33 out of view 28pt regular
-          text ":pouting_face:" 361.5,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1336.5 78.5x67 out of view on #18181b
+          text ":pouting_face:" 361.5,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1336.5 78.5x67 out of view on #171c28
           text "🙎🏽‍♂️" 467.5,1344.5 32x33 out of view 28pt regular
-          text ":pouting_man:" 448,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1336.5 78.5x67 out of view on #18181b
+          text ":pouting_man:" 448,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1336.5 78.5x67 out of view on #171c28
           text "🙎🏽‍♀️" 554,1344.5 32x33 out of view 28pt regular
-          text ":pouting_woman:" 534.5,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1336.5 78.5x67 out of view on #18181b
+          text ":pouting_woman:" 534.5,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1336.5 78.5x67 out of view on #171c28
           text "🙅🏽" 640.5,1344.5 32x33 out of view 28pt regular
-          text ":no_good:" 621.5,1381.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1411.5 78.5x67 out of view on #18181b
+          text ":no_good:" 621.5,1381.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1411.5 78.5x67 out of view on #171c28
           text "🙅🏽‍♂️" 207.5,1419.5 32x33 out of view 28pt regular
-          text ":no_good_man:" 188,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1411.5 78.5x67 out of view on #18181b
+          text ":no_good_man:" 188,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1411.5 78.5x67 out of view on #171c28
           text "🙅🏽‍♀️" 294,1419.5 32x33 out of view 28pt regular
-          text ":no_good_woman:" 274.5,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1411.5 78.5x67 out of view on #18181b
+          text ":no_good_woman:" 274.5,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1411.5 78.5x67 out of view on #171c28
           text "🙆🏽" 380.5,1419.5 32x33 out of view 28pt regular
-          text ":ok_person:" 361.5,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1411.5 78.5x67 out of view on #18181b
+          text ":ok_person:" 361.5,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1411.5 78.5x67 out of view on #171c28
           text "🙆🏽‍♂️" 467.5,1419.5 32x33 out of view 28pt regular
-          text ":ok_man:" 448,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1411.5 78.5x67 out of view on #18181b
+          text ":ok_man:" 448,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1411.5 78.5x67 out of view on #171c28
           text "🙆🏽‍♀️" 554,1419.5 32x33 out of view 28pt regular
-          text ":ok_woman:" 534.5,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1411.5 78.5x67 out of view on #18181b
+          text ":ok_woman:" 534.5,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1411.5 78.5x67 out of view on #171c28
           text "💁🏽" 640.5,1419.5 32x33 out of view 28pt regular
-          text ":tipping_hand_person:" 621.5,1456.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1486.5 78.5x67 out of view on #18181b
+          text ":tipping_hand_person:" 621.5,1456.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1486.5 78.5x67 out of view on #171c28
           text "💁🏽‍♂️" 207.5,1494.5 32x33 out of view 28pt regular
-          text ":tipping_hand_man:" 188,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1486.5 78.5x67 out of view on #18181b
+          text ":tipping_hand_man:" 188,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1486.5 78.5x67 out of view on #171c28
           text "💁🏽‍♀️" 294,1494.5 32x33 out of view 28pt regular
-          text ":tipping_hand_woman:" 274.5,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1486.5 78.5x67 out of view on #18181b
+          text ":tipping_hand_woman:" 274.5,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1486.5 78.5x67 out of view on #171c28
           text "🙋🏽" 380.5,1494.5 32x33 out of view 28pt regular
-          text ":raising_hand:" 361.5,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1486.5 78.5x67 out of view on #18181b
+          text ":raising_hand:" 361.5,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1486.5 78.5x67 out of view on #171c28
           text "🙋🏽‍♂️" 467.5,1494.5 32x33 out of view 28pt regular
-          text ":raising_hand_man:" 448,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1486.5 78.5x67 out of view on #18181b
+          text ":raising_hand_man:" 448,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1486.5 78.5x67 out of view on #171c28
           text "🙋🏽‍♀️" 554,1494.5 32x33 out of view 28pt regular
-          text ":raising_hand_woman:" 534.5,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1486.5 78.5x67 out of view on #18181b
+          text ":raising_hand_woman:" 534.5,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1486.5 78.5x67 out of view on #171c28
           text "🧏🏽" 640.5,1494.5 32x33 out of view 28pt regular
-          text ":deaf_person:" 621.5,1531.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1561.5 78.5x67 out of view on #18181b
+          text ":deaf_person:" 621.5,1531.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1561.5 78.5x67 out of view on #171c28
           text "🧏🏽‍♂️" 207.5,1569.5 32x33 out of view 28pt regular
-          text ":deaf_man:" 188,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1561.5 78.5x67 out of view on #18181b
+          text ":deaf_man:" 188,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1561.5 78.5x67 out of view on #171c28
           text "🧏🏽‍♀️" 294,1569.5 32x33 out of view 28pt regular
-          text ":deaf_woman:" 274.5,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1561.5 78.5x67 out of view on #18181b
+          text ":deaf_woman:" 274.5,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1561.5 78.5x67 out of view on #171c28
           text "🙇🏽" 380.5,1569.5 32x33 out of view 28pt regular
-          text ":bow:" 361.5,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1561.5 78.5x67 out of view on #18181b
+          text ":bow:" 361.5,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1561.5 78.5x67 out of view on #171c28
           text "🙇🏽‍♂️" 467.5,1569.5 32x33 out of view 28pt regular
-          text ":bowing_man:" 448,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1561.5 78.5x67 out of view on #18181b
+          text ":bowing_man:" 448,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1561.5 78.5x67 out of view on #171c28
           text "🙇🏽‍♀️" 554,1569.5 32x33 out of view 28pt regular
-          text ":bowing_woman:" 534.5,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1561.5 78.5x67 out of view on #18181b
+          text ":bowing_woman:" 534.5,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1561.5 78.5x67 out of view on #171c28
           text "🤦🏽" 640.5,1569.5 32x33 out of view 28pt regular
-          text ":facepalm:" 621.5,1606.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 184,1636.5 78.5x67 out of view on #18181b
+          text ":facepalm:" 621.5,1606.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 184,1636.5 78.5x67 out of view on #171c28
           text "🤦🏽‍♂️" 207.5,1644.5 32x33 out of view 28pt regular
-          text ":man_facepalming:" 188,1681.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 270.5,1636.5 78.5x67 out of view on #18181b
+          text ":man_facepalming:" 188,1681.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 270.5,1636.5 78.5x67 out of view on #171c28
           text "🤦🏽‍♀️" 294,1644.5 32x33 out of view 28pt regular
-          text ":woman_facepalming:" 274.5,1681.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 357.5,1636.5 78.5x67 out of view on #18181b
+          text ":woman_facepalming:" 274.5,1681.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 357.5,1636.5 78.5x67 out of view on #171c28
           text "🤷🏽" 380.5,1644.5 32x33 out of view 28pt regular
-          text ":shrug:" 361.5,1681.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 444,1636.5 78.5x67 out of view on #18181b
+          text ":shrug:" 361.5,1681.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 444,1636.5 78.5x67 out of view on #171c28
           text "🤷🏽‍♂️" 467.5,1644.5 32x33 out of view 28pt regular
-          text ":man_shrugging:" 448,1681.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 530.5,1636.5 78.5x67 out of view on #18181b
+          text ":man_shrugging:" 448,1681.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 530.5,1636.5 78.5x67 out of view on #171c28
           text "🤷🏽‍♀️" 554,1644.5 32x33 out of view 28pt regular
-          text ":woman_shrugging:" 534.5,1681.5 70.5x14 out of view 11pt regular #a1a1aa
-        button 617.5,1636.5 78.5x67 out of view on #18181b
+          text ":woman_shrugging:" 534.5,1681.5 70.5x14 out of view 11pt regular #9aa4bd
+        button 617.5,1636.5 78.5x67 out of view on #171c28
           text "🧑🏽‍⚕️" 640.5,1644.5 32x33 out of view 28pt regular
-          text ":health_worker:" 621.5,1681.5 70.5x14 out of view 11pt regular #a1a1aa
+          text ":health_worker:" 621.5,1681.5 70.5x14 out of view 11pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Emoji" 20,85 58.5x32: asymmetric or cramped horizontal padding in rounded pill container (-61.5, limit 3)

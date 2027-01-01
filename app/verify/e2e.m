@@ -1,13 +1,13 @@
 /* Types at the real daemon and reads what comes out (`./tool e2e`).
  *
- *   plasmoji-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|refusal
+ *   shortcode-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|refusal
  *
  * Each group has its own process, daemon and settings folder, so they
  * can run at the same time.
  *
  * This process is the app being typed into: an off-screen text view that
  * never becomes active. It starts the daemon confined to its own pid
- * (PLASMOJI_TARGET_PID), so nothing the user types is seen and nothing
+ * (SHORTCODE_TARGET_PID), so nothing the user types is seen and nothing
  * typed here reaches another app. The daemon quits when this process
  * ends, however it ends.
  *
@@ -195,9 +195,9 @@ static NSTask *Daemon(NSString *target, BOOL withoutAccessibility) {
         task.executableURL = [NSURL fileURLWithPath:gDaemon];
     }
     NSMutableDictionary *environment = [NSProcessInfo.processInfo.environment mutableCopy];
-    environment[@"PLASMOJI_TARGET_PID"] = target;
-    environment[@"PLASMOJI_CONFIG_DIR"] = gConfig;
-    environment[@"PLASMOJI_BROWSE"] = @"/usr/bin/false"; /* never a window */
+    environment[@"SHORTCODE_TARGET_PID"] = target;
+    environment[@"SHORTCODE_CONFIG_DIR"] = gConfig;
+    environment[@"SHORTCODE_BROWSE"] = @"/usr/bin/false"; /* never a window */
     task.environment = environment;
     task.standardInput = NSFileHandle.fileHandleWithNullDevice;
     task.standardOutput = NSFileHandle.fileHandleWithNullDevice;
@@ -346,7 +346,7 @@ static void RunFast(void) {
 
 static void RunSettings(void) {
     Expect(@"the first settings", @":smile:", @"😄");
-    if (!ChangeSettings(@"trigger = :\nexclude_app = plasmoji.target\n")) {
+    if (!ChangeSettings(@"trigger = :\nexclude_app = shortcode.target\n")) {
         Report(NO, @"settings are reread", @"no sign of it within 6 s");
         return;
     }

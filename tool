@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build, run and install Plasmoji. Runs on the bash 3.2 that macOS ships.
+# Build, run and install Shortcode. Runs on the bash 3.2 that macOS ships.
 # Everything it makes goes in build/ (gitignored).
 set -euo pipefail
 
@@ -9,7 +9,7 @@ usage: ./tool <command>
 
   verify                   the gate before every commit: check, shots and e2e.
                            Leaves everything to look at in build/INDEX.md
-  check                    typecheck, then lint and test, the Homebrew scripts too
+  check                    typecheck, then lint and test, the scripts too
   shots [--accept] [NAME...]
                            draw the window and the popup in every scenario, with
                            no visible window, and compare the descriptions with
@@ -23,16 +23,18 @@ usage: ./tool <command>
   run [TAB]                build and start the dev app, isolated from the
                            installed one: own bundle id, own settings, trigger ;
   install [--no-launch]    macOS: release build, sign, swap into /Applications
-                           and relaunch (PLASMOJI_INSTALL_DIR overrides the folder)
+                           and relaunch (SHORTCODE_INSTALL_DIR overrides the folder)
   install [--autostart]    Linux: release build into ~/.local
-  dmg                      macOS: release build as build/Plasmoji.dmg
+  dmg                      macOS: release build as build/Shortcode.dmg
   package                  the file to release, with its checksum, in build/dist:
                            a .dmg on macOS, a .tar.gz on Linux
   media                    macOS: draw the pictures and the animation in docs/assets
                            again, from the real views (needs ffmpeg)
   version                  print the version, from core/version.blood
   blood [VERSION]          move the pinned Blood compiler (default: latest)
-  gen [data|icons|menubar] regenerate checked-in files (default: data and icons)
+  gen [data|icons|brand]   regenerate checked-in files (default: data and icons);
+                           brand is what the app icon's pictures in assets/ become,
+                           on macOS
 
 NAME is a scenario, such as settings-narrow; build/INDEX.md lists them.
 TAB is emoji, stats, settings or setup.
@@ -45,7 +47,7 @@ cd "$ROOT"
 
 BUILD="$ROOT/build"
 DEV_CONFIG="$BUILD/dev-config"
-APP_ID="com.tbcrawford.plasmoji"
+APP_ID="com.tbcrawford.shortcode"
 OS=$(uname -s)
 
 fail() {
@@ -69,7 +71,7 @@ check_tab() {
 step() {
     local label=$1 log seconds TIMEFORMAT=%1R
     shift
-    log=$(mktemp "${TMPDIR:-/tmp}/plasmoji-tool.XXXXXX")
+    log=$(mktemp "${TMPDIR:-/tmp}/shortcode-tool.XXXXXX")
     if seconds=$({ time "$@" >"$log" 2>&1; } 2>&1); then
         printf 'ok    %-28s %6ss\n' "$label" "$seconds"
         if grep -qi 'warning' "$log"; then
@@ -140,9 +142,9 @@ build_binaries() {
     local out="$BUILD/${1#--}" pids
     linux_compiler
     mkdir -p "$out"
-    step "build daemon (${1#--})" "$BLOOD" build "$1" plasmoji.main -o "$out/plasmoji" &
+    step "build daemon (${1#--})" "$BLOOD" build "$1" shortcode.main -o "$out/shortcode" &
     pids=$!
-    step "build window (${1#--})" "$BLOOD" build "$1" plasmoji_browse.main -o "$out/plasmoji-browse" &
+    step "build window (${1#--})" "$BLOOD" build "$1" shortcode_browse.main -o "$out/shortcode-browse" &
     wait_all "$pids" $!
 }
 
@@ -223,14 +225,16 @@ assemble_app() {
     rm -rf "$app" &&
         mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" \
             "$window/Contents/MacOS" "$window/Contents/Resources" &&
-        cp "$bin/plasmoji" "$app/Contents/MacOS/" &&
-        cp "$bin/plasmoji-browse" "$window/Contents/MacOS/" &&
-        cp assets/Plasmoji.icns assets/menubar-drop.png "assets/menubar-drop@2x.png" \
-            "$app/Contents/Resources/" &&
-        cp assets/Plasmoji.icns "$window/Contents/Resources/" &&
+        cp "$bin/shortcode" "$app/Contents/MacOS/" &&
+        cp "$bin/shortcode-browse" "$window/Contents/MacOS/" &&
+        cp assets/Shortcode.icns "$app/Contents/Resources/" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@1x.png" "$app/Contents/Resources/menubar.png" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@2x.png" "$app/Contents/Resources/menubar@2x.png" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@3x.png" "$app/Contents/Resources/menubar@3x.png" &&
+        cp assets/Shortcode.icns "$window/Contents/Resources/" &&
         write_plist "$app/Contents/Info.plist" "$id" "$name" &&
         write_plist "$window/Contents/Info.plist" "$id.browse" "$name" &&
-        plutil -replace CFBundleExecutable -string plasmoji-browse "$window/Contents/Info.plist" &&
+        plutil -replace CFBundleExecutable -string shortcode-browse "$window/Contents/Info.plist" &&
         plutil -remove LSUIElement "$window/Contents/Info.plist" &&
         sign_app "$app" "$id" "$name"
 }
@@ -239,12 +243,12 @@ build_release_app() {
     find_blood
     typecheck
     build_binaries --release
-    step "assemble and sign" assemble_app "$BUILD/release" "$BUILD/Plasmoji.app" "$APP_ID" "Plasmoji"
+    step "assemble and sign" assemble_app "$BUILD/release" "$BUILD/Shortcode.app" "$APP_ID" "Shortcode"
 }
 
 # --- Processes ---------------------------------------------------------
 
-# Only processes started from this folder: a plasmoji running from
+# Only processes started from this folder: a shortcode running from
 # anywhere else is not ours to stop.
 pids_from() {
     ps -axo pid=,args= | while read -r pid args; do
@@ -297,6 +301,7 @@ cmd_check() {
     find_blood
     step "versions agree" versions_agree
     step "test Homebrew scripts" scripts/test-homebrew.sh
+    step "test install" scripts/test-install.sh
     typecheck
     local lint
     step "lint" "$BLOOD" lint --dead &
@@ -316,13 +321,13 @@ SKIPPED=77
 
 build_e2e() {
     "${CC:-clang}" -std=c23 -fobjc-arc -Wall -Wextra -Werror -framework AppKit \
-        -framework ApplicationServices -framework Carbon app/verify/e2e.m -o "$BUILD/dev/plasmoji-e2e"
+        -framework ApplicationServices -framework Carbon app/verify/e2e.m -o "$BUILD/dev/shortcode-e2e"
 }
 
 # Every scenario as NAME<tab>ABOUT, the window's first.
 list_shots() {
-    "$BUILD/dev/plasmoji-verify" list
-    [ "$OS" != Darwin ] || "$BUILD/dev/plasmoji-popup" list
+    "$BUILD/dev/shortcode-verify" list
+    [ "$OS" != Darwin ] || "$BUILD/dev/shortcode-popup" list
 }
 
 # render_shots NAME...: PNG and description of each, in four processes.
@@ -351,13 +356,13 @@ render_shots() {
     for shard in "${window[@]}"; do
         [ -n "$shard" ] || continue
         # shellcheck disable=SC2086 # one word per scenario
-        PLASMOJI_CONFIG_DIR="$shots/work/state" PLASMOJI_SHOTS=build/shots \
-            PLASMOJI_STUBS="$shots/work/stubs" PATH="$shots/work/stubs:$PATH" \
-            "$BUILD/dev/plasmoji-verify" $shard &
+        SHORTCODE_CONFIG_DIR="$shots/work/state" SHORTCODE_SHOTS=build/shots \
+            SHORTCODE_STUBS="$shots/work/stubs" PATH="$shots/work/stubs:$PATH" \
+            "$BUILD/dev/shortcode-verify" $shard &
         pids="$pids $!"
     done
     if [ ${#popup[@]} -gt 0 ]; then
-        PLASMOJI_SHOTS="$shots" "$BUILD/dev/plasmoji-popup" "${popup[@]}" &
+        SHORTCODE_SHOTS="$shots" "$BUILD/dev/shortcode-popup" "${popup[@]}" &
         pids="$pids $!"
     fi
     # shellcheck disable=SC2086
@@ -409,10 +414,10 @@ cmd_shots() {
     typecheck
     linux_compiler
     mkdir -p "$BUILD/dev" "$EXPECTED"
-    step "build shots" "$BLOOD" build --dev plasmoji_browse.verify.main -o "$BUILD/dev/plasmoji-verify" &
+    step "build shots" "$BLOOD" build --dev shortcode_browse.verify.main -o "$BUILD/dev/shortcode-verify" &
     local pids=$!
     if [ "$OS" = Darwin ]; then
-        step "build popup shots" "$BLOOD" build --dev plasmoji_shots.main -o "$BUILD/dev/plasmoji-popup" &
+        step "build popup shots" "$BLOOD" build --dev shortcode_shots.main -o "$BUILD/dev/shortcode-popup" &
         pids="$pids $!"
     fi
     # shellcheck disable=SC2086 # one word per pid
@@ -492,7 +497,7 @@ cmd_shots() {
 film_gif() {
     local side=$1 dir="$BUILD/media/$1" out=$2
     mkdir -p "$dir/frames" &&
-        PLASMOJI_SHOTS="$dir" "$BUILD/dev/plasmoji-popup" demo "$side" &&
+        SHORTCODE_SHOTS="$dir" "$BUILD/dev/shortcode-popup" demo "$side" &&
         "$BUILD/dev/media" film "$dir" "$side" "$dir/frames" &&
         ffmpeg -v error -y -f concat -i "$dir/frames/frames.txt" -fps_mode vfr \
             -vf "split[a][b];[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
@@ -532,7 +537,7 @@ cmd_e2e() {
         e2e_x11
         return
     fi
-    step "build daemon (dev)" "$BLOOD" build --dev plasmoji.main -o "$BUILD/dev/plasmoji" &
+    step "build daemon (dev)" "$BLOOD" build --dev shortcode.main -o "$BUILD/dev/shortcode" &
     local daemon=$! group pids="" pid status=0 code
     step "build e2e" build_e2e &
     wait_all "$daemon" $!
@@ -542,12 +547,12 @@ cmd_e2e() {
     stop_from "$dir"
     rm -rf "$dir"
     mkdir -p "$dir"
-    cp "$BUILD/dev/plasmoji" "$BUILD/dev/plasmoji-e2e" "$dir/"
+    cp "$BUILD/dev/shortcode" "$BUILD/dev/shortcode-e2e" "$dir/"
     trap 'stop_from "$BUILD/e2e"' EXIT
     trap 'exit 130' INT TERM
     for group in $E2E_GROUPS; do
         mkdir -p "$dir/$group"
-        "$dir/plasmoji-e2e" "$dir/plasmoji" "$dir/$group" "$group" >"$dir/$group.txt" 2>&1 &
+        "$dir/shortcode-e2e" "$dir/shortcode" "$dir/$group" "$group" >"$dir/$group.txt" 2>&1 &
         pids="$pids $!"
     done
     for pid in $pids; do
@@ -579,10 +584,10 @@ cmd_e2e() {
 
 e2e_x11() {
     local dir="$BUILD/e2e" code=0
-    step "build daemon (dev)" "$BLOOD" build --dev plasmoji.main -o "$BUILD/dev/plasmoji"
+    step "build daemon (dev)" "$BLOOD" build --dev shortcode.main -o "$BUILD/dev/shortcode"
     rm -rf "$dir"
     mkdir -p "$dir"
-    app/verify/e2e-x11.sh "$BUILD/dev/plasmoji" "$dir" >"$dir/typing.txt" 2>&1 || code=$?
+    app/verify/e2e-x11.sh "$BUILD/dev/shortcode" "$dir" >"$dir/typing.txt" 2>&1 || code=$?
     sed "s/^/      /" "$dir/typing.txt"
     case $code in
         0) report e2e ok ;;
@@ -717,7 +722,7 @@ render_tab() {
     seed_dev_config "$config"
     echo "$tab" >"$config/tab-request.txt"
     # Without --frames it never exits.
-    PLASMOJI_CONFIG_DIR="$config" "$BUILD/dev/plasmoji-browse" \
+    SHORTCODE_CONFIG_DIR="$config" "$BUILD/dev/shortcode-browse" \
         --headless-render "$dir/$tab.new.png" --frames 2 &&
         [ -s "$dir/$tab.new.png" ]
 }
@@ -743,15 +748,15 @@ on_save() {
     typecheck
     linux_compiler
     mkdir -p "$BUILD/dev" "$BUILD/preview"
-    step "build window (dev)" "$BLOOD" build --dev plasmoji_browse.main -o "$BUILD/dev/plasmoji-browse"
+    step "build window (dev)" "$BLOOD" build --dev shortcode_browse.main -o "$BUILD/dev/shortcode-browse"
     if [ "$1" = window ]; then
         seed_dev_config "$DEV_CONFIG"
         open_on_tab "$2"
         stop_from "$BUILD/watch"
         mkdir -p "$BUILD/watch"
-        rm -f "$BUILD/watch/plasmoji-browse"
-        cp "$BUILD/dev/plasmoji-browse" "$BUILD/watch/plasmoji-browse"
-        PLASMOJI_CONFIG_DIR="$DEV_CONFIG" nohup "$BUILD/watch/plasmoji-browse" \
+        rm -f "$BUILD/watch/shortcode-browse"
+        cp "$BUILD/dev/shortcode-browse" "$BUILD/watch/shortcode-browse"
+        SHORTCODE_CONFIG_DIR="$DEV_CONFIG" nohup "$BUILD/watch/shortcode-browse" \
             >"$BUILD/watch/log" 2>&1 </dev/null &
         echo "window relaunched"
     else
@@ -788,34 +793,34 @@ cmd_watch() {
 }
 
 cmd_run() {
-    local tab=${1:-emoji} daemon="$BUILD/dev/plasmoji" browse="$BUILD/dev/plasmoji-browse" from="$BUILD/dev" status=0
+    local tab=${1:-emoji} daemon="$BUILD/dev/shortcode" browse="$BUILD/dev/shortcode-browse" from="$BUILD/dev" status=0
     check_tab "$tab"
     # The daemon inherits this terminal's Accessibility grant, so an
     # unattended one would read everything the user types.
-    if [ ! -t 0 ] && [ -z "${PLASMOJI_TARGET_PID+set}" ]; then
-        fail "run watches the whole keyboard, so it needs a person at a terminal; set PLASMOJI_TARGET_PID to confine it to one process"
+    if [ ! -t 0 ] && [ -z "${SHORTCODE_TARGET_PID+set}" ]; then
+        fail "run watches the whole keyboard, so it needs a person at a terminal; set SHORTCODE_TARGET_PID to confine it to one process"
     fi
     find_blood
     typecheck
     build_binaries --dev
     if [ "$OS" = Darwin ]; then
-        local app="$BUILD/Plasmoji Dev.app"
+        local app="$BUILD/Shortcode Dev.app"
         from=$app
-        daemon="$app/Contents/MacOS/plasmoji"
-        browse="$app/Contents/Helpers/Plasmoji Dev.app/Contents/MacOS/plasmoji-browse"
+        daemon="$app/Contents/MacOS/shortcode"
+        browse="$app/Contents/Helpers/Shortcode Dev.app/Contents/MacOS/shortcode-browse"
         stop_from "$app"
-        step "assemble and sign" assemble_app "$BUILD/dev" "$app" "$APP_ID.dev" "Plasmoji Dev"
+        step "assemble and sign" assemble_app "$BUILD/dev" "$app" "$APP_ID.dev" "Shortcode Dev"
     fi
     seed_dev_config "$DEV_CONFIG"
     open_on_tab "$tab"
     RUN_FROM=$from
     trap 'stop_from "$RUN_FROM"; rm -f "$DEV_CONFIG/status.txt"' EXIT
     trap 'exit 130' INT TERM
-    export PLASMOJI_CONFIG_DIR="$DEV_CONFIG"
+    export SHORTCODE_CONFIG_DIR="$DEV_CONFIG"
     "$daemon" &
     local pid=$!
     "$browse" &
-    echo "Plasmoji Dev is running. Its settings are in $DEV_CONFIG. Ctrl-C stops it."
+    echo "Shortcode Dev is running. Its settings are in $DEV_CONFIG. Ctrl-C stops it."
     wait "$pid" || status=$?
     return "$status"
 }
@@ -835,15 +840,15 @@ install_macos() {
         --no-launch) launch=0 ;;
         *) fail "unknown option '$1'" ;;
     esac
-    local dir=${PLASMOJI_INSTALL_DIR:-/Applications}
+    local dir=${SHORTCODE_INSTALL_DIR:-/Applications}
     [ -d "$dir" ] || fail "$dir is not a folder"
     dir=$(cd "$dir" && pwd)
-    local app="$dir/Plasmoji.app" new="$dir/.Plasmoji.app.new" old="$dir/.Plasmoji.app.old"
+    local app="$dir/Shortcode.app" new="$dir/.Shortcode.app.new" old="$dir/.Shortcode.app.old"
     [ ! -e "$old" ] || fail "$old is left from an interrupted install; move it back to $app or delete it"
 
     build_release_app
     rm -rf "$new"
-    if ! step "copy to $dir" ditto "$BUILD/Plasmoji.app" "$new" ||
+    if ! step "copy to $dir" ditto "$BUILD/Shortcode.app" "$new" ||
         ! step "verify the copy" verify_app "$new" "$APP_ID"; then
         rm -rf "$new"
         fail "nothing was replaced"
@@ -869,13 +874,27 @@ install_macos() {
         mv "$old" "$BUILD/previous.app"
         echo "      the old app is in $BUILD/previous.app"
     fi
+    retire_plasmoji "$dir"
     [ $launch = 0 ] || launch_installed "$app"
+}
+
+# Shortcode was called Plasmoji before 0.2.0. Two of them would both answer,
+# so stop that one and move it out of the way. Its settings stay where they
+# are: Shortcode takes them over when it starts.
+retire_plasmoji() {
+    local old="$1/Plasmoji.app" aside="$BUILD/previous-plasmoji.app"
+    [ -e "$old" ] || return 0
+    stop_from "$old"
+    rm -rf "$aside"
+    mkdir -p "$BUILD"
+    mv "$old" "$aside" || fail "Shortcode is installed, but $old could not be moved away; move it to the Trash, then open Shortcode"
+    echo "      Plasmoji, its earlier name, is in $aside"
 }
 
 # The daemon writes status.txt when it starts and every 2 seconds after.
 launch_installed() {
-    local status="$HOME/Library/Application Support/Plasmoji/status.txt" launched tries=0
-    launched=$(mktemp "${TMPDIR:-/tmp}/plasmoji-tool.XXXXXX")
+    local status="$HOME/Library/Application Support/Shortcode/status.txt" launched tries=0
+    launched=$(mktemp "${TMPDIR:-/tmp}/shortcode-tool.XXXXXX")
     open "$1"
     while [ $tries -lt 50 ]; do
         if [ "$status" -nt "$launched" ]; then
@@ -885,7 +904,7 @@ launch_installed() {
         tries=$((tries + 1))
     done
     rm -f "$launched"
-    [ $tries -lt 50 ] || fail "Plasmoji was installed but did not report in within 10 s"
+    [ $tries -lt 50 ] || fail "Shortcode was installed but did not report in within 10 s"
     if grep -q '^accessibility=granted$' "$status"; then
         echo "ok    running, watching for shortcodes"
         return
@@ -893,7 +912,7 @@ launch_installed() {
     cat <<EOF
 ok    running, but waiting for Accessibility permission
 
-In System Settings > Privacy & Security > Accessibility, select Plasmoji,
+In System Settings > Privacy & Security > Accessibility, select Shortcode,
 click -, then click +, choose $1 and turn it on.
 Later installs keep the same signing requirement.
 EOF
@@ -902,11 +921,20 @@ EOF
 # stage_linux PREFIX: what `install` and `package` put under a prefix.
 stage_linux() {
     local bin="$1/bin" share="$1/share"
-    local icons="$share/icons/hicolor/256x256/apps"
-    mkdir -p "$bin" "$share/applications" "$icons" &&
-        install -m 0755 "$BUILD/release/plasmoji" "$BUILD/release/plasmoji-browse" "$bin/" &&
-        install -m 0644 assets/icon-256.png "$icons/plasmoji.png" &&
-        install -m 0644 linux/plasmoji.desktop "$share/applications/"
+    mkdir -p "$bin" "$share/applications" &&
+        install -m 0755 "$BUILD/release/shortcode" "$BUILD/release/shortcode-browse" "$bin/" &&
+        install -m 0644 linux/shortcode.desktop "$share/applications/" &&
+        stage_linux_icons "$share/icons/hicolor"
+}
+
+stage_linux_icons() {
+    local set=AppIcon.appiconset icon folder
+    for icon in 16:$set/icon_16x16 32:$set/icon_32x32 48:icon-48 64:$set/icon_32x32@2x \
+        128:$set/icon_128x128 256:$set/icon_256x256 512:$set/icon_512x512; do
+        folder="$1/${icon%%:*}x${icon%%:*}/apps"
+        mkdir -p "$folder" &&
+            install -m 0644 "assets/${icon#*:}.png" "$folder/shortcode.png" || return 1
+    done
 }
 
 install_linux() {
@@ -925,45 +953,81 @@ install_linux() {
     typecheck
     build_binaries --release
 
-    local bin="$HOME/.local/bin" entry="$HOME/.local/share/applications/plasmoji.desktop"
+    local bin="$HOME/.local/bin" entry="$HOME/.local/share/applications/shortcode.desktop"
+    local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+    # Plasmoji started at login, so Shortcode does too.
+    [ ! -e "$autostart_dir/plasmoji.desktop" ] || autostart=1
     stage_linux "$HOME/.local"
     # Desktop sessions do not always have ~/.local/bin on PATH.
-    sed "s|^Exec=plasmoji$|Exec=$bin/plasmoji|" linux/plasmoji.desktop >"$entry"
-    echo "ok    installed plasmoji and plasmoji-browse in $bin"
+    sed "s|^Exec=shortcode$|Exec=$bin/shortcode|" linux/shortcode.desktop >"$entry"
+    echo "ok    installed shortcode and shortcode-browse in $bin"
     if [ $autostart = 1 ]; then
-        local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
         mkdir -p "$autostart_dir"
         cp "$entry" "$autostart_dir/"
         echo "ok    starts at login"
     fi
+    remove_plasmoji_linux "$HOME/.local" "$autostart_dir"
     case ":$PATH:" in
         *":$bin:"*) ;;
         *) echo "note: $bin is not on your PATH" ;;
     esac
-    echo "X11: run 'plasmoji'. Wayland: bind '$bin/plasmoji-browse' to a hotkey (linux/README-linux.md)."
+    echo "X11: run 'shortcode'. Wayland: bind '$bin/shortcode-browse' to a hotkey (linux/README-linux.md)."
+}
+
+# remove_plasmoji_linux PREFIX AUTOSTART_DIR: what `install` or the archive
+# put there when Shortcode was called Plasmoji. The settings stay.
+remove_plasmoji_linux() {
+    local file removed=0
+    for file in "$1/bin/plasmoji" "$1/bin/plasmoji-browse" \
+        "$1/share/applications/plasmoji.desktop" \
+        "$1/share/icons/hicolor/256x256/apps/plasmoji.png" \
+        "$1/share/doc/plasmoji" "$2/plasmoji.desktop"; do
+        [ -e "$file" ] || continue
+        rm -rf "$file"
+        removed=1
+    done
+    [ $removed = 1 ] || return 0
+    echo "ok    removed Plasmoji, its earlier name"
+    echo "note: if Plasmoji is still running, stop it: pkill -x plasmoji"
 }
 
 make_dmg() {
-    local staging="$BUILD/dmg"
+    local staging="$BUILD/dmg" image="$BUILD/Shortcode-writable.dmg"
     rm -rf "$staging" &&
         mkdir -p "$staging" &&
-        ditto "$BUILD/Plasmoji.app" "$staging/Plasmoji.app" &&
+        ditto "$BUILD/Shortcode.app" "$staging/Shortcode.app" &&
         ln -s /Applications "$staging/Applications" &&
-        hdiutil create -volname Plasmoji -srcfolder "$staging" -ov -format UDZO "$BUILD/Plasmoji.dmg" &&
-        rm -rf "$staging"
+        cp assets/Shortcode.icns "$staging/.VolumeIcon.icns" &&
+        hdiutil create -volname Shortcode -srcfolder "$staging" -ov -format UDRW "$image" &&
+        rm -rf "$staging" &&
+        use_volume_icon "$image" &&
+        hdiutil convert "$image" -ov -format UDZO -o "$BUILD/Shortcode.dmg" &&
+        rm -f "$image"
+}
+
+# The flag that makes Finder show .VolumeIcon.icns. `hdiutil create` does not
+# copy it from the folder, so it is set on the disk itself.
+use_volume_icon() {
+    local mount="$BUILD/volume" flagged=0
+    mkdir -p "$mount" &&
+        hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$1" || return 1
+    SetFile -a C "$mount" || flagged=1
+    hdiutil detach "$mount" || hdiutil detach -force "$mount" || return 1
+    rmdir "$mount" 2>/dev/null || true
+    return $flagged
 }
 
 cmd_dmg() {
     need_macos dmg
     build_release_app
     step "disk image" make_dmg
-    echo "      $BUILD/Plasmoji.dmg"
+    echo "      $BUILD/Shortcode.dmg"
 }
 
 package_linux() {
     local name stage="$BUILD/dist/stage"
-    name="plasmoji-$(app_version)-linux-x86_64"
-    local docs="$stage/$name/share/doc/plasmoji"
+    name="shortcode-$(app_version)-linux-x86_64"
+    local docs="$stage/$name/share/doc/shortcode"
     stage_linux "$stage/$name" &&
         mkdir -p "$docs" &&
         cp LICENSE core/LICENSE-gemoji.txt browse/icons/LICENSE-lucide.txt linux/README-linux.md \
@@ -977,7 +1041,7 @@ cmd_package() {
     mkdir -p "$BUILD/dist"
     if [ "$OS" = Darwin ]; then
         cmd_dmg
-        cp "$BUILD/Plasmoji.dmg" "$BUILD/dist/Plasmoji-$(app_version)-macos-$(uname -m).dmg"
+        cp "$BUILD/Shortcode.dmg" "$BUILD/dist/Shortcode-$(app_version)-macos-$(uname -m).dmg"
     else
         find_blood
         typecheck
@@ -1024,6 +1088,19 @@ EOF
     cmd_check
 }
 
+# iconutil takes the same file names as Xcode's .appiconset, but only from a
+# folder called .iconset. Without the two smallest, macOS scales down the next
+# picture. With them, it puts the icon on a gray tile on screens that are not
+# Retina.
+make_icns() {
+    local iconset="$BUILD/Shortcode.iconset"
+    rm -rf "$iconset" &&
+        mkdir -p "$iconset" &&
+        cp assets/AppIcon.appiconset/*.png "$iconset/" &&
+        rm "$iconset/icon_16x16.png" "$iconset/icon_32x32.png" &&
+        iconutil -c icns "$iconset" -o assets/Shortcode.icns
+}
+
 cmd_gen() {
     case "${1:-}" in
         "")
@@ -1031,10 +1108,18 @@ cmd_gen() {
             python3 scripts/gen_icons.py
             ;;
         data | icons) python3 "scripts/gen_$1.py" ;;
-        menubar) python3 scripts/gen_menubar_icon.py ;; # needs Pillow
-        *) fail "gen takes data, icons or menubar" ;;
+        brand)
+            need_macos "gen brand"
+            step "app icon" make_icns
+            step "48-pixel icon for Linux" sips -z 48 48 \
+                "assets/AppIcon.appiconset/icon_512x512@2x.png" --out assets/icon-48.png
+            ;;
+        *) fail "gen takes data, icons or brand" ;;
     esac
 }
+
+# scripts/test-install.sh sources this for the functions.
+[ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 
 command=${1:-help}
 [ $# -eq 0 ] || shift

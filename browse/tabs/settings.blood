@@ -1,10 +1,10 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // Every knob, in the window, in as few words as possible. Grouped
 // cards, label-left/control-right rows, helper text only where it
 // prevents a mistake. Changes save instantly; the daemon applies
 // them live. Excluded apps are picked by name — bundle IDs are
-// Plasmoji's problem, not the user's.
+// Shortcode's problem, not the user's.
 
 pub fn draw_settings(s: State, mut v: ui.View<Msg>, st: Styles) {
     if s.picker_open {
@@ -78,9 +78,9 @@ priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
 }
 
 priv fn exclusions_section(s: State, mut v: ui.View<Msg>, st: Styles) {
-    section_action(mut v, st, SectionHead { key: "exclusions", title: "PAUSE PLASMOJI IN", blurb: "", action_label: "Add app…" }, Msg.OpenPicker) { mut v =>
+    section_action(mut v, st, SectionHead { key: "exclusions", title: "PAUSE IN APPS", blurb: "", action_label: "Add app…" }, Msg.OpenPicker) { mut v =>
         if s.cfg.excluded_apps.is_empty() {
-            v.text("none", "None — Plasmoji works in every app.", st.muted)
+            v.text("none", "None — Shortcode works in every app.", st.muted)
         }
         for i in 0..s.cfg.excluded_apps.len() {
             let app = s.cfg.excluded_apps[i]
@@ -143,7 +143,7 @@ priv fn draw_app_picker(s: State, mut v: ui.View<Msg>, st: Styles) {
                         ui_icon(mut v, "state-icon", "check", ICON_INLINE, accent())
                         v.text("state", "Paused", st.banner_text)
                     } else {
-                        ui_icon(mut v, "state-icon", "plus", ICON_INLINE, ui.Theme.dark().muted)
+                        ui_icon(mut v, "state-icon", "plus", ICON_INLINE, muted())
                         v.text("state", "Add", st.muted)
                     }
                 }
@@ -190,10 +190,10 @@ priv fn customs_section(s: State, mut v: ui.View<Msg>, st: Styles) {
         }
         for i in 0..s.cfg.custom.len() {
             let e = s.cfg.custom[i]
-            let alias = plasmoji_core.primary_alias(e)
+            let alias = shortcode_core.primary_alias(e)
             let is_image = !e.image_path.is_empty()
             v.row("custom${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-                ui_icon(mut v, "glyph", if is_image { "image" } else { "type" }, ICON_NAV, ui.Theme.dark().muted)
+                ui_icon(mut v, "glyph", if is_image { "image" } else { "type" }, ICON_NAV, muted())
                 v.col("names", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
                     v.text_box(
                         "alias",
@@ -210,7 +210,7 @@ priv fn customs_section(s: State, mut v: ui.View<Msg>, st: Styles) {
                         st.small,
                     )
                 }
-                ui_icon(mut v, "chevron", "chevron-right", ICON_INLINE, ui.Theme.dark().muted)
+                ui_icon(mut v, "chevron", "chevron-right", ICON_INLINE, muted())
                 icon_only_action(mut v, st, "delete${i}", "trash-2", "Delete ${alias}", Msg.RemoveCustom(i))
             }
             v.on_click(Msg.EditCustom(i))
@@ -247,7 +247,7 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
     v.field(
         "custom-alias",
-        "Shortcode name, e.g. shrug",
+        "Name, e.g. shrug",
         s.custom_alias.clone(),
         ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
         |move text| Msg.SetCustomAlias(move text),
@@ -279,7 +279,7 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
 }
 
 priv fn is_editing_custom(s: State) -> bool {
-    let alias = plasmoji_core.normalize_query(s.custom_alias)
+    let alias = shortcode_core.normalize_query(s.custom_alias)
     if alias.is_empty() {
         return false
     }
@@ -293,7 +293,7 @@ priv fn is_editing_custom(s: State) -> bool {
 
 priv fn error_text(mut v: ui.View<Msg>, st: Styles, text: str) {
     let error_style = v.style(ui.Style {
-        color: .Some(accent()),
+        color: .Some(warn()),
         font: ui.Font.sized(TYPE_BODY, ui.FACE_MEDIUM),
     })
     v.text("form-error", text, error_style)
@@ -332,15 +332,15 @@ priv fn app_icon(
     }
     let initial = ""
     for c in name.chars() {
-        initial = plasmoji_core.encode_codepoint(c)
+        initial = shortcode_core.encode_codepoint(c)
         break
     }
     let tile = v.style(ui.Style {
-        bg: .Some(ui.Theme.dark().border),
+        bg: .Some(border()),
         radius: RADIUS_CONTROL - 1.0,
     })
     let text_style = v.style(ui.Style {
-        color: .Some(ui.Theme.dark().muted),
+        color: .Some(muted()),
         font: ui.Font.aligned(TYPE_BODY, ui.FACE_SEMIBOLD, .Center),
     })
     let _ = st

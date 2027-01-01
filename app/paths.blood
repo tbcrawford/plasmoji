@@ -1,4 +1,4 @@
-namespace plasmoji
+namespace shortcode
 
 // Files the daemon and the window share, all in the per-user config
 // directory. config.txt is settings storage (written by the Settings
@@ -27,11 +27,33 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-pub fn paths() -> Paths needs { std.sys.Fs, plasmoji_shell.Shell } {
-    let dir = plasmoji_shell.Shell.config_dir()
+/// Shortcode was called Plasmoji before 0.2.0. Take over that folder, with
+/// the settings, shortcodes and stats in it, unless this one is already there.
+/// The window does the same (browse/platform.blood), as either can start first.
+pub fn adopt_plasmoji_dir(dir: str) needs { std.sys.Fs } {
+    let name = if std.os.target() is .MacOs { "Plasmoji" } else { "plasmoji" }
+    let old = std.path.join(std.path.parent(dir) ?? "", name)
+    if (std.sys.Fs.exists(dir) ?? true) || !(std.sys.Fs.exists(old) ?? false) {
+        return
+    }
+    std.sys.Fs.rename(old, dir) ?? return
+    let config = std.path.join(dir, "config.txt")
+    let text = std.sys.Fs.read_text(config) ?? return
+    let moved = shortcode_core.config_moved(text, old, dir)
+    if moved != text {
+        write_atomic(config, moved)
+    }
+}
+
+pub fn paths() -> Paths needs { std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
+    let dir = shortcode_shell.Shell.config_dir()
+    if (std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? "").is_empty() {
+        adopt_plasmoji_dir(dir)
+    }
+    std.sys.Fs.make_dir_all(dir) ?? {}
     let config = std.path.join(dir, "config.txt")
     if !(std.sys.Fs.exists(config) ?? false) {
-        write_atomic(config, plasmoji_core.config_template())
+        write_atomic(config, shortcode_core.config_template())
     }
     Paths {
         dir: dir.clone(),
@@ -43,19 +65,19 @@ pub fn paths() -> Paths needs { std.sys.Fs, plasmoji_shell.Shell } {
     }
 }
 
-pub fn load_config(p: Paths) -> (plasmoji_core.Config, str)
+pub fn load_config(p: Paths) -> (shortcode_core.Config, str)
     needs { std.sys.Fs }
 {
     let text = std.sys.Fs.read_text(p.config) ?? ""
-    (plasmoji_core.config_parse(text), text)
+    (shortcode_core.config_parse(text), text)
 }
 
 pub fn load_usage(p: Paths) -> Map<str, u64> needs { std.sys.Fs } {
-    plasmoji_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
+    shortcode_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
 }
 
-pub fn all_entries(cfg: plasmoji_core.Config) -> Vec<plasmoji_core.Entry> {
-    let entries = plasmoji_core.builtin_entries()
+pub fn all_entries(cfg: shortcode_core.Config) -> Vec<shortcode_core.Entry> {
+    let entries = shortcode_core.builtin_entries()
     for e in cfg.custom {
         entries.push(e.clone())
     }
@@ -72,7 +94,7 @@ pub fn is_onboarded(p: Paths) -> bool needs { std.sys.Fs } {
 pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
     write_atomic(
         p.status,
-        "accessibility=${accessibility}\nversion=${plasmoji_core.VERSION}\n",
+        "accessibility=${accessibility}\nversion=${shortcode_core.VERSION}\n",
     )
 }
 
@@ -86,4 +108,55 @@ pub fn clear_status(p: Paths) needs { std.sys.Fs } {
 /// whether it is about to open or already open and polling.
 pub fn request_tab(p: Paths, tab: str) needs { std.sys.Fs } {
     write_atomic(p.tab_request, "${tab}\n")
+}
+
+/// A folder to try the move in: what Plasmoji left, and where it goes.
+priv struct Move { root: str, old: str, new: str }
+
+priv fn plasmoji_left(files: Vec<(str, str)>) -> Move
+    needs { std.sys.Fs, std.sys.Env }
+    fails { std.sys.IoError }
+{
+    let root = std.r#test.TempDir.keep(move std.r#test.TempDir.with_prefix("shortcode")?)
+    let mac = std.os.target() is .MacOs
+    let old = "$root/${if mac { "Plasmoji" } else { "plasmoji" }}"
+    let new = "$root/${if mac { "Shortcode" } else { "shortcode" }}"
+    if !files.is_empty() { std.sys.Fs.make_dir_all(old)? }
+    for f in files { std.sys.write_text("$old/${f.0}", f.1)? }
+    Move { root, old, new }
+}
+
+test "Plasmoji's folder moves with everything in it, and images in it are still found" {
+    provide { std.sys.Host } {
+        let m = plasmoji_left([("stats.txt", "tada 3\n"), ("onboarded", "yes\n"), ("party.gif", "GIF89a")])?
+        defer std.sys.Fs.remove_tree(m.root) ?? {}
+        std.sys.write_text("${m.old}/config.txt", "trigger = ;\nimage :party: = ${m.old}/party.gif\n")?
+        adopt_plasmoji_dir(m.new)
+        assert !std.sys.Fs.exists(m.old)?
+        assert std.sys.Fs.read_text("${m.new}/config.txt")? == "trigger = ;\nimage :party: = ${m.new}/party.gif\n"
+        assert std.sys.Fs.read_text("${m.new}/stats.txt")? == "tada 3\n"
+        assert std.sys.Fs.exists("${m.new}/onboarded")?
+        assert std.sys.Fs.read_text("${m.new}/party.gif")? == "GIF89a"
+    }
+}
+
+test "a folder that is already there is never replaced" {
+    provide { std.sys.Host } {
+        let m = plasmoji_left([("config.txt", "trigger = ;\n")])?
+        defer std.sys.Fs.remove_tree(m.root) ?? {}
+        std.sys.Fs.make_dir_all(m.new)?
+        std.sys.write_text("${m.new}/config.txt", "trigger = /\n")?
+        adopt_plasmoji_dir(m.new)
+        assert std.sys.Fs.read_text("${m.new}/config.txt")? == "trigger = /\n"
+        assert std.sys.Fs.read_text("${m.old}/config.txt")? == "trigger = ;\n"
+    }
+}
+
+test "without Plasmoji's folder nothing is made" {
+    provide { std.sys.Host } {
+        let m = plasmoji_left([])?
+        defer std.sys.Fs.remove_tree(m.root) ?? {}
+        adopt_plasmoji_dir(m.new)
+        assert !std.sys.Fs.exists(m.new)?
+    }
 }

@@ -1,4 +1,4 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
 // The picker: search everything, browse by category, or start from
 // what you actually use. Clicking a tile copies it; typing the
@@ -6,9 +6,9 @@ namespace plasmoji_browse
 
 /// What the grid shows right now, plus its heading. One function, used
 /// by both draw and the copy handler, so indexes always agree.
-pub fn visible_hits(s: State) -> (Vec<plasmoji_core.Hit>, str) {
+pub fn visible_hits(s: State) -> (Vec<shortcode_core.Hit>, str) {
     if !s.query.trim().is_empty() {
-        let hits = plasmoji_core.search(
+        let hits = shortcode_core.search(
             s.entries,
             s.query,
             48,
@@ -19,28 +19,28 @@ pub fn visible_hits(s: State) -> (Vec<plasmoji_core.Hit>, str) {
         return (hits, "Results for “${s.query.trim()}”")
     }
     if !s.category.is_empty() {
-        let hits: Vec<plasmoji_core.Hit> = []
+        let hits: Vec<shortcode_core.Hit> = []
         for e in s.entries {
             if e.category == s.category && hits.len() < 120 {
-                hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+                hits.push(shortcode_core.hit_for(e, s.cfg.skin_tone))
             }
         }
         return (hits, s.category.clone())
     }
     // Default: your frequent emoji first, popular ones filling the gaps.
-    let hits: Vec<plasmoji_core.Hit> = []
+    let hits: Vec<shortcode_core.Hit> = []
     let seen: Vec<str> = []
-    for row in plasmoji_core.stats_top(s.usage, 24) {
+    for row in shortcode_core.stats_top(s.usage, 24) {
         match find_entry(s, row.0) {
             .Some(e) => {
-                hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+                hits.push(shortcode_core.hit_for(e, s.cfg.skin_tone))
                 seen.push(row.0.clone())
             }
             .None => {}
         }
     }
     let heading = if hits.is_empty() { "Popular" } else { "For you" }
-    for alias in plasmoji_core.popular_aliases() {
+    for alias in shortcode_core.popular_aliases() {
         if hits.len() >= 24 {
             break
         }
@@ -48,14 +48,14 @@ pub fn visible_hits(s: State) -> (Vec<plasmoji_core.Hit>, str) {
             continue
         }
         match find_entry(s, alias) {
-            .Some(e) => hits.push(plasmoji_core.hit_for(e, s.cfg.skin_tone))
+            .Some(e) => hits.push(shortcode_core.hit_for(e, s.cfg.skin_tone))
             .None => {}
         }
     }
     (hits, heading)
 }
 
-priv fn find_entry(s: State, alias: str) -> Option<plasmoji_core.Entry> {
+priv fn find_entry(s: State, alias: str) -> Option<shortcode_core.Entry> {
     for e in s.entries {
         if e.aliases.contains(alias) {
             return .Some(e.clone())
@@ -67,7 +67,7 @@ priv fn find_entry(s: State, alias: str) -> Option<plasmoji_core.Entry> {
 pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     let (hits, heading) = visible_hits(s)
     v.row("search-row", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-        ui_icon(mut v, "search-icon", "search", ICON_NAV, ui.Theme.dark().muted)
+        ui_icon(mut v, "search-icon", "search", ICON_NAV, muted())
         v.field(
             "search",
             "Search emoji… try smile, launch, blood",
@@ -97,14 +97,12 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     if hits.is_empty() {
         if s.category == "Custom" {
             empty_state(mut v, st, "empty-custom", EmptyState {
-                emoji: "🩸",
-                icon: "",
+                icon: "type",
                 title: "No customs yet",
                 blurb: "Add your own shortcuts, snippets, and images in Settings.",
             })
         } else {
             empty_state(mut v, st, "empty-search", EmptyState {
-                emoji: "🔍",
                 icon: "search",
                 title: "Nothing matches “${s.query.trim()}”",
                 blurb: "Try a shorter word — search understands keywords and typos.",
@@ -156,7 +154,7 @@ priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
         ("Flags", "🏳️ Flags"),
     ]
     if !s.cfg.custom.is_empty() {
-        chips.push(("Custom", "🩸 Custom"))
+        chips.push(("Custom", "Custom"))
     }
     let row1: u64 = 4
     let row2: u64 = if chips.len() > 10 { 8 } else { 7 }

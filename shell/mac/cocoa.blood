@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 // Every macOS call the shell makes. Nothing checks these against Apple's
 // headers: a misspelt selector or a wrong type is a crash when it runs.
@@ -137,12 +137,11 @@ pub extern service Cocoa {
     @objc("visibleFrame") fn visible_frame(o: Obj) -> Rect
     @objc("clearColor") fn clear(c: Cls) -> Obj
     @objc("whiteColor") fn white(c: Cls) -> Obj
-    @objc("textColor") fn text_color(c: Cls) -> Obj
-    @objc("labelColor") fn label(c: Cls) -> Obj
-    @objc("secondaryLabelColor") fn secondary_label(c: Cls) -> Obj
-    @objc("windowBackgroundColor") fn window_background(c: Cls) -> Obj
-    @objc("separatorColor") fn separator_color(c: Cls) -> Obj
-    @objc("selectedContentBackgroundColor") fn selection(c: Cls) -> Obj
+    @objc("colorWithSRGBRed:green:blue:alpha:")
+    fn srgb(c: Cls, red: f64, green: f64, blue: f64, alpha: f64) -> Obj
+    @objc("effectiveAppearance") fn appearance(o: Obj) -> Obj
+    @objc("bestMatchFromAppearancesWithNames:")
+    fn best_match(o: Obj, names: Obj) -> Option<Obj>
     @objc("colorWithAlphaComponent:") fn with_alpha(o: Obj, a: f64) -> Obj
     @objc("setFill") fn set_fill(o: Obj)
     @objc("setStroke") fn set_stroke(o: Obj)
@@ -305,18 +304,18 @@ pub extern service Cocoa {
     fn cf_release(o: Obj) = "CFRelease"
 
     // Our own functions, as addresses the system can call
-    @c_symbol("plasmoji_mac_draw") fn draw_fn() -> std.ffi.CFn<fn(Obj, Sel, move Rect) -> ()>
-    @c_symbol("plasmoji_mac_yes") fn yes_fn() -> std.ffi.CFn<fn(Obj, Sel) -> u8>
-    @c_symbol("plasmoji_mac_mouse") fn mouse_fn() -> std.ffi.CFn<fn(Obj, Sel, Obj) -> ()>
-    @c_symbol("plasmoji_mac_ax_role") fn ax_role_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
-    @c_symbol("plasmoji_mac_ax_label") fn ax_label_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
-    @c_symbol("plasmoji_mac_ax_children") fn ax_children_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
-    @c_symbol("plasmoji_mac_tap")
+    @c_symbol("shortcode_mac_draw") fn draw_fn() -> std.ffi.CFn<fn(Obj, Sel, move Rect) -> ()>
+    @c_symbol("shortcode_mac_yes") fn yes_fn() -> std.ffi.CFn<fn(Obj, Sel) -> u8>
+    @c_symbol("shortcode_mac_mouse") fn mouse_fn() -> std.ffi.CFn<fn(Obj, Sel, Obj) -> ()>
+    @c_symbol("shortcode_mac_ax_role") fn ax_role_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
+    @c_symbol("shortcode_mac_ax_label") fn ax_label_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
+    @c_symbol("shortcode_mac_ax_children") fn ax_children_fn() -> std.ffi.CFn<fn(Obj, Sel) -> Obj>
+    @c_symbol("shortcode_mac_tap")
     fn tap_fn() -> std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>, u32, Obj, std.ffi.Ptr<u8>) -> Option<Obj>>
-    @c_symbol("plasmoji_mac_menu") fn menu_fn() -> std.ffi.CFn<fn(Obj, Sel, Option<Obj>) -> ()>
-    @c_symbol("plasmoji_mac_activated") fn activated_fn() -> std.ffi.CFn<fn(Obj, Sel, Obj) -> ()>
-    @c_symbol("plasmoji_mac_restore") fn restore_fn() -> std.ffi.CFn<fn(std.ffi.Ptr<u8>) -> ()>
-    @c_symbol("plasmoji_mac_opened")
+    @c_symbol("shortcode_mac_menu") fn menu_fn() -> std.ffi.CFn<fn(Obj, Sel, Option<Obj>) -> ()>
+    @c_symbol("shortcode_mac_activated") fn activated_fn() -> std.ffi.CFn<fn(Obj, Sel, Obj) -> ()>
+    @c_symbol("shortcode_mac_restore") fn restore_fn() -> std.ffi.CFn<fn(std.ffi.Ptr<u8>) -> ()>
+    @c_symbol("shortcode_mac_opened")
     fn opened_fn() -> std.ffi.CFn<fn(Block, Option<Obj>, Option<Obj>) -> ()>
 }
 
@@ -340,7 +339,7 @@ priv fn flag(on: bool) -> u8 { if on { 1 } else { 0 } }
 priv fn class(base: Cls, name: std.ffi.CStr, add_methods: Cls -> ()) -> Cls needs { Cocoa } {
     if Cocoa.find_class(name) is .Some(made) { return made }
     let c = Cocoa.new_class(base, name, 0)
-    assert Cocoa.add_ivar(c, c"plasmoji", 8, 3, c"Q") != 0
+    assert Cocoa.add_ivar(c, c"shortcode", 8, 3, c"Q") != 0
     add_methods(c)
     Cocoa.register_class(c)
     c
@@ -352,6 +351,6 @@ priv fn method(c: Cls, name: std.ffi.CStr, code: u64, types: std.ffi.CStr) needs
 
 priv fn cell_of(o: Obj) -> u64 needs { Cocoa } {
     let cell: u64 = 0
-    let _ = Cocoa.get_ivar(o, c"plasmoji", mut cell)
+    let _ = Cocoa.get_ivar(o, c"shortcode", mut cell)
     cell
 }

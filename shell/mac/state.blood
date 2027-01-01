@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 /// Everything the shell remembers. Blood has no global variables, so this
 /// lives in one `std.hot` box; the system hands the box's number back to our
@@ -33,7 +33,7 @@ pub struct Mac {
 
     status: Option<Obj> = .None
     pause_item: Option<Obj> = .None
-    drop: Option<Obj> = .None
+    mark: Option<Obj> = .None
     last_app: str = ""
     loan: Option<Loan> = .None
     window: Option<Obj> = .None

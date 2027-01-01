@@ -1,9 +1,9 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
-// Opening the Plasmoji window, which is a program of its own.
+// Opening the Shortcode window, which is a program of its own.
 
-/// Opens $PLASMOJI_BROWSE (`given`), or the app inside this bundle, or
-/// plasmoji-browse next to this program.
+/// Opens $SHORTCODE_BROWSE (`given`), or the app inside this bundle, or
+/// shortcode-browse next to this program.
 priv fn open_window(cell: u64, given: str, config_dir: str, wait: bool) -> bool
     needs { Cocoa, std.Unsafe, std.sys.Fs }
 {
@@ -18,7 +18,7 @@ priv fn open_window(cell: u64, given: str, config_dir: str, wait: bool) -> bool
         }
         return true
     }
-    let beside = std.path.join(std.path.parent(text(Cocoa.executable(bundle))) ?? "", "plasmoji-browse")
+    let beside = std.path.join(std.path.parent(text(Cocoa.executable(bundle))) ?? "", "shortcode-browse")
     let path = if given.is_empty() { beside } else { given.clone() }
     let task = Cocoa.new(Cocoa.NSTask())
     Cocoa.task_url(task, Cocoa.file_url(Cocoa.NSURL(), ns(path)))
@@ -56,7 +56,7 @@ priv fn open_app(path: str, config_dir: str, wait: bool) -> bool needs { Cocoa, 
     if !config_dir.is_empty() {
         // The window does not inherit our variables.
         let variables = Cocoa.dictionary(Cocoa.NSMutableDictionary())
-        Cocoa.dict_set(variables, ns(config_dir), ns("PLASMOJI_CONFIG_DIR"))
+        Cocoa.dict_set(variables, ns(config_dir), ns("SHORTCODE_CONFIG_DIR"))
         Cocoa.set_environment(configuration, variables)
     }
     let workspace = Cocoa.workspace(Cocoa.NSWorkspace())
@@ -88,7 +88,7 @@ priv fn open_app(path: str, config_dir: str, wait: bool) -> bool needs { Cocoa, 
 
 /// Called on a thread of the system's.
 @target(os: "macos")
-@c_fn("plasmoji_mac_opened")
+@c_fn("shortcode_mac_opened")
 pub fn on_opened(block: Block, app: Option<Obj>, error: Option<Obj>) {
     let opened = app is .Some(_)
     // Taken means the main thread is reading it, for a moment.

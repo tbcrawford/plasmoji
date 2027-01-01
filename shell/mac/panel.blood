@@ -1,4 +1,4 @@
-namespace plasmoji_shell.mac
+namespace shortcode_shell.mac
 
 // The window the popup is in, and where it goes. It never takes focus from
 // the app being typed in.

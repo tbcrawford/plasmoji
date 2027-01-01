@@ -1,68 +1,70 @@
 setup-wide: Setup at 1100x800
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 1100x800 on #111113
-  group 0,0 160x800 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+group 0,0 1100x800 on #0f121a
+  group 0,0 160x800 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
-      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+      text "Emoji" 44,93 33.5x15.5 13pt medium #9aa4bd
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
     button 12,157 136x32
       (shape) 20,165 16x16
-      text "Settings" 44,165 51.5x15.5 13pt medium #a1a1aa
-    button 12,193 136x32 on #441723
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
+    button 12,193 136x32 on #20294b
       (shape) 20,201 16x16
       text "Setup" 44,201 37x15.5 13pt semibold #ffffff
     (shape) 12,229 136x512
     group 12,745 136x22
-      text "●" 20,749 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,749.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,771 71x13 11pt regular #a1a1aa
+      text "●" 20,749 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,749.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,771 83.5x13 11pt regular #9aa4bd
   group 160,0 940x800
     scroll area 184,24 892x756
-      group 184,24 892x609
-        group 184,24 892x134.5 on #18181b border 1 #27272a
-          text "🩸" 605.5,40 49x52 44pt regular
-          text "Plasmoji is set up" 549,98 162x23.5 20pt bold
-          text "Type :smile, press Enter, get 😄." 531.5,127.5 197.5x15.5 13pt regular #a1a1aa
-        group 184,170.5 892x99
-          text "ACCESSIBILITY" 184,170.5 84x13 11pt semibold #a1a1aa
-          text "Lets Plasmoji see :shortcodes: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,189.5 742x15.5 13pt regular #a1a1aa
-          group 184,211 892x59 on #18181b border 1 #27272a
-            group 196,223 868x35
-              (shape) 196,224.5 32x32
-              group 236,223 828x35
-                text "Accessibility is granted" 236,223 166x17.5 15pt semibold
-                text "Plasmoji is watching for :shortcodes: in every app." 236,242.5 303x15.5 13pt regular #a1a1aa
-        group 184,282 892x189.5
-          text "TRY IT" 184,282 35.5x13 11pt semibold #a1a1aa
-          text "In any app — Notes, Mail, your editor:" 184,301 225.5x15.5 13pt regular #a1a1aa
-          group 184,322 892x149 on #18181b border 1 #27272a
-            text ":smile  then Enter  →  😄" 196,334 150x15.5 13pt regular
-            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,357.5 339x15.5 13pt regular
-            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,381 354.5x15.5 13pt regular
-            text field "Try typing :smile: here…" 196,404 868x32 13pt regular on #18181b border 1 #27272a
-            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,444 596.5x15.5 13pt regular #a1a1aa
-        group 184,483.5 892x149.5
-          text "DIAGNOSTICS" 184,483.5 78x13 11pt semibold #a1a1aa
-          text "For support questions; you should never need these day to day." 184,502.5 384x15.5 13pt regular #a1a1aa
-          group 184,523.5 892x109 on #18181b border 1 #27272a
-            group 196,535.5 868x15.5
-              text "Daemon" 196,535.5 120x15.5 13pt regular #a1a1aa
-              text "running, watching the keyboard" 328,535.5 191x15.5 13pt regular
-            group 196,559 868x15.5
-              text "Version" 196,559 120x15.5 13pt regular #a1a1aa
-              text "Plasmoji 0.1.0" 328,559 82x15.5 13pt regular
-            group 196,582.5 868x15.5
-              text "Emoji available" 196,582.5 120x15.5 13pt regular #a1a1aa
-              text "1874 (built-in + custom)" 328,582.5 145.5x15.5 13pt regular
-            group 196,605.5 868x15.5
-              text "Settings storage" 196,605.5 120x15.5 13pt regular #a1a1aa
-              text "build/shots/work/state/setup-wide" 328,605.5 206.5x15.5 13pt regular
+      group 184,24 892x601
+        group 184,24 892x127 on #171c28 border 1 #272f42
+          (shape) 608,40 44x44
+          text "Shortcode is set up" 539.5,90 181x23.5 20pt bold #f1f4fc
+          text "Type :smile, press Enter, get 😄." 531.5,119.5 197.5x15.5 13pt regular #9aa4bd
+        group 184,163 892x99
+          text "ACCESSIBILITY" 184,163 84x13 11pt semibold #9aa4bd
+          text "Lets Shortcode see names like :smile: in other apps and insert emoji. Password fields are never watched; nothing leaves your Mac." 184,182 785.5x15.5 13pt regular #9aa4bd
+          group 184,203 892x59 on #171c28 border 1 #272f42
+            group 196,215 868x35
+              (shape) 196,216.5 32x32
+              group 236,215 828x35
+                text "Accessibility is granted" 236,215 166x17.5 15pt semibold #f1f4fc
+                text "Shortcode is watching for names like :smile: in every app." 236,235 346.5x15.5 13pt regular #9aa4bd
+        group 184,274 892x189.5
+          text "TRY IT" 184,274 35.5x13 11pt semibold #9aa4bd
+          text "In any app — Notes, Mail, your editor:" 184,293 225.5x15.5 13pt regular #9aa4bd
+          group 184,314.5 892x149 on #171c28 border 1 #272f42
+            text ":smile  then Enter  →  😄" 196,326.5 150x15.5 13pt regular #f1f4fc
+            text ":thumbsup:  (closing trigger inserts immediately)  →  👍" 196,349.5 339x15.5 13pt regular #f1f4fc
+            text ":smi  then ↓ ↓ Enter picks the third match; Escape cancels" 196,373 354.5x15.5 13pt regular #f1f4fc
+            text field "Try typing :smile: here…" 196,396.5 868x32 13pt regular on #171c28 border 1 #272f42
+            text "Make it yours in Settings: your trigger, skin tone, paused apps, and custom shortcodes like :shrug:." 196,436.5 596.5x15.5 13pt regular #9aa4bd
+        group 184,475.5 892x149.5
+          text "DIAGNOSTICS" 184,475.5 78x13 11pt semibold #9aa4bd
+          text "For support questions; you should never need these day to day." 184,494.5 384x15.5 13pt regular #9aa4bd
+          group 184,516 892x109 on #171c28 border 1 #272f42
+            group 196,528 868x15.5
+              text "Daemon" 196,528 120x15.5 13pt regular #9aa4bd
+              text "running, watching the keyboard" 328,528 191x15.5 13pt regular #f1f4fc
+            group 196,551 868x15.5
+              text "Version" 196,551 120x15.5 13pt regular #9aa4bd
+              text "Shortcode 0.2.0" 328,551 96.5x15.5 13pt regular #f1f4fc
+            group 196,574.5 868x15.5
+              text "Emoji available" 196,574.5 120x15.5 13pt regular #9aa4bd
+              text "1874 (built-in + custom)" 328,574.5 145.5x15.5 13pt regular #f1f4fc
+            group 196,598 868x15.5
+              text "Settings storage" 196,598 120x15.5 13pt regular #9aa4bd
+              text "build/shots/work/state/setup-wide" 328,598 206.5x15.5 13pt regular #f1f4fc
 
 lint
 pill_pad_asymmetry: button "Setup" 20,193 61x32: asymmetric or cramped horizontal padding in rounded pill container (-59, limit 3)

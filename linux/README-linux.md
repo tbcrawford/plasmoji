@@ -1,18 +1,18 @@
-# Plasmoji on Linux
+# Shortcode on Linux
 
 Linux is the secondary platform (macOS is primary). The daemon gives you
 Rocket-style type-anywhere emoji on **X11**; on **Wayland** you get the
 browse window on a hotkey instead. That split is imposed by the
-compositors, not by Plasmoji: Wayland deliberately prevents apps from
+compositors, not by Shortcode: Wayland deliberately prevents apps from
 watching keystrokes typed into other apps.
 
 ## Install a release
 
 ```sh
-tar -xzf plasmoji-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1
+tar -xzf shortcode-*-linux-x86_64.tar.gz -C ~/.local --strip-components=1
 ```
 
-That puts `plasmoji` and `plasmoji-browse` in `~/.local/bin`, which must be
+That puts `shortcode` and `shortcode-browse` in `~/.local/bin`, which must be
 on your `PATH`, and a desktop entry in `~/.local/share`. It needs:
 
 - an x86-64 processor with AVX2 (Intel from 2013, AMD from 2017) and
@@ -23,6 +23,19 @@ on your `PATH`, and a desktop entry in `~/.local/share`. It needs:
   libfreetype6`. Without `libxtst6` the daemon exits with guidance;
 - optional, for emoji in the popup: `libxft2` and `fonts-noto-color-emoji`.
   Without them the popup shows `:alias:` and the description only.
+
+### From Plasmoji
+
+Shortcode was called Plasmoji before version 0.2.0. The first time it
+starts, it renames `~/.config/plasmoji` to `~/.config/shortcode`, unless
+that is there already. Stop the old daemon with `pkill -x plasmoji`, and
+change a hotkey that opens `plasmoji-browse`. `./tool install` removes the
+old files; after an install from the archive, remove them yourself:
+
+```sh
+cd ~/.local && rm -rf bin/plasmoji bin/plasmoji-browse share/doc/plasmoji \
+  share/applications/plasmoji.desktop share/icons/hicolor/256x256/apps/plasmoji.png
+```
 
 ## Build it
 
@@ -37,7 +50,7 @@ Clang 19+ and the `-dev` packages. `./tool` fetches wgpu-native itself.
 
 ## X11: type-anywhere
 
-Run `plasmoji` (or log in with autostart enabled), then type `:smile:` in
+Run `shortcode` (or log in with autostart enabled), then type `:smile:` in
 any app. A popup appears near the mouse pointer — X11 has no cross-app
 text-caret API, so the pointer is the anchor, unlike macOS where the
 popup follows the caret. Enter/Tab insert, ↑/↓ move, Esc dismisses,
@@ -59,16 +72,16 @@ it can only see keystrokes in XWayland apps, not native Wayland apps.
 
 In a native Wayland session the daemon detects `WAYLAND_DISPLAY` without
 `DISPLAY` and exits with guidance instead of pretending to work. Use
-`plasmoji-browse` instead: a window where you find the emoji and
+`shortcode-browse` instead: a window where you find the emoji and
 click to copy it, then paste. Its Settings and Stats tabs work the
 same as on macOS, and the Setup tab explains the session state. Bind it to a key in your compositor:
 
 - **GNOME:** Settings → Keyboard → Keyboard Shortcuts → Custom Shortcuts →
-  command `/home/you/.local/bin/plasmoji-browse`, e.g. Super+Period.
+  command `/home/you/.local/bin/shortcode-browse`, e.g. Super+Period.
 - **KDE Plasma:** System Settings → Shortcuts → Custom Shortcuts → add a
-  command/URL shortcut for `plasmoji-browse`.
-- **Sway:** `bindsym $mod+period exec ~/.local/bin/plasmoji-browse`
-- **Hyprland:** `bind = SUPER, period, exec, ~/.local/bin/plasmoji-browse`
+  command/URL shortcut for `shortcode-browse`.
+- **Sway:** `bindsym $mod+period exec ~/.local/bin/shortcode-browse`
+- **Hyprland:** `bind = SUPER, period, exec, ~/.local/bin/shortcode-browse`
 
 ## Known limitations vs macOS
 
@@ -78,14 +91,14 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
   in color.
 - Popup anchors to the mouse pointer, not the text caret.
 - No tray/menu presence (no menu events on Linux); pause/quit by
-  stopping the daemon. Configure in the Plasmoji window's Settings tab
-  (`plasmoji browse`); the daemon applies changes live.
-- If another app already holds a grab on Enter/Tab/Esc/↑/↓, Plasmoji
+  stopping the daemon. Configure in the Shortcode window's Settings tab
+  (`shortcode browse`); the daemon applies changes live.
+- If another app already holds a grab on Enter/Tab/Esc/↑/↓, Shortcode
   falls back to observe-only for those keys: they still work in the
   popup but also reach the app underneath.
 - Clipboard image paste is best-effort: a helper process owns the
   clipboard selection until the target app fetches it (INCR incremental
   transfers are not implemented, so very large GIFs may fail in some
   apps). Your previous clipboard text is restored afterwards.
-- Secure-input fields are not specially detected. To keep Plasmoji out of an
+- Secure-input fields are not specially detected. To keep Shortcode out of an
   app, add it in the Settings tab (matched by `WM_CLASS`).

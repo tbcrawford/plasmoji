@@ -6,7 +6,7 @@
 *.exp
 *.o
 *.obj
-/plasmoji
+/shortcode
 build/
 dist/
 .DS_Store

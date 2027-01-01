@@ -1,6 +1,6 @@
-namespace plasmoji_browse
+namespace shortcode_browse
 
-// The Plasmoji window: emoji picker, stats, settings, and setup in
+// The Shortcode window: emoji picker, stats, settings, and setup in
 // one place, so nothing user-facing hides in a config file or CLI.
 // State lives in state.blood, changes in update.blood, the shared
 // look in view.blood, and each tab under tabs/.
@@ -19,7 +19,7 @@ pub fn main() -> u8 {
             while !r.should_exit() {
                 clean = false
                 r.sh.clear()
-                r.sh.window(ui.app.MAIN, "Plasmoji", WINDOW_W, WINDOW_H)
+                r.sh.window(ui.app.MAIN, "Shortcode", WINDOW_W, WINDOW_H)
                 r.sh.every("heartbeat", std.time.seconds(1), Msg.Tick)
                 r.reconcile_windows()
                 if !opened {

@@ -1,143 +1,145 @@
 settings-narrow-bottom: The same, scrolled to the end
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 600x480 on #111113
-  group 0,0 160x480 on #151517 border 1 #27272a
-    text "🩸 Plasmoji" 12,46 92.5x19 16pt bold
+group 0,0 600x480 on #0f121a
+  group 0,0 160x480 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
     group 12,69 136x12
     button 12,85 136x32
       (shape) 20,93 16x16
-      text "Emoji" 44,93 33.5x15.5 13pt medium #a1a1aa
+      text "Emoji" 44,93 33.5x15.5 13pt medium #9aa4bd
     button 12,121 136x32
       (shape) 20,129 16x16
-      text "Stats" 44,129 32.5x15.5 13pt medium #a1a1aa
-    button 12,157 136x32 on #441723
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
+    button 12,157 136x32 on #20294b
       (shape) 20,165 16x16
       text "Settings" 44,165 53x15.5 13pt semibold #ffffff
     button 12,193 136x32
       (shape) 20,201 16x16
-      text "Setup" 44,201 36.5x15.5 13pt medium #a1a1aa
+      text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
     (shape) 12,229 136x192
     group 12,425 136x22
-      text "●" 20,429 11.5x14 12pt semibold #4ade80
-      text "Watching" 37.5,429.5 49x13 11pt regular #a1a1aa
-    text "Plasmoji 0.1.0" 12,451 71x13 11pt regular #a1a1aa
+      text "●" 20,429 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,429.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #9aa4bd
   group 160,0 440x480
     group 184,24 392x23.5
-      text "Settings" 184,24 79x23.5 20pt bold
+      text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 305x23.5
     scroll area 184,59.5 392x400.5
       group 184,-145.5 392x605.5
         group 184,-145.5 392x166 out of view
-          text "TYPING" 184,-145.5 42.5x13 out of view 11pt semibold #a1a1aa
-          group 184,-126.5 392x147.5 out of view on #18181b border 1 #27272a
+          text "TYPING" 184,-145.5 42.5x13 out of view 11pt semibold #9aa4bd
+          group 184,-126.5 392x147.5 out of view on #171c28 border 1 #272f42
             group 196,-114.5 368x32 out of view
               group 196,-113 120x29.5 out of view
-                text "Trigger" 196,-113 43x15.5 out of view 13pt regular
-                text ":smile: → 😄" 196,-97 66.5x13 out of view 11pt regular #a1a1aa
-              group 328,-112.5 152x28 out of view on #3a3a40 border 1 #27272a
-                button 331,-109.5 35x22 out of view on #441723 border 1.5 #fb2c5d
+                text "Trigger" 196,-113 43x15.5 out of view 13pt regular #f1f4fc
+                text ":smile: → 😄" 196,-97 66.5x13 out of view 11pt regular #9aa4bd
+              group 328,-112.5 152x28 out of view on #535f80 border 1 #272f42
+                button 331,-109.5 35x22 out of view on #5870c9 border 1.5 #ffffff
                   text ":" 331,-107.5 35x17.5 out of view 15pt semibold #ffffff
                 button 368,-109.5 35x22 out of view
-                  text ";" 368,-107.5 35x17.5 out of view 15pt semibold #f5f5f7
+                  text ";" 368,-107.5 35x17.5 out of view 15pt semibold #f1f4fc
                 button 405,-109.5 35x22 out of view
-                  text "." 405,-107.5 35x17.5 out of view 15pt semibold #f5f5f7
+                  text "." 405,-107.5 35x17.5 out of view 15pt semibold #f1f4fc
                 button 442,-109.5 35x22 out of view
-                  text "/" 442,-107.5 35x17.5 out of view 15pt semibold #f5f5f7
-              text field "Other" 492,-114.5 72x32 out of view 13pt regular on #18181b border 1 #27272a
-            group 196,-74.5 368x1 out of view on #27272a
+                  text "/" 442,-107.5 35x17.5 out of view 15pt semibold #f1f4fc
+              text field "Other" 492,-114.5 72x32 out of view 13pt regular on #171c28 border 1 #272f42
+            group 196,-74.5 368x1 out of view on #272f42
             group 196,-65.5 368x28 out of view
-              text "Skin tone" 196,-59 120x15.5 out of view 13pt regular
-              group 328,-65.5 236x28 out of view on #3a3a40 border 1 #27272a
+              text "Skin tone" 196,-59 120x15.5 out of view 13pt regular #f1f4fc
+              group 328,-65.5 236x28 out of view on #535f80 border 1 #272f42
                 button 331,-62.5 36.5x22 out of view
-                  text "👍" 331,-60.5 36.5x17.5 out of view 15pt semibold #f5f5f7
+                  text "👍" 331,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
                 button 369.5,-62.5 36.5x22 out of view
-                  text "👍🏻" 369.5,-60.5 36.5x17.5 out of view 15pt semibold #f5f5f7
+                  text "👍🏻" 369.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
                 button 408.5,-62.5 36.5x22 out of view
-                  text "👍🏼" 408.5,-60.5 36.5x17.5 out of view 15pt semibold #f5f5f7
-                button 447,-62.5 36.5x22 out of view on #441723 border 1.5 #fb2c5d
+                  text "👍🏼" 408.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
+                button 447,-62.5 36.5x22 out of view on #5870c9 border 1.5 #ffffff
                   text "👍🏽" 447,-60.5 36.5x17.5 out of view 15pt semibold #ffffff
                 button 485.5,-62.5 36.5x22 out of view
-                  text "👍🏾" 485.5,-60.5 36.5x17.5 out of view 15pt semibold #f5f5f7
+                  text "👍🏾" 485.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
                 button 524.5,-62.5 36.5x22 out of view
-                  text "👍🏿" 524.5,-60.5 36.5x17.5 out of view 15pt semibold #f5f5f7
-            group 196,-29.5 368x1 out of view on #27272a
+                  text "👍🏿" 524.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
+            group 196,-29.5 368x1 out of view on #272f42
             group 196,-20.5 368x29.5 out of view
               group 196,-20.5 318x29.5 out of view
-                text "Fuzzy matching" 196,-20.5 95.5x15.5 out of view 13pt regular
-                text ":thmbup: still finds 👍" 196,-4 116.5x13 out of view 11pt regular #a1a1aa
-              button 526,-17 38x22 out of view on #fb2c5d
+                text "Fuzzy matching" 196,-20.5 95.5x15.5 out of view 13pt regular #f1f4fc
+                text ":thmbup: still finds 👍" 196,-4 116.5x13 out of view 11pt regular #9aa4bd
+              button 526,-17 38x22 out of view on #5b7cfa
                 (shape) 528,-15 16x18 out of view
                 group 544,-15 18x18 out of view on #ffffff
         group 184,40.5 392x168
           group 184,40.5 392x26
-            text "PAUSE PLASMOJI IN" 184,47.5 112x13 11pt semibold #a1a1aa
-            (shape) 304,40.5 171.5x26
+            text "PAUSE IN APPS" 184,47.5 84.5x13 11pt semibold #9aa4bd
+            (shape) 276.5,40.5 199x26
             button 483.5,40.5 92.5x26
               (shape) 491.5,47 14x14
-              text "Add app…" 509.5,46.5 58.5x14 12pt medium #a1a1aa
-          group 184,73 392x136 on #18181b border 1 #27272a
+              text "Add app…" 509.5,46.5 58.5x14 12pt medium #9aa4bd
+          group 184,73 392x136 on #171c28 border 1 #272f42
             group 196,85 368x26
               (icon) "/System/Applications/Utilities/Terminal.app" 196,86 24x24
-              text "Terminal" 228,90 51.5x15.5 13pt regular
+              text "Terminal" 228,90 51.5x15.5 13pt regular #f1f4fc
               (shape) 287.5,85 238.5x26
               button 534,85 30x26
                 (shape) 542,91 14x14
-            group 196,119 368x1 on #27272a
+            group 196,119 368x1 on #272f42
             group 196,128 368x26
               (icon) "/System/Applications/Notes.app" 196,129 24x24
-              text "Notes" 228,133 36x15.5 13pt regular
+              text "Notes" 228,133 36x15.5 13pt regular #f1f4fc
               (shape) 272,128 254x26
               button 534,128 30x26
                 (shape) 542,134 14x14
-            group 196,162 368x1 on #27272a
+            group 196,162 368x1 on #272f42
             group 196,171 368x26
-              group 196,172 24x24 on #27272a
-                text "c" 196,176 24x15.5 13pt semibold #a1a1aa
-              text "com.example.LongForgottenTool" 228,176 197.5x15.5 13pt regular
+              group 196,172 24x24 on #272f42
+                text "c" 196,176 24x15.5 13pt semibold #9aa4bd
+              text "com.example.LongForgottenTool" 228,176 197.5x15.5 13pt regular #f1f4fc
               (shape) 433.5,171 92.5x26
               button 534,171 30x26
                 (shape) 542,177 14x14
         group 184,229 392x231
           group 184,229 392x26
-            text "YOUR SHORTCODES" 184,235.5 113x13 11pt semibold #a1a1aa
+            text "YOUR SHORTCODES" 184,235.5 113x13 11pt semibold #9aa4bd
             (shape) 305,229 133.5x26
             button 446.5,229 129.5x26
               (shape) 454.5,235 14x14
-              text "Add shortcode…" 472.5,235 95.5x14 12pt medium #a1a1aa
-          group 184,261 392x199 on #18181b border 1 #27272a
+              text "Add shortcode…" 472.5,235 95.5x14 12pt medium #9aa4bd
+          group 184,261 392x199 on #171c28 border 1 #272f42
             button 196,273 368x31
               (shape) 196,280.5 16x16
               group 220,273 284x31
-                text ":shrug:" 220,273 284x16 13pt regular
-                text "¯\_(ツ)_/¯" 220,290 284x14 11pt regular #a1a1aa
+                text ":shrug:" 220,273 284x16 13pt regular #f1f4fc
+                text "¯\_(ツ)_/¯" 220,290 284x14 11pt regular #9aa4bd
               (shape) 512,281.5 14x14
               button 534,275.5 30x26
                 (shape) 542,281.5 14x14
-            group 196,312 368x1 on #27272a
+            group 196,312 368x1 on #272f42
             button 196,321 368x31
               (shape) 196,328.5 16x16
               group 220,321 284x31
-                text ":sig:" 220,321 284x16 13pt regular
-                text "Best wishes, ⏎ Sam Example" 220,338 284x14 11pt regular #a1a1aa
+                text ":sig:" 220,321 284x16 13pt regular #f1f4fc
+                text "Best wishes, ⏎ Sam Example" 220,338 284x14 11pt regular #9aa4bd
               (shape) 512,329.5 14x14
               button 534,323.5 30x26
                 (shape) 542,329.5 14x14
-            group 196,360 368x1 on #27272a
+            group 196,360 368x1 on #272f42
             button 196,369 368x31
               (shape) 196,376.5 16x16
               group 220,369 284x31
-                text ":standup-template-for-mondays:" 220,369 284x16 13pt regular
-                text "Yesterday I finished the release notes, today I will start on the next milestone" 220,386 284x14 11pt regular #a1a1aa
+                text ":standup-template-for-mondays:" 220,369 284x16 13pt regular #f1f4fc
+                text "Yesterday I finished the release notes, today I will start on the next milestone" 220,386 284x14 11pt regular #9aa4bd
               (shape) 512,377.5 14x14
               button 534,371.5 30x26
                 (shape) 542,377.5 14x14
-            group 196,408 368x1 on #27272a
+            group 196,408 368x1 on #272f42
             button 196,417 368x31
               (shape) 196,424.5 16x16
               group 220,417 284x31
-                text ":party:" 220,417 284x16 13pt regular
-                text "party.gif" 220,434 284x14 11pt regular #a1a1aa
+                text ":party:" 220,417 284x16 13pt regular #f1f4fc
+                text "party.gif" 220,434 284x14 11pt regular #9aa4bd
               (shape) 512,425.5 14x14
               button 534,419.5 30x26
                 (shape) 542,425.5 14x14

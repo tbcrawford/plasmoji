@@ -1,4 +1,4 @@
-# Plasmoji design system
+# Shortcode design system
 
 One sizing specification for the whole window, so nothing is
 randomly big or small. Tokens live as named constants at the top of
@@ -22,10 +22,48 @@ system size; 11pt is the smallest legible caption).
 | `TYPE_TITLE` | 20 | bold | page titles |
 | `TYPE_STAT` | 24 | bold | stat card values |
 | `TYPE_TILE_EMOJI` | 28 | regular | emoji grid glyphs |
-| `TYPE_HERO_EMOJI` | 44 | regular | Setup hero droplet, empty states |
 
 Emoji glyphs inside controls (skin-tone segments) use
 `TYPE_HEADING` so they sit on the same baseline rhythm as text.
+
+## Colors
+
+The palette is dark slate and cobalt. The functions are in
+`browse/view.blood`. Never use `ui.Theme.dark()`: it is neutral grey, with a red
+accent. Text on any of these backgrounds has a contrast of at least 4.5:1.
+
+| Function | Color | Used for |
+|---|---|---|
+| `bg()` | `#0f121a` | the window; the sidebar mixes in 55% `surface()` |
+| `surface()` | `#171c28` | cards, tiles, fields, chips, secondary buttons |
+| `border()` | `#272f42` | borders, dividers, the switch when off, the empty part of a bar |
+| `track()` | `#535f80` | behind the segments of a control; light, so that 👍🏿 is easy to see |
+| `track_hover()` | `#5568a5` | a hovered segment: 30% `accent()` on `track()` |
+| `track_chosen()` | `#5870c9` | the selected segment: 60% `accent()` on `track()` |
+| `ink()` | `#f1f4fc` | text |
+| `white()` | `#ffffff` | text on a selection or a primary button, the border of the selected segment, the switch's knob, the app's mark |
+| `muted()` | `#9aa4bd` | secondary text and icons |
+| `accent()` | `#5b7cfa` | selection border, the switch when on, bars, check icons |
+| `accent_soft()` | `#20294b` | selected and hovered backgrounds, banners: `accent()` at 22% on `bg()` |
+| `primary()` | `#344ec4` | primary button; 12% white when hovered |
+| `good()` | `#34d399` | "Watching", permission granted |
+| `warn()` | `#fbbf24` | "Needs permission", errors in a form |
+
+A field sets no text color, because its hint would then have it too.
+
+The popup on macOS (`shell/mac/popup.blood`) follows the system's appearance:
+
+| Part | Light | Dark |
+|---|---|---|
+| Background | `#f8f9fc` | `#141824` |
+| Border | `#d6dce8` | `#2b344a` |
+| Shortcode, and symbols without a color | `#141824` | `#f1f4fc` |
+| Name | `#535e78` | `#9aa4bd` |
+| Chosen row | `#344ec4` | `#344ec4` |
+| On the chosen row | `#ffffff`, the name at 75% | the same |
+
+On Linux (`shell/linux/linux.c`) it is always dark: `#141824`, text `#f1f4fc`,
+shortcodes `#dce5ff`, and `#2c42a3` for the chosen row and the border.
 
 ## Spacing scale
 
@@ -40,7 +78,7 @@ justified exception, matching macOS window chrome).
 
 `RADIUS_CONTROL` 8 (segments, nav rows, list rows) ·
 `RADIUS_CARD` 12 (cards, tiles, banners) · capsule for chips and
-the switch. Border 1pt everywhere; selected segment 1.5pt accent.
+the switch. Border 1pt everywhere; selected segment 1.5pt white.
 
 ## Icon sizes
 
@@ -49,13 +87,16 @@ the switch. Border 1pt everywhere; selected segment 1.5pt accent.
 | `ICON_INLINE` | 14 | affordances inside rows/buttons (plus, x, check, chevron) |
 | `ICON_NAV` | 16 | sidebar navigation |
 | `ICON_APP` | 24 | real app icons in lists |
+| `ICON_BRAND` | 18 | the app's mark in the sidebar |
 | `ICON_EMPTY` | 32 | empty-state icon |
+| `ICON_HERO` | 44 | the app's mark on the Setup tab |
 
 UI iconography is **Lucide** (ISC license; SVG sources in
 `browse/icons/src/`), inked to text color; selected/active states
 use white or accent. Emoji are content, not iconography: category
-chips, tiles, and the brand droplet keep them. App icons are the
-apps' own bundle icons.
+chips and tiles keep them. The app's own mark, a keycap with a colon,
+is `brand_mark`: the menu bar icon (`assets/MenuBarIcon-template.svg`) in white,
+only next to the app's name. App icons are the apps' own bundle icons.
 
 ## Icon rendering (proven mechanisms — do not improvise)
 
@@ -114,7 +155,8 @@ accident.
 
 - Section labels sit outside the cards, and an Add action sits in its
   section's header row, never in a footer row of its own.
-- Accent pink is only for selection, the switch and the primary button.
+- Accent cobalt is only for selection, the switch, and the primary button.
+- An error in a form is amber (`warn()`), not the accent.
 - The user-facing word for excluded apps is "pause".
 - The app picker is a page with one way out (Done). Bundle IDs stay
   behind "Add by bundle ID…".

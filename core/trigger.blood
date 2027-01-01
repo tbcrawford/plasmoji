@@ -1,4 +1,4 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 /// Keys the shell reports, normalized across macOS and Linux.
 @derive(Copy, Eq)

@@ -1,4 +1,4 @@
-namespace plasmoji
+namespace shortcode
 
 // The daemon: shell events in, popup/insert actions out. All decisions
 // (trigger state, search, exclusions, stats) are made here in Blood;
@@ -30,12 +30,12 @@ pub fn parse_menu_action(item: str) -> MenuAction {
 
 /// Open the window on a tab. The tab-request file covers both a fresh
 /// window (read on load) and one already open (polled every second).
-priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, plasmoji_shell.Shell } {
+priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, shortcode_shell.Shell } {
     request_tab(p, tab)
-    let _rc = plasmoji_shell.Shell.open_browse(false)
+    let _rc = shortcode_shell.Shell.open_browse(false)
 }
 
-pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } {
+pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
     let p = paths()
     let loaded = load_config(p)
     let cfg = loaded.0
@@ -50,9 +50,9 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
     }
 
     let paused = false
-    let rc = plasmoji_shell.Shell.init()
+    let rc = shortcode_shell.Shell.init()
     if rc == -3 {
-        out("PLASMOJI_TARGET_PID does not name a process Plasmoji can be confined to; not starting.\n")
+        out("SHORTCODE_TARGET_PID does not name a process Shortcode can be confined to; not starting.\n")
         return 2
     }
     if rc == -1 {
@@ -61,11 +61,11 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
         // exiting here looks exactly like "nothing happens" when the
         // app is launched from Finder.
         write_status(p, "waiting")
-        out("Plasmoji is waiting for Accessibility permission.\n")
-        out("Open Plasmoji and follow the Setup tab.\n")
+        out("Shortcode is waiting for Accessibility permission.\n")
+        out("Open Shortcode and follow the Setup tab.\n")
         let ticks: u64 = 0
         while rc == -1 {
-            let event = plasmoji_shell.Shell.next_event(500)
+            let event = shortcode_shell.Shell.next_event(500)
             if event == "quit" {
                 clear_status(p)
                 return 0
@@ -76,11 +76,11 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                 match action {
                     .Pause => {
                         paused = true
-                        plasmoji_shell.Shell.set_paused(true)
+                        shortcode_shell.Shell.set_paused(true)
                     }
                     .Resume => {
                         paused = false
-                        plasmoji_shell.Shell.set_paused(false)
+                        shortcode_shell.Shell.set_paused(false)
                     }
                     _ => {
                         if handle_menu(p, action) {
@@ -94,25 +94,25 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
             if ticks >= 4 {
                 ticks = 0
                 write_status(p, "waiting")
-                rc = plasmoji_shell.Shell.init()
+                rc = shortcode_shell.Shell.init()
             }
         }
     }
     if rc != 0 {
         write_status(p, "unavailable")
-        out("Plasmoji could not start watching the keyboard (code ${rc}).\n")
-        out("Run `plasmoji doctor` for what to fix.\n")
+        out("Shortcode could not start watching the keyboard (code ${rc}).\n")
+        out("Run `shortcode doctor` for what to fix.\n")
         return 2
     }
     write_status(p, "granted")
-    out("🩸 Plasmoji is running. Type :smile: anywhere.\n")
-    let trigger = plasmoji_core.trigger_new(cfg.trigger_char)
-    plasmoji_shell.Shell.set_trigger(plasmoji_core.encode_codepoint(cfg.trigger_char))
-    let hits: Vec<plasmoji_core.Hit> = []
-    let frontmost = plasmoji_shell.Shell.frontmost_app()
+    out("Shortcode is running. Type :smile: anywhere.\n")
+    let trigger = shortcode_core.trigger_new(cfg.trigger_char)
+    shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
+    let hits: Vec<shortcode_core.Hit> = []
+    let frontmost = shortcode_shell.Shell.frontmost_app()
     let idle_ticks: u64 = 0
     loop {
-        let event = plasmoji_shell.Shell.next_event(500)
+        let event = shortcode_shell.Shell.next_event(500)
         if event.is_empty() {
             idle_ticks += 1
             if idle_ticks >= 4 {
@@ -126,8 +126,8 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                     cfg = fresh.0
                     entries = all_entries(cfg)
                     trigger.trigger_char = cfg.trigger_char
-                    let character = plasmoji_core.encode_codepoint(cfg.trigger_char)
-                    plasmoji_shell.Shell.set_trigger(character)
+                    let character = shortcode_core.encode_codepoint(cfg.trigger_char)
+                    shortcode_shell.Shell.set_trigger(character)
                 }
             }
             continue
@@ -136,7 +136,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
         let kind = parts.get_cloned(0) ?? ""
         match kind {
             "quit" => {
-                plasmoji_shell.Shell.hide_popup()
+                shortcode_shell.Shell.hide_popup()
                 clear_status(p)
                 return 0
             }
@@ -145,16 +145,16 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                 match action {
                     .Pause => {
                         paused = true
-                        plasmoji_shell.Shell.set_paused(true)
+                        shortcode_shell.Shell.set_paused(true)
                         let _ = cancel_trigger(mut trigger)
-                        plasmoji_shell.Shell.hide_popup()
+                        shortcode_shell.Shell.hide_popup()
                     }
                     .Resume => {
                         paused = false
-                        plasmoji_shell.Shell.set_paused(false)
+                        shortcode_shell.Shell.set_paused(false)
                     }
                     .Quit => {
-                        plasmoji_shell.Shell.hide_popup()
+                        shortcode_shell.Shell.hide_popup()
                         clear_status(p)
                         return 0
                     }
@@ -169,7 +169,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
             "app" => {
                 frontmost = parts.get_cloned(1) ?? ""
                 if cancel_trigger(mut trigger) {
-                    plasmoji_shell.Shell.hide_popup()
+                    shortcode_shell.Shell.hide_popup()
                 }
             }
             "click" => {
@@ -178,22 +178,22 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                     insert_hit(hits[index], trigger.query.len() + 1, mut usage, p)
                     trigger.active = false
                     trigger.query = ""
-                    plasmoji_shell.Shell.hide_popup()
+                    shortcode_shell.Shell.hide_popup()
                 }
             }
             "key" => {
-                if paused || plasmoji_core.config_is_excluded(cfg, frontmost) {
+                if paused || shortcode_core.config_is_excluded(cfg, frontmost) {
                     continue
                 }
                 let name = parts.get_cloned(1) ?? ""
                 let mods = std.num.parse_u64(parts.get_cloned(2) ?? "") ?? 0
                 let key = decode_key(name, mods)
-                let action = plasmoji_core.trigger_key(mut trigger, key, hits.len())
+                let action = shortcode_core.trigger_key(mut trigger, key, hits.len())
                 match action {
                     .None => {}
-                    .Hide => plasmoji_shell.Shell.hide_popup()
+                    .Hide => shortcode_shell.Shell.hide_popup()
                     .Show { query, selected } => {
-                        hits = plasmoji_core.search(
+                        hits = shortcode_core.search(
                             entries,
                             query,
                             8,
@@ -202,9 +202,9 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                             usage,
                         )
                         if hits.is_empty() {
-                            plasmoji_shell.Shell.hide_popup()
+                            shortcode_shell.Shell.hide_popup()
                         } else {
-                            plasmoji_shell.Shell.show_popup(
+                            shortcode_shell.Shell.show_popup(
                                 popup_lines(hits),
                                 selected.to_i32(),
                             )
@@ -214,7 +214,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
                         if index < hits.len() {
                             insert_hit(hits[index], delete_chars, mut usage, p)
                         }
-                        plasmoji_shell.Shell.hide_popup()
+                        shortcode_shell.Shell.hide_popup()
                     }
                 }
             }
@@ -226,7 +226,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, plasmoji_shell.Shell } 
 /// Menu actions that don't touch daemon state. Returns true on quit
 /// (only reachable from the waiting-for-permission loop).
 priv fn handle_menu(p: Paths, action: MenuAction) -> bool
-    needs { std.sys.Fs, plasmoji_shell.Shell }
+    needs { std.sys.Fs, shortcode_shell.Shell }
 {
     match action {
         .OpenWindow => {
@@ -242,7 +242,7 @@ priv fn handle_menu(p: Paths, action: MenuAction) -> bool
     }
 }
 
-priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
+priv fn popup_lines(hits: Vec<shortcode_core.Hit>) -> str {
     let out_text = ""
     let first = true
     for h in hits {
@@ -256,26 +256,26 @@ priv fn popup_lines(hits: Vec<plasmoji_core.Hit>) -> str {
 }
 
 priv fn insert_hit(
-    h: plasmoji_core.Hit,
+    h: shortcode_core.Hit,
     delete_chars: u64,
     mut usage: Map<str, u64>,
     p: Paths,
-) needs { std.sys.Fs, plasmoji_shell.Shell } {
+) needs { std.sys.Fs, shortcode_shell.Shell } {
     if h.image_path.is_empty() {
-        plasmoji_shell.Shell.insert(
-            plasmoji_core.hit_insert_text(h),
+        shortcode_shell.Shell.insert(
+            shortcode_core.hit_insert_text(h),
             delete_chars.to_i32(),
         )
     } else {
-        plasmoji_shell.Shell.insert_file(h.image_path, delete_chars.to_i32())
+        shortcode_shell.Shell.insert_file(h.image_path, delete_chars.to_i32())
     }
-    plasmoji_core.stats_record(mut usage, h.alias)
-    write_atomic(p.stats, plasmoji_core.stats_serialize(usage))
+    shortcode_core.stats_record(mut usage, h.alias)
+    write_atomic(p.stats, shortcode_core.stats_serialize(usage))
 }
 
 /// Cancel any in-progress trigger (e.g. on app switch or pause).
 /// Returns true if a trigger was active so the caller hides the popup.
-pub fn cancel_trigger(mut trigger: plasmoji_core.Trigger) -> bool {
+pub fn cancel_trigger(mut trigger: shortcode_core.Trigger) -> bool {
     if !trigger.active {
         return false
     }
@@ -286,7 +286,7 @@ pub fn cancel_trigger(mut trigger: plasmoji_core.Trigger) -> bool {
 
 /// Shell key name + modifiers -> core Key. Ctrl/Alt/Cmd chords reset the
 /// trigger (they are shortcuts, not typing); Shift alone is typing.
-pub fn decode_key(name: str, mods: u64) -> plasmoji_core.Key {
+pub fn decode_key(name: str, mods: u64) -> shortcode_core.Key {
     if mods & 14 != 0 {
         return .Other
     }
@@ -328,10 +328,10 @@ test "menu actions parse, including the legacy config item" {
 }
 
 test "cancel_trigger resets active trigger and reports whether popup was open" {
-    let t = plasmoji_core.trigger_new(58)
+    let t = shortcode_core.trigger_new(58)
     assert !cancel_trigger(mut t)
-    let _ = plasmoji_core.trigger_key(mut t, .Char { ch: 58 }, 0)
-    let _ = plasmoji_core.trigger_key(mut t, .Char { ch: 115 }, 0)
+    let _ = shortcode_core.trigger_key(mut t, .Char { ch: 58 }, 0)
+    let _ = shortcode_core.trigger_key(mut t, .Char { ch: 115 }, 0)
     assert t.active
     assert t.query == "s"
     assert cancel_trigger(mut t)
@@ -342,8 +342,8 @@ test "cancel_trigger resets active trigger and reports whether popup was open" {
 
 test "popup lines are tab-separated rows" {
     let usage: Map<str, u64> = Map.new()
-    let hits = plasmoji_core.search(
-        plasmoji_core.builtin_entries(),
+    let hits = shortcode_core.search(
+        shortcode_core.builtin_entries(),
         "smile",
         2,
         0,

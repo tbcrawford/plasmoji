@@ -1,4 +1,4 @@
-namespace plasmoji_browse.verify
+namespace shortcode_browse.verify
 
 // The text side of a picture: every element with its role, words,
 // position and colors, then what the linters found. Committed under
@@ -8,7 +8,7 @@ namespace plasmoji_browse.verify
 /// Text this short is a label, not a paragraph: it belongs on one line.
 const LABEL_MAX_CHARS: u64 = 32
 
-pub fn describe(scenario: Scenario, scene: ui.Scene<plasmoji_browse.Msg>) -> str {
+pub fn describe(scenario: Scenario, scene: ui.Scene<shortcode_browse.Msg>) -> str {
     let out = "${scenario.name}: ${scenario.about}\n\n"
     out.push("elements (x,y wxh in points; indented under their container)\n")
     let decl = scene.slab.v.decl
@@ -34,7 +34,7 @@ pub fn describe(scenario: Scenario, scene: ui.Scene<plasmoji_browse.Msg>) -> str
 }
 
 /// One element: `button "Settings" 12,132 136x32 13pt semibold #ffffff on #4a2533`.
-priv fn element(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+priv fn element(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let out = role(scene, i)
     let text = words(scene, i)
@@ -68,7 +68,7 @@ priv fn element(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
 }
 
 /// The accessibility role, or in parentheses what is drawn but silent.
-priv fn role(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+priv fn role(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     match scene.a11y.node(scene.slab.v.decl.id[i]) {
         .Some(sem) => sem.role.name().clone()
         .None => match scene.slab.v.decl.kind[i] {
@@ -81,7 +81,7 @@ priv fn role(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
 }
 
 /// The text it draws; for a field its value, or its hint when empty.
-priv fn words(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+priv fn words(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let own = std.text.from_utf8_slice(
         decl.bytes.slice(decl.text_at[i].to_u64(), (decl.text_at[i] + decl.text_len[i]).to_u64()).view_of(),
@@ -89,14 +89,14 @@ priv fn words(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
     own.replace("\n", "⏎")
 }
 
-priv fn hidden(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+priv fn hidden(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> bool {
     let clip = scene.slab.shown.clip[i]
     let rect = scene.slab.shown.presented[i]
     let clipped = !ui.engine.is_no_clip(clip)
     clipped && (rect.y >= clip.y + clip.h || rect.y + rect.h <= clip.y)
 }
 
-priv fn lint(scene: ui.Scene<plasmoji_browse.Msg>) -> Vec<str> {
+priv fn lint(scene: ui.Scene<shortcode_browse.Msg>) -> Vec<str> {
     let found = ui.lint_layout(scene, ui.LayoutLintConfig.strict())
     ui.lint_contrast(scene, ui.ContrastConfig {}, mut found)
     let out: Vec<str> = []
@@ -117,7 +117,7 @@ priv fn lint(scene: ui.Scene<plasmoji_browse.Msg>) -> Vec<str> {
 
 /// The built-in linter accepts any text that fits its box, so it misses
 /// a word broken in the middle.
-priv fn is_wrapped_label(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+priv fn is_wrapped_label(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> bool {
     let decl = scene.slab.v.decl
     if !(decl.kind[i] is .Text | .Button) || role(scene, i) == "text field" {
         return false
@@ -135,7 +135,7 @@ priv fn is_wrapped_label(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
     count <= LABEL_MAX_CHARS && inner > decl.font[i].size_pt * 1.9
 }
 
-priv fn is_unnamed_button(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool {
+priv fn is_unnamed_button(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> bool {
     match scene.a11y.node(scene.slab.v.decl.id[i]) {
         .Some(sem) => sem.role == .Button && name_of(scene, i) == "button"
         .None => false
@@ -143,7 +143,7 @@ priv fn is_unnamed_button(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> bool 
 }
 
 /// The nearest container with words in it tells which button it is.
-priv fn owner_of(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+priv fn owner_of(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let at = decl.parent[i]
     while at != ui.NO_NODE {
@@ -157,7 +157,7 @@ priv fn owner_of(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
 }
 
 /// A finding names its element by the nearest words, not by number.
-priv fn name_of(scene: ui.Scene<plasmoji_browse.Msg>, i: u64) -> str {
+priv fn name_of(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     if i >= decl.len() {
         return "window"

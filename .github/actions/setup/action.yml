@@ -1,4 +1,4 @@
-name: Set up Plasmoji
+name: Set up Shortcode
 description: Install the Blood version that workspace.blood pins and, on Linux, what ./tool needs to build and test.
 runs:
   using: composite

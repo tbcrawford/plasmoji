@@ -1,4 +1,4 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 /// One search result, ready to render in a popup or browse window.
 pub struct Hit {

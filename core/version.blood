@@ -1,5 +1,5 @@
-namespace plasmoji_core
+namespace shortcode_core
 
 /// The one place the release number is written for the code: the CLI,
 /// the status heartbeat, the sidebar and the Setup tab all read it.
-pub const VERSION: str = "0.1.0"
+pub const VERSION: str = "0.2.0"
