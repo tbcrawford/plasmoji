@@ -1,6 +1,6 @@
 Package {
     name: "shortcode_browse"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "shortcode_browse.main"
     caps: [.Env, .Stdio, .Fs, .Process, .Clock]
     deps: [

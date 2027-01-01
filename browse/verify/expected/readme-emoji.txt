@@ -23,7 +23,7 @@ group 0,0 720x560 on #0f121a
     group 12,505 136x22
       text "●" 20,509 11.5x14 12pt semibold #34d399
       text "Watching" 37.5,509.5 49x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,531 83.5x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,531 83.5x13 11pt regular #9aa4bd
   group 160,0 560x560
     group 184,24 512x32
       (shape) 184,32 16x16

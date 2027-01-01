@@ -75,10 +75,10 @@ Shortcode does not add itself to your login items. To do that, open System Setti
 | A release | Quit Shortcode and replace it with the app in the new `.dmg` |
 | Source | `git pull && ./tool install` |
 
-Shortcode does not look for updates itself. An update keeps your settings and should keep the Accessibility permission.
+Shortcode does not look for updates itself. An update keeps your settings.
 
-> [!TIP]
-> If the popup no longer appears after an update, open System Settings > Privacy & Security > Accessibility, remove Shortcode with **−** and add it again with **+**.
+> [!NOTE]
+> Releases, 0.3.0 included, are still signed without an Apple Developer ID. After an update macOS may therefore ask you to allow Accessibility again, or the popup may no longer appear although the switch is on. Open System Settings > Privacy & Security > Accessibility, remove Shortcode with **−** and add it again with **+**.
 
 ## From Plasmoji
 
