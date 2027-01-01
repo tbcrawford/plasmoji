@@ -7,16 +7,61 @@ namespace shortcode_core
 ///   trigger = :
 ///   skin_tone = none|light|medium-light|medium|medium-dark|dark
 ///   fuzzy = true
+///   hotkey = off|control-shift-space|option-shift-space|shift-command-space
 ///   exclude_app = com.apple.Terminal
+///   exclude_site = example.com
 ///   shortcut :shrug: = ¯\_(ツ)_/¯
 ///   snippet :sig: = Thanks!\nTyler
 ///   image :party: = /path/to/party.gif
+///   pack = party_blobs
+/// The keys that open the window from any app. A few fixed ones, because
+/// macOS and other apps use most of the others.
+@derive(Copy, Eq)
+pub enum Hotkey {
+    Off
+    ControlShiftSpace
+    OptionShiftSpace
+    ShiftCommandSpace
+}
+
+/// The modifiers that go with Space, as the shell's 1 shift + 2 control +
+/// 4 option + 8 command. 0 when there is no hotkey.
+pub fn hotkey_mods(hotkey: Hotkey) -> u64 {
+    match hotkey {
+        .Off => 0
+        .ControlShiftSpace => 3
+        .OptionShiftSpace => 5
+        .ShiftCommandSpace => 9
+    }
+}
+
+pub fn hotkey_name(hotkey: Hotkey) -> str {
+    match hotkey {
+        .Off => "off"
+        .ControlShiftSpace => "control-shift-space"
+        .OptionShiftSpace => "option-shift-space"
+        .ShiftCommandSpace => "shift-command-space"
+    }
+}
+
+priv fn parse_hotkey(value: str) -> Hotkey {
+    for hotkey in [Hotkey.ControlShiftSpace, Hotkey.OptionShiftSpace, Hotkey.ShiftCommandSpace] {
+        if hotkey_name(hotkey) == value { return hotkey }
+    }
+    .Off
+}
+
 pub struct Config {
     pub trigger_char: u32
     pub skin_tone: u64
     pub fuzzy: bool
+    pub hotkey: Hotkey
     pub excluded_apps: Vec<str>
+    /// Hosts, as `host_of` writes them.
+    pub excluded_sites: Vec<str>
     pub custom: Vec<Entry>
+    /// Emoji packs, each a folder in `packs/`: see pack.blood.
+    pub packs: Vec<str>
 }
 
 pub fn config_default() -> Config {
@@ -24,8 +69,11 @@ pub fn config_default() -> Config {
         trigger_char: 58,
         skin_tone: 0,
         fuzzy: true,
+        hotkey: .Off,
         excluded_apps: ["com.apple.Terminal", "com.googlecode.iterm2", "com.tinyspeck.slackmacgap"],
+        excluded_sites: [],
         custom: [],
+        packs: [],
     }
 }
 
@@ -56,10 +104,20 @@ pub fn config_parse(text: str) -> Config {
                 }
                 "skin_tone" => cfg.skin_tone = parse_skin_tone(value)
                 "fuzzy" => cfg.fuzzy = value == "true"
+                "hotkey" => cfg.hotkey = parse_hotkey(value)
                 "exclude_app" => {
                     saw_exclusions = true
                     if !value.is_empty() {
                         cfg.excluded_apps.push(value)
+                    }
+                }
+                "pack" => {
+                    if is_pack_name(value) && !cfg.packs.contains(value) { cfg.packs.push(value) }
+                }
+                "exclude_site" => {
+                    let site = host_of(value)
+                    if !site.is_empty() && !cfg.excluded_sites.contains(site) {
+                        cfg.excluded_sites.push(site)
                     }
                 }
                 // Written by config_serialize when the user removed every
@@ -152,11 +210,18 @@ pub fn config_serialize(cfg: Config) -> str {
     out.push("trigger = ${encode_codepoint(cfg.trigger_char)}\n")
     out.push("skin_tone = ${skin_tone_name(cfg.skin_tone)}\n")
     out.push("fuzzy = ${if cfg.fuzzy { "true" } else { "false" }}\n")
+    out.push("hotkey = ${hotkey_name(cfg.hotkey)}\n")
     if cfg.excluded_apps.is_empty() {
         out.push("exclusions = none\n")
     }
     for app in cfg.excluded_apps {
         out.push("exclude_app = ${app}\n")
+    }
+    for site in cfg.excluded_sites {
+        out.push("exclude_site = ${site}\n")
+    }
+    for pack in cfg.packs {
+        out.push("pack = ${pack}\n")
     }
     for e in cfg.custom {
         let alias = primary_alias(e)
@@ -231,6 +296,29 @@ test "config parses settings, exclusions and customs" {
     assert cfg.custom[0].aliases[0] == "shrug"
     assert cfg.custom[1].insert_text == "Hi\nTyler"
     assert cfg.custom[2].image_path == "/tmp/party.gif"
+}
+
+test "a hotkey is off unless it is one we know, and is kept" {
+    assert config_parse("").hotkey == .Off
+    assert config_parse("hotkey = f13\n").hotkey == .Off
+    for hotkey in [Hotkey.Off, Hotkey.ControlShiftSpace, Hotkey.OptionShiftSpace, Hotkey.ShiftCommandSpace] {
+        let cfg = config_default()
+        cfg.hotkey = hotkey
+        assert config_parse(config_serialize(cfg)).hotkey == hotkey
+    }
+}
+
+test "sites are kept, once each, and what is none is dropped" {
+    let text = "exclude_site = example.com\nexclude_site = https://www.example.com/a\nexclude_site = http://wiki\nexclude_site = a b\nexclude_site =\n"
+    let cfg = config_parse(text)
+    assert cfg.excluded_sites == ["example.com", "wiki"]
+    assert config_parse(config_serialize(cfg)).excluded_sites == ["example.com", "wiki"]
+}
+
+test "packs are kept, and a name that leads elsewhere is dropped" {
+    let cfg = config_parse("pack = blobs\npack = ../../Documents\npack = blobs\npack = cats-2\n")
+    assert cfg.packs == ["blobs", "cats-2"]
+    assert config_parse(config_serialize(cfg)).packs == ["blobs", "cats-2"]
 }
 
 test "defaults exclude terminals and slack" {

@@ -17,6 +17,10 @@ pub service Shell {
     /// The character that starts and ends a shortcode. Keys typed after it can
     /// have to wait until the daemon has handled it.
     fn set_trigger(character: str)
+    /// Space with exactly these modifiers (as in `key`) opens the window from
+    /// any app, also while paused, and no app gets it. 0 is none. Linux has
+    /// none: the desktop can start the window itself.
+    fn set_hotkey(mods: u64)
     /// Wait for one event; "" when there is none in time. Tab-separated:
     ///   key <name> <mods>   name: the character typed, or backspace, enter,
     ///                       tab, escape, up, down or other
@@ -24,11 +28,13 @@ pub service Shell {
     ///   menu <item>         browse, settings, pause, resume or quit
     ///   click <index>       a popup row
     ///   app <id>            the frontmost app changed (bundle id, WM_CLASS)
+    ///   hotkey              the keys of set_hotkey
     ///   quit                the daemon should exit
     fn next_event(timeout_ms: i32) -> str
     /// Show or update the popup at the text caret, or at the mouse when the
-    /// caret cannot be found. Rows of "emoji\t:alias:\tdescription". Only
-    /// while it is up do enter, tab, escape, up and down not reach the app.
+    /// caret cannot be found. Rows of "emoji\t:alias:\tdescription", and
+    /// "\t" with the path of a picture to show instead of the emoji, if there
+    /// is one. Linux shows the emoji. Only while the popup is up do enter, tab, escape, up and down not reach the app.
     fn show_popup(lines: str, selected: i32)
     fn hide_popup()
     /// Delete characters before the caret, then type `text`.
@@ -38,6 +44,11 @@ pub service Shell {
     /// While paused no key is reported; menu events still are.
     fn set_paused(paused: bool)
     fn frontmost_app() -> str
+    /// The host of the web page being typed in, or "" when that is no web page
+    /// or the browser does not say. Asks the browser, which can take a moment
+    /// (at most 150 ms), so only call it when the answer matters. Always "" on
+    /// Linux.
+    fn page_host() -> str
     /// Where the per-user settings folder is. It may not be there yet.
     fn config_dir() -> str
     /// Open the window, or bring it to the front. 0 on success. A program that

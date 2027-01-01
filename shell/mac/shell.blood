@@ -17,6 +17,7 @@ pub layer MacShell(cell: u64): shortcode_shell.Shell
         start(cell)
     }
     fn set_trigger(character: str) { remember_trigger(cell, character) }
+    fn set_hotkey(mods: u64) { remember_hotkey(cell, mods) }
     fn next_event(timeout_ms: i32) -> str {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
@@ -52,6 +53,11 @@ pub layer MacShell(cell: u64): shortcode_shell.Shell
         defer Cocoa.pool_pop(pool)
         front_app(cell)
     }
+    fn page_host() -> str {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        front_page(cell)
+    }
     fn config_dir() -> str {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
@@ -75,9 +81,18 @@ priv fn remember_trigger(cell: u64, character: str) {
     change<()>(cell) { (mut m: Mac) -> () => m.trigger = character.clone() }
 }
 
+priv fn remember_hotkey(cell: u64, mods: u64) {
+    change<()>(cell) { (mut m: Mac) -> () => m.hotkey = mods }
+}
+
 priv fn front_app(cell: u64) -> str needs { Cocoa } {
     let confined = read<bool>(cell) { m => m.target != 0 }
     if confined { "shortcode.target" } else { frontmost_id() }
+}
+
+priv fn front_page(cell: u64) -> str needs { Cocoa } {
+    let target = read<i32>(cell) { m => m.target }
+    typed_page(frontmost_pid(target))
 }
 
 priv fn pause(cell: u64, paused: bool) needs { Cocoa, std.Unsafe } {

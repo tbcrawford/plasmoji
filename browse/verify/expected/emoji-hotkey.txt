@@ -1,0 +1,84 @@
+emoji-hotkey: Opened with the hotkey while another tab and a search were open, then typed in
+
+elements (x,y wxh in points; indented under their container)
+group 0,0 720x640 on #0f121a
+  group 0,0 160x640 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
+    group 12,69 136x12
+    button 12,85 136x32 on #20294b
+      (shape) 20,93 16x16
+      text "Emoji" 44,93 34.5x15.5 13pt semibold #ffffff
+    button 12,121 136x32
+      (shape) 20,129 16x16
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
+    button 12,157 136x32
+      (shape) 20,165 16x16
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
+    button 12,193 136x32
+      (shape) 20,201 16x16
+      text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
+    (shape) 12,229 136x352
+    group 12,585 136x22
+      text "●" 20,589 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,589.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,611 83.5x13 11pt regular #9aa4bd
+  group 160,0 560x640
+    group 184,24 512x32
+      (shape) 184,32 16x16
+      text field "rock" 208,24 488x32 13pt regular on #171c28 border 1 #272f42
+    group 184,68 512x17.5
+      text "Results for “rock”" 184,68 127x17.5 15pt semibold #f1f4fc
+      (shape) 319,68 244x17.5
+      text "13 shown · click to copy" 571,70.5 125x13 11pt regular #9aa4bd
+    scroll area 184,97.5 512x522.5
+      grid 184,97.5 512x217
+        button 184,97.5 78.5x67 on #171c28
+          text "🪨" 207.5,105.5 32x33 28pt regular
+          text ":rock:" 188,142.5 70.5x14 11pt regular #9aa4bd
+        button 270.5,97.5 78.5x67 on #171c28
+          text "🚀" 294,105.5 32x33 28pt regular
+          text ":rocket:" 274.5,142.5 70.5x14 11pt regular #9aa4bd
+        button 357.5,97.5 78.5x67 on #171c28
+          text "☘️" 380.5,105.5 32x33 28pt regular
+          text ":shamrock:" 361.5,142.5 70.5x14 11pt regular #9aa4bd
+        button 444,97.5 78.5x67 on #171c28
+          text "🎸" 467.5,105.5 32x33 28pt regular
+          text ":guitar:" 448,142.5 70.5x14 11pt regular #9aa4bd
+        button 530.5,97.5 78.5x67 on #171c28
+          text "👨🏽‍🎤" 554,105.5 32x33 28pt regular
+          text ":man_singer:" 534.5,142.5 70.5x14 11pt regular #9aa4bd
+        button 617.5,97.5 78.5x67 on #171c28
+          text "👩🏽‍🎤" 640.5,105.5 32x33 28pt regular
+          text ":woman_singer:" 621.5,142.5 70.5x14 11pt regular #9aa4bd
+        button 184,172.5 78.5x67 on #171c28
+          text "🔄" 207.5,180.5 32x33 28pt regular
+          text ":arrows_counterclockwise:" 188,217.5 70.5x14 11pt regular #9aa4bd
+        button 270.5,172.5 78.5x67 on #171c28
+          text "⏲️" 294,180.5 32x33 28pt regular
+          text ":timer_clock:" 274.5,217.5 70.5x14 11pt regular #9aa4bd
+        button 357.5,172.5 78.5x67 on #171c28
+          text "⏰" 380.5,180.5 32x33 28pt regular
+          text ":alarm_clock:" 361.5,217.5 70.5x14 11pt regular #9aa4bd
+        button 444,172.5 78.5x67 on #171c28
+          text "◀️" 467.5,180.5 32x33 28pt regular
+          text ":arrow_backward:" 448,217.5 70.5x14 11pt regular #9aa4bd
+        button 530.5,172.5 78.5x67 on #171c28
+          text "🔃" 554,180.5 32x33 28pt regular
+          text ":arrows_clockwise:" 534.5,217.5 70.5x14 11pt regular #9aa4bd
+        button 617.5,172.5 78.5x67 on #171c28
+          text "🍹" 640.5,180.5 32x33 28pt regular
+          text ":tropical_drink:" 621.5,217.5 70.5x14 11pt regular #9aa4bd
+        button 184,247.5 78.5x67 on #171c28
+          text "⏮️" 207.5,255.5 32x33 28pt regular
+          text ":previous_track_button:" 188,292.5 70.5x14 11pt regular #9aa4bd
+
+lint
+pill_pad_asymmetry: button "Emoji" 20,85 58.5x32: asymmetric or cramped horizontal padding in rounded pill container (-61.5, limit 3)
+content_overflow: text ":woman_singer:" 621.5,142.5 82.5x14: single-line text advance exceeds inner box width (82.5, limit 70.5)
+content_overflow: text ":arrows_counterclockwise:" 188,217.5 139.5x14: single-line text advance exceeds inner box width (139.5, limit 70.5)
+content_overflow: text ":arrow_backward:" 448,217.5 92.5x14: single-line text advance exceeds inner box width (92.5, limit 70.5)
+content_overflow: text ":arrows_clockwise:" 534.5,217.5 99.5x14: single-line text advance exceeds inner box width (99.5, limit 70.5)
+content_overflow: text ":tropical_drink:" 621.5,217.5 78.5x14: single-line text advance exceeds inner box width (78.5, limit 70.5)
+content_overflow: text ":previous_track_button:" 188,292.5 125.5x14: single-line text advance exceeds inner box width (125.5, limit 70.5)

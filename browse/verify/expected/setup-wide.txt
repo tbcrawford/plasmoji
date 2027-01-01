@@ -23,7 +23,7 @@ group 0,0 1100x800 on #0f121a
     group 12,745 136x22
       text "●" 20,749 11.5x14 12pt semibold #34d399
       text "Watching" 37.5,749.5 49x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,771 83.5x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,771 83.5x13 11pt regular #9aa4bd
   group 160,0 940x800
     scroll area 184,24 892x756
       group 184,24 892x601
@@ -58,7 +58,7 @@ group 0,0 1100x800 on #0f121a
               text "running, watching the keyboard" 328,528 191x15.5 13pt regular #f1f4fc
             group 196,551 868x15.5
               text "Version" 196,551 120x15.5 13pt regular #9aa4bd
-              text "Shortcode 0.2.0" 328,551 96.5x15.5 13pt regular #f1f4fc
+              text "Shortcode 0.3.0" 328,551 96.5x15.5 13pt regular #f1f4fc
             group 196,574.5 868x15.5
               text "Emoji available" 196,574.5 120x15.5 13pt regular #9aa4bd
               text "1874 (built-in + custom)" 328,574.5 145.5x15.5 13pt regular #f1f4fc

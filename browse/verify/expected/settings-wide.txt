@@ -23,16 +23,16 @@ group 0,0 1100x800 on #0f121a
     group 12,745 136x22
       text "●" 20,749 11.5x14 12pt semibold #34d399
       text "Watching" 37.5,749.5 49x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,771 83.5x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,771 83.5x13 11pt regular #9aa4bd
   group 160,0 940x800
     group 184,24 892x23.5
       text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 805x23.5
     scroll area 184,59.5 892x720.5
-      group 184,59.5 892x605.5
-        group 184,59.5 892x166
+      group 184,59.5 892x924.5
+        group 184,59.5 892x248.5
           text "TYPING" 184,59.5 42.5x13 11pt semibold #9aa4bd
-          group 184,78.5 892x147.5 on #171c28 border 1 #272f42
+          group 184,78.5 892x229.5 on #171c28 border 1 #272f42
             group 196,90.5 868x32
               group 196,92 120x29.5
                 text "Trigger" 196,92 43x15.5 13pt regular #f1f4fc
@@ -71,86 +71,130 @@ group 0,0 1100x800 on #0f121a
               button 1026,188 38x22 on #5b7cfa
                 (shape) 1028,190 16x18
                 group 1044,190 18x18 on #ffffff
-        group 184,246 892x168
-          group 184,246 892x26
-            text "PAUSE IN APPS" 184,252.5 84.5x13 11pt semibold #9aa4bd
-            (shape) 276.5,246 699x26
-            button 983.5,246 92.5x26
-              (shape) 991.5,252 14x14
-              text "Add app…" 1009.5,252 58.5x14 12pt medium #9aa4bd
-          group 184,278 892x136 on #171c28 border 1 #272f42
-            group 196,290 868x26
-              (icon) "/System/Applications/Utilities/Terminal.app" 196,291 24x24
-              text "Terminal" 228,295.5 51.5x15.5 13pt regular #f1f4fc
-              (shape) 287.5,290 738.5x26
-              button 1034,290 30x26
-                (shape) 1042,296 14x14
-            group 196,324 868x1 on #272f42
-            group 196,333 868x26
-              (icon) "/System/Applications/Notes.app" 196,334 24x24
-              text "Notes" 228,338.5 36x15.5 13pt regular #f1f4fc
-              (shape) 272,333 754x26
-              button 1034,333 30x26
-                (shape) 1042,339 14x14
-            group 196,367 868x1 on #272f42
-            group 196,376 868x26
-              group 196,377 24x24 on #272f42
-                text "c" 196,381.5 24x15.5 13pt semibold #9aa4bd
-              text "com.example.LongForgottenTool" 228,381.5 197.5x15.5 13pt regular #f1f4fc
-              (shape) 433.5,376 592.5x26
-              button 1034,376 30x26
-                (shape) 1042,382 14x14
-        group 184,434 892x231
-          group 184,434 892x26
-            text "YOUR SHORTCODES" 184,440.5 113x13 11pt semibold #9aa4bd
-            (shape) 305,434 633.5x26
-            button 946.5,434 129.5x26
-              (shape) 954.5,440 14x14
-              text "Add shortcode…" 972.5,440 95.5x14 12pt medium #9aa4bd
-          group 184,466 892x199 on #171c28 border 1 #272f42
-            button 196,478 868x31
-              (shape) 196,485.5 16x16
-              group 220,478 784x31
-                text ":shrug:" 220,478 784x16 13pt regular #f1f4fc
-                text "¯\_(ツ)_/¯" 220,495 784x14 11pt regular #9aa4bd
-              (shape) 1012,486.5 14x14
-              button 1034,480.5 30x26
-                (shape) 1042,486.5 14x14
-            group 196,517 868x1 on #272f42
-            button 196,526 868x31
-              (shape) 196,533.5 16x16
-              group 220,526 784x31
-                text ":sig:" 220,526 784x16 13pt regular #f1f4fc
-                text "Best wishes, ⏎ Sam Example" 220,543 784x14 11pt regular #9aa4bd
-              (shape) 1012,534.5 14x14
-              button 1034,528.5 30x26
-                (shape) 1042,534.5 14x14
-            group 196,565 868x1 on #272f42
-            button 196,574 868x31
-              (shape) 196,581.5 16x16
-              group 220,574 784x31
-                text ":standup-template-for-mondays:" 220,574 784x16 13pt regular #f1f4fc
-                text "Yesterday I finished the release notes, today I will start on the next milestone" 220,591 784x14 11pt regular #9aa4bd
-              (shape) 1012,582.5 14x14
-              button 1034,576.5 30x26
-                (shape) 1042,582.5 14x14
-            group 196,613 868x1 on #272f42
-            button 196,622 868x31
-              (shape) 196,629.5 16x16
-              group 220,622 784x31
-                text ":party:" 220,622 784x16 13pt regular #f1f4fc
-                text "party.gif" 220,639 784x14 11pt regular #9aa4bd
-              (shape) 1012,630.5 14x14
-              button 1034,624.5 30x26
-                (shape) 1042,630.5 14x14
+            group 196,222 868x1 on #272f42
+            group 196,231 868x65.5
+              group 196,231 868x29.5
+                text "Keyboard shortcut" 196,231 112x15.5 13pt regular #f1f4fc
+                text "Opens this window from any app, ready to search" 196,247 259x13 11pt regular #9aa4bd
+              group 196,268 868x28 on #535f80 border 1 #272f42
+                button 199,271 214x22 on #5870c9 border 1.5 #ffffff
+                  text "Off" 199,273 214x17.5 15pt semibold #ffffff
+                button 415,271 214x22
+                  text "⌃⇧ Space" 415,273 214x17.5 15pt semibold #f1f4fc
+                button 631,271 214x22
+                  text "⌥⇧ Space" 631,273 214x17.5 15pt semibold #f1f4fc
+                button 847,271 214x22
+                  text "⇧⌘ Space" 847,273 214x17.5 15pt semibold #f1f4fc
+        group 184,328 892x168
+          group 184,328 892x26
+            text "PAUSE IN APPS" 184,334.5 84.5x13 11pt semibold #9aa4bd
+            (shape) 276.5,328 699x26
+            button 983.5,328 92.5x26
+              (shape) 991.5,334 14x14
+              text "Add app…" 1009.5,334 58.5x14 12pt medium #9aa4bd
+          group 184,360 892x136 on #171c28 border 1 #272f42
+            group 196,372 868x26
+              (icon) "/System/Applications/Utilities/Terminal.app" 196,373 24x24
+              text "Terminal" 228,377.5 51.5x15.5 13pt regular #f1f4fc
+              (shape) 287.5,372 738.5x26
+              button 1034,372 30x26
+                (shape) 1042,378 14x14
+            group 196,406 868x1 on #272f42
+            group 196,415 868x26
+              (icon) "/System/Applications/Notes.app" 196,416 24x24
+              text "Notes" 228,420.5 36x15.5 13pt regular #f1f4fc
+              (shape) 272,415 754x26
+              button 1034,415 30x26
+                (shape) 1042,421 14x14
+            group 196,449 868x1 on #272f42
+            group 196,458 868x26
+              group 196,459 24x24 on #272f42
+                text "c" 196,463.5 24x15.5 13pt semibold #9aa4bd
+              text "com.example.LongForgottenTool" 228,463.5 197.5x15.5 13pt regular #f1f4fc
+              (shape) 433.5,458 592.5x26
+              button 1034,458 30x26
+                (shape) 1042,464 14x14
+        group 184,516 892x125
+          group 184,516 892x26
+            text "PAUSE ON WEBSITES" 184,523 117.5x13 11pt semibold #9aa4bd
+            (shape) 309.5,516 667x26
+            button 984.5,516 91.5x26
+              (shape) 992.5,522 14x14
+              text "Add site…" 1010.5,522 57.5x14 12pt medium #9aa4bd
+          group 184,548.5 892x93 on #171c28 border 1 #272f42
+            group 196,560.5 868x26
+              (shape) 196,565.5 16x16
+              text "app.slack.com" 220,565.5 806x15.5 13pt regular #f1f4fc
+              button 1034,560.5 30x26
+                (shape) 1042,566.5 14x14
+            group 196,594.5 868x1 on #272f42
+            group 196,603.5 868x26
+              (shape) 196,608.5 16x16
+              text "a-website-with-a-remarkably-long-name.department.example.com" 220,608.5 806x15.5 13pt regular #f1f4fc
+              button 1034,603.5 30x26
+                (shape) 1042,609.5 14x14
+        group 184,661.5 892x231
+          group 184,661.5 892x26
+            text "YOUR SHORTCODES" 184,668 113x13 11pt semibold #9aa4bd
+            (shape) 305,661.5 633.5x26
+            button 946.5,661.5 129.5x26
+              (shape) 954.5,667.5 14x14
+              text "Add shortcode…" 972.5,667.5 95.5x14 12pt medium #9aa4bd
+          group 184,693.5 892x199 on #171c28 border 1 #272f42
+            button 196,705.5 868x31
+              (shape) 196,713 16x16
+              group 220,705.5 784x31
+                text ":shrug:" 220,705.5 784x16 13pt regular #f1f4fc
+                text "¯\_(ツ)_/¯" 220,722.5 784x14 11pt regular #9aa4bd
+              (shape) 1012,714 14x14
+              button 1034,708 30x26
+                (shape) 1042,714 14x14
+            group 196,744.5 868x1 on #272f42
+            button 196,753.5 868x31
+              (shape) 196,761 16x16
+              group 220,753.5 784x31
+                text ":sig:" 220,753.5 784x16 13pt regular #f1f4fc
+                text "Best wishes, ⏎ Sam Example" 220,770.5 784x14 11pt regular #9aa4bd
+              (shape) 1012,762 14x14
+              button 1034,756 30x26
+                (shape) 1042,762 14x14
+            group 196,792.5 868x1 out of view on #272f42
+            button 196,801.5 868x31 out of view
+              (shape) 196,809 16x16 out of view
+              group 220,801.5 784x31 out of view
+                text ":standup-template-for-mondays:" 220,801.5 784x16 out of view 13pt regular #f1f4fc
+                text "Yesterday I finished the release notes, today I will start on the next milestone" 220,818.5 784x14 out of view 11pt regular #9aa4bd
+              (shape) 1012,810 14x14 out of view
+              button 1034,804 30x26 out of view
+                (shape) 1042,810 14x14 out of view
+            group 196,840.5 868x1 out of view on #272f42
+            button 196,849.5 868x31 out of view
+              (shape) 196,857 16x16 out of view
+              group 220,849.5 784x31 out of view
+                text ":party:" 220,849.5 784x16 out of view 13pt regular #f1f4fc
+                text "party.gif" 220,866.5 784x14 out of view 11pt regular #9aa4bd
+              (shape) 1012,858 14x14 out of view
+              button 1034,852 30x26 out of view
+                (shape) 1042,858 14x14 out of view
+        group 184,912.5 892x71.5 out of view
+          group 184,912.5 892x26 out of view
+            text "EMOJI PACKS" 184,919 75.5x13 out of view 11pt semibold #9aa4bd
+            (shape) 267.5,912.5 718x26 out of view
+            button 993.5,912.5 82.5x26 out of view
+              (shape) 1001.5,918.5 14x14 out of view
+              text "Import…" 1019.5,918.5 48.5x14 out of view 12pt medium #9aa4bd
+          group 184,944.5 892x39.5 out of view on #171c28 border 1 #272f42
+            text "None — import a .zip or a folder of pictures." 196,956.5 264x15.5 out of view 13pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)
 unnamed_button: button in group "Fuzzy matching" 1026,188 38x22: a screen reader has nothing to say but "button"
-unnamed_button: button in group "Terminal" 1034,290 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in group "Notes" 1034,333 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in group "c" 1034,376 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in button ":shrug:" 1034,480.5 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in button ":sig:" 1034,528.5 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in button ":standup-template-for-mondays:" 1034,576.5 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in button ":party:" 1034,624.5 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "Terminal" 1034,372 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "Notes" 1034,415 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "c" 1034,458 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "app.slack.com" 1034,560.5 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "a-website-with-a-remarkably-long-name.department.example.com" 1034,603.5 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in button ":shrug:" 1034,708 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in button ":sig:" 1034,756 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in button ":standup-template-for-mondays:" 1034,804 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in button ":party:" 1034,852 30x26: a screen reader has nothing to say but "button"

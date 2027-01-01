@@ -23,7 +23,7 @@ group 0,0 600x480 on #0f121a
     group 12,425 136x22
       text "●" 20,429 11.5x14 12pt semibold #fbbf24
       text "Needs permission" 37.5,429.5 94x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,451 83.5x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,451 83.5x13 11pt regular #9aa4bd
   group 160,0 440x480
     scroll area 184,24 392x436
       group 184,24 392x763.5
@@ -60,7 +60,7 @@ group 0,0 600x480 on #0f121a
               text "running, waiting for Accessibility" 328,690 196x15.5 out of view 13pt regular #f1f4fc
             group 196,713.5 368x15.5 out of view
               text "Version" 196,713.5 120x15.5 out of view 13pt regular #9aa4bd
-              text "Shortcode 0.2.0" 328,713.5 96.5x15.5 out of view 13pt regular #f1f4fc
+              text "Shortcode 0.3.0" 328,713.5 96.5x15.5 out of view 13pt regular #f1f4fc
             group 196,736.5 368x15.5 out of view
               text "Emoji available" 196,736.5 120x15.5 out of view 13pt regular #9aa4bd
               text "1870 (built-in + custom)" 328,736.5 145.5x15.5 out of view 13pt regular #f1f4fc

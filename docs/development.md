@@ -65,8 +65,10 @@ There is no Developer ID, so the app is signed ad hoc. macOS ties the Accessibil
 
 ```sh
 ./tool blood            # the latest release
-./tool blood 0.0.29     # or a given version
+./tool blood 0.0.31     # or a given version
 ```
+
+Blood refuses a checkout whose pin is too old for it. To move one that you trust, put `BLOOD_TOOLCHAIN=local` in front of that command.
 
 ## Continuous integration
 

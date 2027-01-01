@@ -1,8 +1,8 @@
 Package {
     name: "shortcode"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "shortcode.main"
-    caps: [.Env, .Stdio, .Fs, .Process]
+    caps: [.Env, .Stdio, .Fs, .Process, .Clock]
     deps: [
         Dep { name: "shortcode_core" },
         Dep { name: "shortcode_shell", allow_ffi: true, caps: [.Env, .Fs] },

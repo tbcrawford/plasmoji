@@ -61,13 +61,13 @@ The matches you use most move up the list. To start with, Shortcode is paused in
 
 ## More than a popup
 
-Choose **Open Shortcode…** from the keycap in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
+Choose **Open Shortcode…** from the keycap in the menu bar to browse all 1,870 emoji, or search by name or keyword. You can also turn on a [keyboard shortcut](docs/settings.md#typing) that opens it from any app. Click one to copy it.
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 
-Add your own shortcodes for text snippets, images and GIFs, and choose a skin tone or another trigger than `:`. The [Stats tab](docs/usage.md#the-window) shows which emoji you use most.
+Add your own shortcodes for text snippets, images and GIFs, import a [pack of pictures](docs/settings.md#emoji-packs), and choose a skin tone or another trigger than `:`. The [Stats tab](docs/usage.md#the-window) shows which emoji you use most.
 
-<p align="center"><img src="docs/assets/settings.png" alt="The Settings tab: trigger, skin tone, fuzzy matching, paused apps and your shortcodes" width="680" /></p>
+<p align="center"><img src="docs/assets/settings.png" alt="The Settings tab: trigger, skin tone, fuzzy matching, keyboard shortcut, paused apps and websites, your shortcodes and emoji packs" width="680" /></p>
 
 ## Compared with Rocket
 
@@ -78,9 +78,10 @@ Add your own shortcodes for text snippets, images and GIFs, and choose a skin to
 | Shortcodes in any app, skin tones | Free | Free |
 | Window to search and browse | Free | Pro |
 | Your own shortcodes, snippets, images and GIFs | Free | Pro |
+| Import a pack of pictures from a .zip or a folder | [Free](docs/settings.md#emoji-packs) | Not stated |
 | Usage stats | Free | Pro |
-| Pause on certain websites | No | Yes |
-| Dates and times in snippets | No | Pro |
+| Pause on certain websites | [Free](docs/settings.md#pause-on-websites) | Yes |
+| Dates and times in snippets | [Free](docs/settings.md#dates-and-times-in-a-text) | Pro |
 | Automatic updates | No, use `brew upgrade` | Yes |
 | Open source | Yes, [MIT](LICENSE) | Not stated |
 | Notarized by Apple | No, [allow it once](docs/install.md#open-anyway) | Not stated |

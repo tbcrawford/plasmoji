@@ -525,7 +525,7 @@ cmd_media() {
     ls -l docs/assets
 }
 
-E2E_GROUPS="typing inserting fast settings refusal"
+E2E_GROUPS="typing inserting fast settings hotkey websites refusal"
 
 cmd_e2e() {
     report e2e "did not finish"

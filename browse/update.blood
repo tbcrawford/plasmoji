@@ -4,20 +4,20 @@ namespace shortcode_browse
 // and persist immediately; the daemon hot-reloads within ~2 seconds.
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Env }
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host }
 {
+    s.now = local_now()
     match move msg {
         .Tick => {
             refresh_status(mut s)
             s.usage = shortcode_core.stats_parse(
                 std.sys.Fs.read_text(std.path.join(s.dir, "stats.txt")) ?? "",
             )
-            match take_tab_request(s.dir.clone()) {
-                .Some(tab) => s.tab = tab
-                .None => {}
-            }
+            answer_tab_request(mut s)
             cmds.after(std.time.seconds(1), Msg.Tick)
         }
+        // Before the next tick, so that the first letter is not lost.
+        .WindowChanged(in_front) => if in_front { answer_tab_request(mut s) }
         .ShowTab(tab) => {
             s.tab = tab
             s.copied = ""
@@ -36,13 +36,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.copied = ""
         }
         .CopyHit(index) => {
-            let (hits, _heading) = visible_hits(s)
-            if index < hits.len() {
-                let h = hits[index]
-                if copy_to_clipboard(shortcode_core.hit_insert_text(h)) {
-                    s.copied = h.emoji.clone()
-                }
-            }
+            if index < s.hits.len() { copy_hit(mut s, s.hits[index].clone()) }
         }
         .SetTrigger(code) => {
             s.cfg.trigger_char = code
@@ -80,6 +74,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .SetFuzzy(on) => {
             s.cfg.fuzzy = on
+            save_config(mut s)
+        }
+        .SetHotkey(hotkey) => {
+            s.cfg.hotkey = hotkey
             save_config(mut s)
         }
         .SetExcludeAdd(text) => s.exclude_add = text
@@ -126,10 +124,28 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             save_config(mut s)
         }
         .ToggleManual => s.manual_open = !s.manual_open
+        .ImportPack => add_pack(mut s)
+        .RemovePack(index) => s.pack_removing = s.cfg.packs.get_cloned(index) ?? ""
+        .KeepPack => s.pack_removing = ""
+        .ConfirmRemovePack => remove_pack(mut s)
+        .ToggleSiteForm => {
+            s.site_form_open = !s.site_form_open
+            s.site_add = ""
+            s.site_error = ""
+        }
+        .SetSiteAdd(text) => s.site_add = text
+        .AddSite => add_site(mut s)
+        .RemoveSite(index) => {
+            if index < s.cfg.excluded_sites.len() {
+                s.cfg.excluded_sites = without(s.cfg.excluded_sites, index)
+                save_config(mut s)
+            }
+        }
         .ToggleCustomForm => s.custom_form_open = !s.custom_form_open
         .SetCustomKind(kind) => s.custom_kind = kind
         .SetCustomAlias(text) => s.custom_alias = text
         .SetCustomValue(text) => s.custom_value = text
+        .AddPlaceholder(text) => s.custom_value.push(text)
         .AddCustom => add_custom(mut s)
         .EditCustom(index) => {
             if index < s.cfg.custom.len() {
@@ -165,12 +181,99 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.tab = Tab.Emoji
         }
     }
+    refresh_hits(mut s)
+    if s.wants_search && s.tab == Tab.Emoji {
+        s.wants_search = false
+        cmds.focus(ui.key("root").child("content").child("search-row").child("search"))
+    }
     // The first interaction starts the once-a-second heartbeat that
     // keeps permission status, stats, and tab requests live.
     if !s.ticking {
         s.ticking = true
         cmds.after(std.time.seconds(1), Msg.Tick)
     }
+}
+
+/// The tab the daemon asks for. The Emoji tab starts with an empty search,
+/// ready to type in.
+priv fn answer_tab_request(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let .Some(tab) = take_tab_request(s.dir) else { return }
+    s.tab = tab
+    s.picker_open = false
+    match tab {
+        .Emoji => {
+            s.query = ""
+            s.copied = ""
+            s.wants_search = true
+        }
+        .Settings => ensure_apps(mut s)
+        _ => {}
+    }
+}
+
+priv fn copy_hit(mut s: State, h: shortcode_core.Hit)
+    needs { std.sys.Process, std.sys.Env, ui.desktop.Host }
+{
+    if h.image_path.is_empty() {
+        let text = shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), s.now)
+        s.copy_failed = !copy_to_clipboard(text)
+        s.copied = if s.copy_failed { "" } else { "Copied ${h.emoji} — paste it anywhere" }
+        return
+    }
+    s.copy_failed = (try ui.desktop.Host.clipboard_write_files([h.image_path.clone()])).is_err()
+    let typed = "${trigger_text(s)}${h.alias}${trigger_text(s)}"
+    s.copied = if s.copy_failed {
+        "Could not copy the picture. Type $typed in an app instead."
+    } else {
+        "Copied $typed — paste it in an app that takes pictures"
+    }
+}
+
+priv fn add_pack(mut s: State) needs { std.sys.Fs, ui.desktop.Host } {
+    s.pack_note = ""
+    s.pack_error = ""
+    s.pack_removing = ""
+    try {
+        let .Some(source) = choose_pack()? else { return }
+        let report = import_pack(source, s.dir, s.cfg.packs)?
+        s.pack_note = shortcode_core.pack_summary(report)
+        // The daemon reads the folder when it sees this line, so that is last.
+        s.cfg.packs.push(report.pack.clone())
+        rebuild_entries(mut s)
+        save_config(mut s)
+    } catch {
+        ImportError { message } => s.pack_error = message
+    }
+}
+
+priv fn remove_pack(mut s: State) needs { std.sys.Fs } {
+    let pack = std.mem.take(mut s.pack_removing)
+    let kept: Vec<str> = []
+    for name in s.cfg.packs { if name != pack { kept.push(name.clone()) } }
+    if kept.len() == s.cfg.packs.len() { return }
+    s.cfg.packs = kept
+    s.pack_note = ""
+    s.pack_error = ""
+    if s.cfg.packs.is_empty() && s.category == "Packs" { s.category = "" }
+    save_config(mut s)
+    delete_pack(s.dir, pack)
+    rebuild_entries(mut s)
+}
+
+priv fn add_site(mut s: State) needs { std.sys.Fs } {
+    let .Some(site) = shortcode_core.site_of(s.site_add) else {
+        s.site_error = "Enter a website, like example.com."
+        return
+    }
+    if s.cfg.excluded_sites.contains(site) {
+        s.site_error = "$site is already paused."
+        return
+    }
+    s.cfg.excluded_sites.push(site)
+    s.site_add = ""
+    s.site_error = ""
+    s.site_form_open = false
+    save_config(mut s)
 }
 
 priv fn add_custom(mut s: State) needs { std.sys.Fs } {

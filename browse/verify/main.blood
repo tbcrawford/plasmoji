@@ -8,8 +8,17 @@ namespace shortcode_browse.verify
 
 pub fn main() -> u8 {
     provide { std.sys.Host } {
-        provide { ui.WindowHost } { run() }
+        provide { ui.WindowHost, Evening, ui.desktop.Host.Memory } { run() }
     }
+}
+
+/// A clock that stands still, because the window shows the time: Thursday
+/// 9 July 2026, 18:05 UTC.
+priv layer Evening: std.sys.Clock {
+    fn now() -> u64 { 0 }
+    fn wall() -> std.time.Timestamp { std.time.Timestamp { ns: 1_783_620_300_000_000_000 } }
+    fn zone_offset(t: std.time.Timestamp) -> i64 { 0 }
+    fn sleep(d: std.time.Duration) {}
 }
 
 priv fn say(s: str) needs { std.sys.Stdio } {
@@ -18,7 +27,7 @@ priv fn say(s: str) needs { std.sys.Stdio } {
 
 /// `shortcode-verify list`, or `shortcode-verify SCENARIO...`.
 priv fn run() -> u8
-    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.desktop.Host, ui.desktop.MemoryDesktopCtrl, ui.WindowHost }
 {
     let args = std.os.args()
     let all = scenarios()
@@ -58,7 +67,7 @@ priv fn run() -> u8
 
 /// Empty when the picture and its description were written, else why not.
 priv fn render(scenario: Scenario, out: str) -> str
-    needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.desktop.Host, ui.desktop.MemoryDesktopCtrl, ui.WindowHost }
 {
     let dir = std.path.join(out, "work/state/${scenario.name}")
     let state = prepare(scenario, dir) ?? return "could not write ${dir}"
@@ -69,13 +78,13 @@ priv fn render(scenario: Scenario, out: str) -> str
     defer shell.close()
     let scene = ui.Scene.new<shortcode_browse.Msg>(scenario.w, scenario.h)
     let now: u64 = 0
-    frame(state, mut scene, mut shell)
+    frame(mut state, mut scene, mut shell)
     for step in scenario.steps {
         let problem = take_step(step, dir, mut state, mut scene, mut shell, mut now)
         if !problem.is_empty() {
             return problem
         }
-        frame(state, mut scene, mut shell)
+        frame(mut state, mut scene, mut shell)
     }
     if !shell.screenshot(std.path.join(out, "${scenario.name}.png")) {
         return "could not write the PNG"
@@ -87,7 +96,7 @@ priv fn render(scenario: Scenario, out: str) -> str
 
 /// Fill the scenario's empty folder and load the window from it.
 priv fn prepare(scenario: Scenario, dir: str) -> shortcode_browse.State
-    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
     fails { std.sys.IoError }
 {
     // Whatever an earlier run left would be the starting point otherwise.
@@ -96,6 +105,11 @@ priv fn prepare(scenario: Scenario, dir: str) -> shortcode_browse.State
     if scenario.folder == .Used {
         std.sys.write_text(std.path.join(dir, "config.txt"), USED_CONFIG)?
         std.sys.write_text(std.path.join(dir, "stats.txt"), USED_STATS)?
+    }
+    if scenario.folder == .Packs {
+        std.sys.write_text(std.path.join(dir, "config.txt"), PACKS_CONFIG)?
+        std.sys.write_text(std.path.join(dir, "stats.txt"), "bean-party 7\ntada 4\n")?
+        for pack in ["beans", "holiday"] { copy_pictures(std.path.join(dir, "packs/$pack"))? }
     }
     if scenario.folder == .Showcase {
         std.sys.write_text(std.path.join(dir, "config.txt"), SHOWCASE_CONFIG)?
@@ -112,6 +126,15 @@ priv fn prepare(scenario: Scenario, dir: str) -> shortcode_browse.State
     state.apps_loaded = true
     state.tab = scenario.tab
     move state
+}
+
+priv const PICTURES: str = "browse/verify/pictures"
+
+priv fn copy_pictures(to: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(to)?
+    for f in std.sys.Fs.list(PICTURES)? {
+        std.sys.Fs.write(std.path.join(to, f.name), std.sys.Fs.read(std.path.join(PICTURES, f.name))?)?
+    }
 }
 
 priv fn write_status(dir: str, accessibility: str)
@@ -147,10 +170,12 @@ priv fn installed_apps() -> Vec<shortcode_browse.InstalledApp> {
 
 /// Draw what the window shows now, as the app's own loop would.
 priv fn frame(
-    state: shortcode_browse.State,
+    mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
     mut shell: ui.Window,
-) needs { ui.WindowHost } {
+) needs { std.sys.Fs, std.sys.Clock, ui.WindowHost } {
+    // The clock stands still, so this never stops halfway.
+    let _ = shortcode_browse.load_pictures(mut state, mut shell)
     scene.invalidate()
     let kind = scene.step_host_with(state, mut shell, shortcode_browse.draw)
     let _ = shell.present_offscreen(mut scene, kind, true)
@@ -164,7 +189,7 @@ priv fn take_step(
     mut scene: ui.Scene<shortcode_browse.Msg>,
     mut shell: ui.Window,
     mut now: u64,
-) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost } {
+) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.desktop.Host, ui.desktop.MemoryDesktopCtrl, ui.WindowHost } {
     match step {
         .Click(path) => {
             let id = key_at(path)
@@ -181,15 +206,20 @@ priv fn take_step(
             send(mut state, mut scene, ui.Input.Focus { id })
             send(mut state, mut scene, ui.Input.Commit { text: text.clone() })
         }
+        .Choose(path) => ui.desktop.MemoryDesktopCtrl.push_open_reply(.Some([path.clone()]))
+        .Keys(text) => send(mut state, mut scene, ui.Input.Commit { text: text.clone() })
+        .Front(tab) => {
+            std.sys.write_text(std.path.join(dir, "tab-request.txt"), "$tab\n")
+                ?? return "could not write tab-request.txt"
+            deliver(mut state, mut scene, shortcode_browse.Msg.WindowChanged(true))
+        }
         .Scroll(dy) => scroll(dy, mut state, mut scene)
         .Wait(seconds) => {
             for _i in 0..seconds {
                 now += 1_000_000_000
-                let sink = ui.dispatch_prepare(mut scene)
-                shortcode_browse.on(mut state, shortcode_browse.Msg.Tick, mut sink)
-                ui.dispatch_enqueue(mut scene, move sink)
+                deliver(mut state, mut scene, shortcode_browse.Msg.Tick)
                 send(mut state, mut scene, ui.Input.Tick { now_ns: now })
-                frame(state, mut scene, mut shell)
+                frame(mut state, mut scene, mut shell)
             }
         }
         .Status(accessibility) => {
@@ -211,7 +241,7 @@ priv fn scroll(
     dy: f32,
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
-) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host } {
     let window = scene.slab.shown.presented[0]
     send(mut state, mut scene, ui.Input.Wheel {
         x: window.w - 60.0,
@@ -229,13 +259,13 @@ priv fn reveal(
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
     mut shell: ui.Window,
-) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, ui.WindowHost } {
+) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host, ui.WindowHost } {
     let off = distance(scene, id) ?? return false
     if off == 0.0 {
         return true
     }
     scroll(off, mut state, mut scene)
-    frame(state, mut scene, mut shell)
+    frame(mut state, mut scene, mut shell)
     (distance(scene, id) ?? return false) == 0.0
 }
 
@@ -262,8 +292,27 @@ priv fn send(
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
     move input: ui.Input,
-) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host } {
     let (driver, pump) = ui.engine.InputDriver.begin_input(mut scene, input, 0u64)
+    drive(mut state, mut scene, move driver, move pump)
+}
+
+/// The same for a message that no input caused.
+priv fn deliver(
+    mut state: shortcode_browse.State,
+    mut scene: ui.Scene<shortcode_browse.Msg>,
+    move msg: shortcode_browse.Msg,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host } {
+    let driver = ui.engine.InputDriver.for_dispatch(0)
+    drive(mut state, mut scene, move driver, .On { msg })
+}
+
+priv fn drive(
+    mut state: shortcode_browse.State,
+    mut scene: ui.Scene<shortcode_browse.Msg>,
+    move driver: ui.engine.InputDriver,
+    move pump: ui.engine.Pump<shortcode_browse.Msg>,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host } {
     let done = false
     defer { if !done { driver.abort(mut scene) } }
     loop {

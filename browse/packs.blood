@@ -1,0 +1,175 @@
+namespace shortcode_browse
+
+// Emoji packs: a zip or a folder of pictures becomes `packs/<name>/` in the
+// settings folder (core/pack.blood). Nothing in the source decides where a
+// file goes: each gets a name of our own, from the last part of its path.
+
+priv const ZIP_ENTRIES: u64 = 20_000
+priv const ZIP_BYTES: u64 = 400_000_000
+/// How deep to look for pictures in a folder.
+priv const FOLDER_DEPTH: u64 = 4
+
+/// Why nothing was imported, for the person who tried.
+pub struct ImportError { message: str }
+
+/// The zip or folder someone chose, or None when they chose nothing.
+pub fn choose_pack() -> Option<str> needs { ui.desktop.Host } fails { ImportError } {
+    let chosen = ui.desktop.Host.open_files(ui.desktop.OpenFileOptions {
+        title: .Some("Choose a .zip or a folder of pictures"),
+        prompt: .Some("Import"),
+        can_choose_directories: true,
+        allowed_extensions: ["zip"],
+    }) ?? fail ImportError { message: "Could not open the file dialog." }
+    let .Some(paths) = chosen else { return .None }
+    paths.get_cloned(0)
+}
+
+/// Copies the pictures into a new pack. `taken` are the packs there are.
+pub fn import_pack(source: str, settings_dir: str, taken: Vec<str>) -> shortcode_core.PackReport
+    needs { std.sys.Fs }
+    fails { ImportError }
+{
+    let found = std.sys.Fs.stat(source) ?? fail ImportError { message: "Could not read that file." }
+    let packs = std.path.join(settings_dir, "packs")
+    let names: Set<str> = Set.new()
+    for name in taken { names.insert(name.clone()) }
+    for f in std.sys.Fs.list(packs) ?? [] { names.insert(f.name.clone()) }
+    let own = shortcode_core.pack_from_file(std.path.file_name(source) ?? "")
+    let pack = shortcode_core.free_name(if own.is_empty() { "pack" } else { own }, names)
+
+    // Under another name until it is complete.
+    let unfinished = std.path.join(packs, ".importing")
+    std.sys.Fs.remove_tree(unfinished) ?? {}
+    std.sys.Fs.make_dir_all(unfinished) ?? fail ImportError { message: "Could not write to the settings folder." }
+    defer std.sys.Fs.remove_tree(unfinished) ?? {}
+    let im = Import {
+        dir: unfinished.clone(),
+        names: Set.new(),
+        report: shortcode_core.PackReport { pack: pack.clone() },
+    }
+    if found.kind == .Dir {
+        take_folder(mut im, source, 0)?
+    } else {
+        take_zip(mut im, source, found.len)?
+    }
+    if im.report.added == 0 {
+        fail ImportError { message: "Found no pictures in it. Shortcode takes PNG, JPEG and GIF files of up to 2 MB." }
+    }
+    std.sys.Fs.rename(unfinished, std.path.join(packs, pack))
+        ?? fail ImportError { message: "Could not write to the settings folder." }
+    im.report
+}
+
+/// Deletes a pack's pictures. The name is checked again, because this deletes
+/// a folder with everything in it.
+pub fn delete_pack(settings_dir: str, pack: str) needs { std.sys.Fs } {
+    if shortcode_core.is_pack_name(pack) {
+        std.sys.Fs.remove_tree(shortcode_core.pack_dir(settings_dir, pack)) ?? {}
+    }
+}
+
+priv struct Import {
+    dir: str
+    /// The shortcodes so far.
+    names: Set<str>
+    bytes: u64 = 0
+    report: shortcode_core.PackReport
+}
+
+priv fn take_folder(mut im: Import, dir: str, depth: u64) needs { std.sys.Fs } fails { ImportError } {
+    let files = std.sys.Fs.list(dir) ?? fail ImportError { message: "Could not read that folder." }
+    files.sort_by { a, b => a.name.cmp(b.name) }
+    for f in files {
+        let path = std.path.join(dir, f.name)
+        if is_hidden(f.name) { continue }
+        match f.kind {
+            .File => {
+                let size = (std.sys.Fs.stat(path) ?? continue).len
+                if size > shortcode_core.PACK_FILE_BYTES {
+                    im.report.too_big += 1
+                    continue
+                }
+                if is_full(im, size) { im.report.over_limit += 1 } else {
+                    match try std.sys.Fs.read(path) {
+                        .Ok(bytes) => take_picture(mut im, f.name, move bytes)?
+                        .Err(_) => im.report.unreadable += 1
+                    }
+                }
+            }
+            .Dir => if depth + 1 < FOLDER_DEPTH { take_folder(mut im, path, depth + 1)? }
+            // A link can lead anywhere.
+            .Symlink | .Other => {}
+        }
+    }
+}
+
+priv fn take_zip(mut im: Import, path: str, size: u64) needs { std.sys.Fs } fails { ImportError } {
+    if size > ZIP_BYTES { fail ImportError { message: "That file is too big for an emoji pack." } }
+    let data = std.sys.Fs.read(path) ?? fail ImportError { message: "Could not read that file." }
+    // No limit per file here, or one big file would refuse the whole archive.
+    let archive = zip.Archive.from_bytes_with(data, zip.Options {
+        max_entries: ZIP_ENTRIES,
+        max_archive_bytes: ZIP_BYTES,
+        max_entry_bytes: std.u32.MAX.to_u64(),
+        max_inflated_bytes: std.u64.MAX,
+        validate_paths: false,
+    }) ?? fail ImportError { message: "Could not read that .zip. Unpack it and choose the folder instead." }
+    let limits = zip.Options { max_entry_bytes: shortcode_core.PACK_FILE_BYTES, max_inflate_bytes: shortcode_core.PACK_FILE_BYTES }
+    for i in 0..archive.entries().len() {
+        let entry = archive.entries()[i]
+        let parts = entry.path.replace("\\", "/").split("/")
+        let name = parts.get_cloned(parts.len() - 1) ?? ""
+        let is_link = (entry.external_attrs >> 16) & 0xF000 == 0xA000
+        // A folder ends in a slash.
+        if name.is_empty() || is_link || is_hidden(name) || parts[0] == "__MACOSX" { continue }
+        if entry.uncompressed_size > shortcode_core.PACK_FILE_BYTES {
+            im.report.too_big += 1
+        } else if is_full(im, entry.uncompressed_size) {
+            im.report.over_limit += 1
+        } else {
+            match try archive.bytes_at(i, limits) {
+                .Ok(bytes) => take_picture(mut im, name, move bytes)?
+                .Err(_) => im.report.unreadable += 1
+            }
+        }
+    }
+}
+
+priv fn is_hidden(name: str) -> bool { name.starts_with(".") }
+
+priv fn is_full(im: Import, size: u64) -> bool {
+    im.report.added >= shortcode_core.PACK_FILES || im.bytes + size > shortcode_core.PACK_BYTES
+}
+
+/// Writes one picture, if it is one. What it is called does not count.
+priv fn take_picture(mut im: Import, name: str, move bytes: Vec<u8>)
+    needs { std.sys.Fs }
+    fails { ImportError }
+{
+    let .Some(header) = image.probe(bytes, image.Caps.default()) else {
+        im.report.not_pictures += 1
+        return
+    }
+    let ending = match header.format {
+        .Png => "png"
+        .Jpeg => "jpg"
+        .Gif => "gif"
+        _ => {
+            im.report.not_pictures += 1
+            return
+        }
+    }
+    if header.w.to_u64() * header.h.to_u64() > shortcode_core.PACK_PIXELS {
+        im.report.too_big += 1
+        return
+    }
+    let own = shortcode_core.alias_from_file(name)
+    let wanted = if own.is_empty() { "picture" } else { own }
+    let alias = shortcode_core.free_name(wanted, im.names)
+    if alias != wanted { im.report.renamed += 1 }
+    im.bytes += bytes.len()
+    std.sys.Fs.write(std.path.join(im.dir, "$alias.$ending"), bytes)
+        ?? fail ImportError { message: "Could not write to the settings folder. Is the disk full?" }
+    im.names.insert(alias)
+    im.report.added += 1
+}

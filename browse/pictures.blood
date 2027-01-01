@@ -1,0 +1,78 @@
+namespace shortcode_browse
+
+// The pictures of packs and of your own image shortcodes, in the grid. A file
+// is read when it first comes into view, a few per frame, and made small: the
+// window keeps textures, never whole pictures. A GIF stands still here.
+
+/// In points, as an emoji in a tile.
+pub const TILE_PICTURE: f32 = 32.0
+/// Sharp on a display with three pixels to a point.
+priv const TEXTURE_SIDE: u32 = 96
+/// More than the grid ever shows at once.
+priv const MOST_TEXTURES: u64 = 240
+priv const FILE_BYTES: u64 = 20_000_000
+/// How long a frame may take to read more of them, in nanoseconds.
+priv const FRAME_TIME: u64 = 20_000_000
+
+@derive(Copy)
+pub struct Picture { id: ui.ImageId, w: u32, h: u32 }
+
+/// Reads what the grid shows and does not have yet. True when there is more to
+/// do in a next frame. A file that is no picture stays None.
+pub fn load_pictures(mut s: State, mut window: ui.Window) -> bool
+    needs { std.sys.Fs, std.sys.Clock, ui.WindowHost }
+{
+    if s.tab != Tab.Emoji { return false }
+    let started = std.sys.Clock.now()
+    for h in s.hits {
+        if h.image_path.is_empty() || s.pictures.contains(h.image_path) { continue }
+        if std.sys.Clock.now() - started > FRAME_TIME { return true }
+        if s.pictures.len() >= MOST_TEXTURES { drop_unseen(mut s, mut window) }
+        s.pictures.insert(h.image_path.clone(), upload(h.image_path, mut window))
+    }
+    false
+}
+
+priv fn upload(path: str, mut window: ui.Window) -> Option<Picture>
+    needs { std.sys.Fs, ui.WindowHost }
+{
+    if (std.sys.Fs.stat(path) ?? return .None).len > FILE_BYTES { return .None }
+    let bytes = std.sys.Fs.read(path) ?? return .None
+    let whole = image.decode(bytes, image.Caps.default()) ?? return .None
+    let (w, h) = fitting(whole.w, whole.h, TEXTURE_SIDE)
+    let small = if w == whole.w && h == whole.h { move whole } else { image.resize(whole, w, h) ?? return .None }
+    let id = window.upload_image(small.pixels, w.to_u64(), h.to_u64())
+    .Some(Picture { id, w, h })
+}
+
+priv fn drop_unseen(mut s: State, mut window: ui.Window) needs { ui.WindowHost } {
+    let seen: Set<str> = Set.new()
+    for h in s.hits { seen.insert(h.image_path.clone()) }
+    let kept: Map<str, Option<Picture>> = Map.new()
+    for (path, picture) in s.pictures.entries() {
+        if seen.contains(path) {
+            kept.insert(path.clone(), picture)
+        } else if picture is .Some(p) {
+            window.release_image(p.id)
+        }
+    }
+    s.pictures = kept
+}
+
+/// The size inside a square of `side`, never larger than it is.
+pub fn fitting(w: u32, h: u32, side: u32) -> (u32, u32) {
+    let longest = std.num.max(w, h)
+    if longest <= side { return (w, h) }
+    (scaled(w, side, longest), scaled(h, side, longest))
+}
+
+priv fn scaled(n: u32, side: u32, longest: u32) -> u32 {
+    std.num.max((n.to_u64() * side.to_u64() / longest.to_u64()).to_u32(), 1)
+}
+
+test "a picture keeps its shape and is never made larger" {
+    assert fitting(128, 128, 96) == (96, 96)
+    assert fitting(200, 100, 96) == (96, 48)
+    assert fitting(16, 8, 96) == (16, 8)
+    assert fitting(4000, 2, 96) == (96, 1)
+}

@@ -73,3 +73,26 @@ test "lines become rows, without empty ones and no more than fit" {
     assert set_rows(cell, "a\tb\tc\n\nd\te\tf", 0) == 2
     assert set_rows(cell, std.text.join(Vec.filled(40, "a\tb\tc"), "\n"), 0) == MAX_ROWS
 }
+
+test "a picture keeps its shape, in the middle of its place" {
+    let room = Rect { x: 10.0, y: 0.0, w: 36.0, h: 26.0 }
+    let wide = inside(Size { w: 72.0, h: 26.0 }, room)
+    assert wide.x == 10.0 && wide.w == 36.0 && wide.h == 13.0 && wide.y == 6.5
+    let square = inside(Size { w: 128.0, h: 128.0 }, room)
+    assert square.x == 15.0 && square.w == 26.0 && square.h == 26.0
+    assert inside(Size { w: 0.0, h: 0.0 }, room).w == 36.0
+}
+
+@target(os: "macos")
+test "pictures are kept a while, and a file without one only has its emoji" {
+    provide { Cocoa } {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        let cell = new_state(-1)
+        assert picture(cell, "") is .None
+        for i in 0..(MOST_PICTURES + 5) { assert picture(cell, "/nowhere/$i.gif") is .None }
+        assert read<u64>(cell) { m => m.pictures.len() } == MOST_PICTURES
+        assert picture(cell, "/nowhere/20.gif") is .None
+        assert read<u64>(cell) { m => m.pictures.len() } == MOST_PICTURES
+    }
+}

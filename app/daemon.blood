@@ -35,13 +35,15 @@ priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, shortcode_shell.Shel
     let _rc = shortcode_shell.Shell.open_browse(false)
 }
 
-pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
+pub fn daemon() -> u8
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock, shortcode_shell.Shell }
+{
     let p = paths()
     let loaded = load_config(p)
     let cfg = loaded.0
     let config_text = loaded.1
     let usage = load_usage(p)
-    let entries = all_entries(cfg)
+    let entries = all_entries(p, cfg)
 
     // First run ever: open the window on Setup so granting
     // Accessibility is a guided flow, not a mystery prompt.
@@ -107,7 +109,7 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
     write_status(p, "granted")
     out("Shortcode is running. Type :smile: anywhere.\n")
     let trigger = shortcode_core.trigger_new(cfg.trigger_char)
-    shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
+    watch_for(cfg)
     let hits: Vec<shortcode_core.Hit> = []
     let frontmost = shortcode_shell.Shell.frontmost_app()
     let idle_ticks: u64 = 0
@@ -124,10 +126,9 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
                 if fresh.1 != config_text {
                     config_text = fresh.1
                     cfg = fresh.0
-                    entries = all_entries(cfg)
+                    entries = all_entries(p, cfg)
                     trigger.trigger_char = cfg.trigger_char
-                    let character = shortcode_core.encode_codepoint(cfg.trigger_char)
-                    shortcode_shell.Shell.set_trigger(character)
+                    watch_for(cfg)
                 }
             }
             continue
@@ -166,6 +167,12 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
                     }
                 }
             }
+            "hotkey" => {
+                if cancel_trigger(mut trigger) {
+                    shortcode_shell.Shell.hide_popup()
+                }
+                let _ = handle_menu(p, .OpenWindow)
+            }
             "app" => {
                 frontmost = parts.get_cloned(1) ?? ""
                 if cancel_trigger(mut trigger) {
@@ -188,7 +195,12 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
                 let name = parts.get_cloned(1) ?? ""
                 let mods = std.num.parse_u64(parts.get_cloned(2) ?? "") ?? 0
                 let key = decode_key(name, mods)
+                let was_active = trigger.active
                 let action = shortcode_core.trigger_key(mut trigger, key, hits.len())
+                if trigger.active && !was_active && is_paused_page(cfg) {
+                    let _ = cancel_trigger(mut trigger)
+                    continue
+                }
                 match action {
                     .None => {}
                     .Hide => shortcode_shell.Shell.hide_popup()
@@ -223,6 +235,19 @@ pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_
     }
 }
 
+/// Tells the shell which keys the settings give a meaning.
+priv fn watch_for(cfg: shortcode_core.Config) needs { shortcode_shell.Shell } {
+    shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
+    shortcode_shell.Shell.set_hotkey(shortcode_core.hotkey_mods(cfg.hotkey))
+}
+
+/// Whether the page being typed in is on a site to pause on. Nobody is asked
+/// what page that is when there are no such sites.
+priv fn is_paused_page(cfg: shortcode_core.Config) -> bool needs { shortcode_shell.Shell } {
+    !cfg.excluded_sites.is_empty()
+        && shortcode_core.is_on_site(shortcode_shell.Shell.page_host(), cfg.excluded_sites)
+}
+
 /// Menu actions that don't touch daemon state. Returns true on quit
 /// (only reachable from the waiting-for-permission loop).
 priv fn handle_menu(p: Paths, action: MenuAction) -> bool
@@ -251,6 +276,9 @@ priv fn popup_lines(hits: Vec<shortcode_core.Hit>) -> str {
         }
         first = false
         out_text.push("${h.emoji}\t:${h.alias}:\t${h.name}")
+        if !h.image_path.is_empty() {
+            out_text.push("\t${h.image_path}")
+        }
     }
     move out_text
 }
@@ -260,17 +288,22 @@ priv fn insert_hit(
     delete_chars: u64,
     mut usage: Map<str, u64>,
     p: Paths,
-) needs { std.sys.Fs, shortcode_shell.Shell } {
+) needs { std.sys.Fs, std.sys.Clock, shortcode_shell.Shell } {
     if h.image_path.is_empty() {
-        shortcode_shell.Shell.insert(
-            shortcode_core.hit_insert_text(h),
-            delete_chars.to_i32(),
-        )
+        let text = shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), local_now())
+        shortcode_shell.Shell.insert(text, delete_chars.to_i32())
     } else {
         shortcode_shell.Shell.insert_file(h.image_path, delete_chars.to_i32())
     }
     shortcode_core.stats_record(mut usage, h.alias)
     write_atomic(p.stats, shortcode_core.stats_serialize(usage))
+}
+
+/// The clock on the user's wall, or UTC when the system does not say where
+/// that is.
+priv fn local_now() -> std.time.DateTime needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    std.time.local(now) ?? std.time.utc(now)
 }
 
 /// Cancel any in-progress trigger (e.g. on app switch or pause).

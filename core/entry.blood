@@ -13,6 +13,8 @@ pub struct Entry {
     pub custom: bool
     pub insert_text: str
     pub image_path: str
+    /// The pack it is from, or "".
+    pub pack: str = ""
 }
 
 /// Parse the generated dataset (see data_table.blood) into entries.

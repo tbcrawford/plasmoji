@@ -13,6 +13,8 @@ pub enum Folder {
     Used
     /// Never opened before: no onboarded marker.
     FirstRun
+    /// Two emoji packs, and an image shortcode of your own.
+    Packs
     /// Everyday use, for the pictures in the README.
     Showcase
 }
@@ -22,10 +24,16 @@ pub enum Step {
     Click(str)
     /// Focus the field at a key path, then type into it.
     Type(str, str)
+    /// What the next file dialog answers.
+    Choose(str)
+    /// Type into whatever has the focus.
+    Keys(str)
     /// Scroll the content down by points.
     Scroll(f32)
     /// Let time pass, one second at a time.
     Wait(u64)
+    /// The daemon asks for a tab and brings the window to the front.
+    Front(str)
     /// The daemon rewrites its status file.
     Status(str)
 }
@@ -56,10 +64,22 @@ fuzzy = true
 exclude_app = com.apple.Terminal
 exclude_app = com.apple.Notes
 exclude_app = com.example.LongForgottenTool
+exclude_site = app.slack.com
+exclude_site = a-website-with-a-remarkably-long-name.department.example.com
 snippet :shrug: = ¯\\_(ツ)_/¯
 snippet :sig: = Best wishes,\\nSam Example
 snippet :standup-template-for-mondays: = Yesterday I finished the release notes, today I will start on the next milestone
 image :party: = /Users/sam/Pictures/party.gif
+"""
+
+pub const PACKS_CONFIG: str = """
+trigger = :
+skin_tone = none
+fuzzy = true
+exclude_app = com.apple.Terminal
+pack = beans
+pack = holiday
+image :gone: = /Users/sam/Pictures/no-longer-there.gif
 """
 
 pub const USED_STATS: str = """
@@ -149,6 +169,21 @@ priv fn emoji_scenarios(mut all: Vec<Scenario>) {
     all.push(at("emoji-copied", "Banner after a tile was clicked", .Used, .Emoji, [
         .Click("content/grid-scroll/grid/tile0"),
     ]))
+    all.push(at("emoji-hotkey", "Opened with the hotkey while another tab and a search were open, then typed in", .Used, .Emoji, [
+        .Type("content/search-row/search", "launch"),
+        .Click("sidebar/nav-Stats"),
+        .Front("emoji"),
+        .Keys("rock"),
+    ]))
+    all.push(at("emoji-packs", "The Packs category: pictures of any shape", .Packs, .Emoji, [
+        .Click("content/chips8/chip-Packs"),
+    ]))
+    all.push(at("emoji-packs-search", "Search that finds emoji, pictures and a file that is gone", .Packs, .Emoji, [
+        .Type("content/search-row/search", "go"),
+    ]))
+    all.push(at("emoji-picture-copied", "Banner after a picture was clicked", .Packs, .Emoji, [
+        .Click("content/grid-scroll/grid/tile0"),
+    ]))
     all.push(at("emoji-people", "A category with long names", .Used, .Emoji, [
         .Click("content/chips0/chip-People & Body"),
     ]))
@@ -187,8 +222,54 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
     all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
         .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),
     ]))
+    // Linux has no such controls.
+    if shortcode_browse.is_macos() {
+        all.push(at("settings-hotkey", "A hotkey chosen", .Fresh, .Settings, [
+            .Click("${SECTIONS}/typing/card/hotkey-row/hotkeys/hotkeys-2"),
+        ]))
+        let packs = "${SECTIONS}/packs"
+        all.push(at("packs-used", "Two packs", .Packs, .Settings, [.Scroll(4000.0)]))
+        all.push(at("packs-removing", "Asking before a pack is deleted", .Packs, .Settings, [
+            .Click("${packs}/card/pack0/delete0"),
+            .Scroll(4000.0),
+        ]))
+        all.push(at("packs-removed", "After one was deleted", .Packs, .Settings, [
+            .Click("${packs}/card/pack0/delete0"),
+            .Click("${packs}/card/pack0/confirm"),
+            .Scroll(4000.0),
+        ]))
+        all.push(at("packs-imported", "A folder imported, with a report", .Fresh, .Settings, [
+            .Choose("browse/verify/pictures"),
+            .Click("${packs}/head/action"),
+            .Scroll(4000.0),
+        ]))
+        all.push(at("packs-import-failed", "A folder without pictures", .Fresh, .Settings, [
+            .Choose("browse/tabs"),
+            .Click("${packs}/head/action"),
+            .Scroll(4000.0),
+        ]))
+        let sites = "${SECTIONS}/sites"
+        all.push(at("site-added", "A website added from an address", .Fresh, .Settings, [
+            .Click("${sites}/head/action"),
+            .Type("${sites}/card/site-add/site-field", "https://www.github.com/blood/issues?q=1"),
+            .Click("${sites}/card/site-add/site-apply"),
+        ]))
+        all.push(at("site-form-error", "Adding what is not a website", .Used, .Settings, [
+            .Click("${sites}/head/action"),
+            .Type("${sites}/card/site-add/site-field", "not a site"),
+            .Click("${sites}/card/site-add/site-apply"),
+            .Scroll(200.0),
+        ]))
+    }
     all.push(at("shortcode-form", "The add form, empty", .Fresh, .Settings, [
         .Click(add_shortcode.clone()),
+        .Scroll(4000.0),
+    ]))
+    all.push(at("shortcode-form-date", "A snippet with a date and a time in it, and what it gives now", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Type("${form}/custom-alias", "log"),
+        .Type("${form}/custom-value", "Log of {date:EEEE, MMMM d} at "),
+        .Click("${form}/placeholders/add-time"),
         .Scroll(4000.0),
     ]))
     all.push(at("shortcode-form-error", "The add form after Add shortcode with no name", .Fresh, .Settings, [
@@ -273,7 +354,7 @@ priv fn showcase_scenarios(mut all: Vec<Scenario>) {
     // Each as high as what it shows.
     all.push(showcase("readme-emoji", "README: the Emoji tab", .Emoji, 560.0))
     all.push(showcase("readme-stats", "The Stats tab, for docs/usage.md", .Stats, 524.0))
-    all.push(showcase("readme-settings", "README: the Settings tab", .Settings, 646.0))
+    all.push(showcase("readme-settings", "README: the Settings tab", .Settings, 906.0))
 }
 
 priv fn showcase(name: str, about: str, tab: shortcode_browse.Tab, h: f32) -> Scenario {

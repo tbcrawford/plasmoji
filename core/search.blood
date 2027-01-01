@@ -10,6 +10,7 @@ pub struct Hit {
     pub custom: bool
     pub insert_text: str
     pub image_path: str
+    pub pack: str
 }
 
 /// What choosing this hit should put into the user's text.
@@ -57,8 +58,8 @@ pub fn search(
             if a.score > b.score { .Less } else { .Greater }
         } else if a.alias.len() != b.alias.len() {
             if a.alias.len() < b.alias.len() { .Less } else { .Greater }
-        } else if a.custom != b.custom {
-            if a.custom { .Less } else { .Greater }
+        } else if origin(a) != origin(b) {
+            if origin(a) < origin(b) { .Less } else { .Greater }
         } else {
             .Equal
         }
@@ -80,7 +81,13 @@ priv fn hit_of(e: Entry, alias: str, score: i64, skin_tone: u64) -> Hit {
         custom: e.custom,
         insert_text: e.insert_text.clone(),
         image_path: e.image_path.clone(),
+        pack: e.pack.clone(),
     }
+}
+
+/// On a tie your own come first, then the built-in ones, then packs.
+priv fn origin(h: Hit) -> u64 {
+    if h.custom { 0 } else if h.pack.is_empty() { 1 } else { 2 }
 }
 
 /// Lowercase, trim, and strip one leading/trailing trigger colon.
@@ -123,7 +130,8 @@ priv fn score_entry(
             best = s
         }
     }
-    if best == 0 {
+    // The name of something in a pack is only the pack's.
+    if best == 0 && e.pack.is_empty() {
         for word in e.name.split(" ") {
             let s = if word == q {
                 4200

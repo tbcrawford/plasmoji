@@ -118,11 +118,16 @@ you expect (verified against the pkg/ui source and on macOS):
   Never point it at image assets, and never at an `.icns` inside
   a bundle — the bundle path is the icon.
 - `IconKind.Symbol` is SF Symbols on macOS with a small Unicode
-  fallback map elsewhere; `View.image` needs an uploaded RGBA
-  texture the `ui.app.run` runner does not expose. Neither is
-  used: Lucide canvas strokes keep one icon set on both
-  platforms. Linux app lists show monogram tiles (no host
-  file-icon lookup exists there).
+  fallback map elsewhere. Not used: Lucide canvas strokes keep one
+  icon set on both platforms. Linux app lists show monogram tiles (no
+  host file-icon lookup exists there).
+
+Pictures of packs and image shortcodes are content, not icons. They
+are `View.image` with a texture that `browse/pictures.blood` uploads
+just before a frame is drawn. That needs the window itself, which
+`browse/main.blood` has because it runs the loop by hand. In a tile a
+picture fits in `TILE_PICTURE` (32), in a box as high as an emoji
+(`TILE_EMOJI_H`, 33); in the popup it fits in the emoji's place.
 
 Layout corollary: `Box.w` defaults to **Fill**.
 A helper row that should hug its content (icon actions, chips)

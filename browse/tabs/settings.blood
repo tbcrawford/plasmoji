@@ -21,7 +21,11 @@ pub fn draw_settings(s: State, mut v: ui.View<Msg>, st: Styles) {
         v.col("sections", ui.Box { gap: SPACE_XL }) { mut v =>
             typing_section(s, mut v, st)
             exclusions_section(s, mut v, st)
+            // On Linux nobody says which page a browser shows.
+            if is_macos() { sites_section(s, mut v, st) }
             customs_section(s, mut v, st)
+            // pkg/ui has no file dialog on Linux.
+            if is_macos() { packs_section(s, mut v, st) }
         }
     }
 }
@@ -74,6 +78,27 @@ priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             switch(mut v, st, "fuzzy", "Fuzzy matching", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
         }
+        // Linux desktops have a setting of their own for this.
+        if is_macos() {
+            divider(mut v, st, "div-hotkey")
+            hotkey_setting(s, mut v, st)
+        }
+    }
+}
+
+priv fn hotkey_setting(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.col("hotkey-row", ui.Box { gap: SPACE_SM }) { mut v =>
+        v.col("hotkey-words", ui.Box { gap: 1.0 }) { mut v =>
+            v.text("hotkey-label", "Keyboard shortcut", st.body)
+            v.text("hotkey-hint", "Opens this window from any app, ready to search", st.small)
+        }
+        let now = s.cfg.hotkey
+        segmented(mut v, st, "hotkeys", [
+            ("Off", now == .Off, Msg.SetHotkey(.Off)),
+            ("⌃⇧ Space", now == .ControlShiftSpace, Msg.SetHotkey(.ControlShiftSpace)),
+            ("⌥⇧ Space", now == .OptionShiftSpace, Msg.SetHotkey(.OptionShiftSpace)),
+            ("⇧⌘ Space", now == .ShiftCommandSpace, Msg.SetHotkey(.ShiftCommandSpace)),
+        ])
     }
 }
 
@@ -97,6 +122,41 @@ priv fn exclusions_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             if i + 1 < s.cfg.excluded_apps.len() {
                 divider(mut v, st, "div-excluded${i}")
+            }
+        }
+    }
+}
+
+priv fn sites_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section_action(mut v, st, SectionHead { key: "sites", title: "PAUSE ON WEBSITES", blurb: "", action_label: "Add site…" }, Msg.ToggleSiteForm) { mut v =>
+        if s.cfg.excluded_sites.is_empty() && !s.site_form_open {
+            v.text("none", "None — Shortcode works on every website.", st.muted)
+        }
+        for i in 0..s.cfg.excluded_sites.len() {
+            let site = s.cfg.excluded_sites[i]
+            v.row("site${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                ui_icon(mut v, "icon", "globe", ICON_NAV, muted())
+                v.text_box("label", site, .Fill, .Hug, st.body)
+                icon_only_action(mut v, st, "remove${i}", "x", "Remove ${site}", Msg.RemoveSite(i))
+            }
+            if i + 1 < s.cfg.excluded_sites.len() {
+                divider(mut v, st, "div-site${i}")
+            }
+        }
+        if s.site_form_open {
+            v.row("site-add", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                v.field(
+                    "site-field",
+                    "Website, e.g. example.com",
+                    s.site_add.clone(),
+                    ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+                    |move text| Msg.SetSiteAdd(move text),
+                )
+                v.button_styled("site-apply", "Add", st.ghost, Msg.AddSite)
+                v.button_styled("site-cancel", "Cancel", st.ghost, Msg.ToggleSiteForm)
+            }
+            if !s.site_error.is_empty() {
+                error_text(mut v, st, s.site_error)
             }
         }
     }
@@ -263,6 +323,9 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
         ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
         |move text| Msg.SetCustomValue(move text),
     )
+    if s.custom_kind == CustomKind.Text {
+        placeholder_row(s, mut v, st)
+    }
     if !s.form_error.is_empty() {
         error_text(mut v, st, s.form_error)
     }
@@ -275,6 +338,52 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
             Msg.AddCustom,
         )
         v.button_styled("cancel-custom", "Cancel", st.ghost, Msg.ToggleCustomForm)
+    }
+}
+
+/// Buttons for a date and a time, and what the text gives now.
+priv fn placeholder_row(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.row("placeholders", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.button_styled("add-date", "Insert date", st.ghost, Msg.AddPlaceholder("{date}"))
+        v.button_styled("add-time", "Insert time", st.ghost, Msg.AddPlaceholder("{time}"))
+        let text = unescape_form(s.custom_value)
+        let filled = shortcode_core.fill_placeholders(text, s.now)
+        let hint = if filled == text { "Or {date+7}, {date:MMMM d}, {time:h:mm a}" } else { "Now: ${preview(filled)}" }
+        v.text_box("preview", hint, .Fill, .Fixed(14.0), st.small)
+    }
+}
+
+priv fn packs_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section_action(mut v, st, SectionHead { key: "packs", title: "EMOJI PACKS", blurb: "", action_label: "Import…" }, Msg.ImportPack) { mut v =>
+        if s.cfg.packs.is_empty() && s.pack_note.is_empty() && s.pack_error.is_empty() {
+            v.text("none", "None — import a .zip or a folder of pictures.", st.muted)
+        }
+        for i in 0..s.cfg.packs.len() {
+            let pack = s.cfg.packs[i]
+            let asking = s.pack_removing == pack
+            v.row("pack${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                ui_icon(mut v, "glyph", "smile", ICON_NAV, muted())
+                v.col("names", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                    v.text_box("name", pack, .Fill, .Fixed(16.0), st.body)
+                    let size = shortcode_core.counted(s.pack_sizes.get_cloned(i) ?? 0, "picture")
+                    let words = if asking { "Delete its $size from this computer?" } else { size }
+                    v.text_box("size", words, .Fill, .Fixed(14.0), st.small)
+                }
+                if asking {
+                    v.button_styled("confirm", "Delete", st.ghost, Msg.ConfirmRemovePack)
+                    v.button_styled("keep", "Keep", st.ghost, Msg.KeepPack)
+                } else {
+                    icon_only_action(mut v, st, "delete${i}", "trash-2", "Delete ${pack}", Msg.RemovePack(i))
+                }
+            }
+            if i + 1 < s.cfg.packs.len() {
+                divider(mut v, st, "div-pack${i}")
+            }
+        }
+        if !s.pack_error.is_empty() { error_text(mut v, st, s.pack_error) }
+        if !s.pack_note.is_empty() {
+            v.text_box("pack-note", s.pack_note, .Fill, .Hug, st.muted)
+        }
     }
 }
 

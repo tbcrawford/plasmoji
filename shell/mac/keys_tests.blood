@@ -195,3 +195,33 @@ test "text is typed in parts of at most 16 units that never split an emoji" {
         assert flag_after[1].len == 14
     }
 }
+
+@target(os: "macos")
+test "the hotkey is Space with exactly its modifiers, once while it is held" {
+    provide { Cocoa, Unwrap } {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        let cell = nowhere()
+        let (shift, control) = (1u64 << 17, 1u64 << 18)
+        let chord = stroke(49, 32)
+        Cocoa.set_event_flags(chord, shift | control | 1 << 16) // and caps lock
+        assert !take_hotkey(cell, chord)
+        remember_hotkey(cell, 3)
+        assert take_hotkey(cell, chord)
+        Cocoa.set_event_field(chord, AUTOREPEAT, 1)
+        assert take_hotkey(cell, chord)
+        assert (dequeue(cell) ?? "") == "hotkey"
+        assert dequeue(cell) is .None
+
+        let plain = stroke(49, 32)
+        assert !take_hotkey(cell, plain)
+        Cocoa.set_event_flags(plain, shift)
+        assert !take_hotkey(cell, plain)
+        Cocoa.set_event_flags(plain, shift | control | COMMAND)
+        assert !take_hotkey(cell, plain)
+        let letter = stroke(0, 97)
+        Cocoa.set_event_flags(letter, shift | control)
+        assert !take_hotkey(cell, letter)
+        assert dequeue(cell) is .None
+    }
+}

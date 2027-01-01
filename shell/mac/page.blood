@@ -1,0 +1,110 @@
+namespace shortcode_shell.mac
+
+// Which web page is being typed in, as Accessibility tells it. A browser can
+// be slow or wrong, so this stops after a moment and checks the type of all it
+// gets. Only the host of an address is ever read.
+
+/// In nanoseconds, for everything together: the keyboard waits for it.
+priv const PAGE_TIME: u64 = 150_000_000
+/// Elements between a text field and its window. Pages nest deeply.
+priv const PAGE_DEPTH: u64 = 60
+
+/// The host of the page that has the keyboard in an app, or "".
+priv fn typed_page(pid: i32) -> str needs { Cocoa } {
+    if pid <= 0 { return "" }
+    let until = Cocoa.uptime(8) + PAGE_TIME
+    let app = Cocoa.autorelease(Cocoa.ax_app(pid) ?? return "")
+    let ax = Cocoa.ax_type()
+    let first = ask(app, "AXFocusedUIElement", ax, until)
+    let in_field = false
+    let host = ""
+    let window: Option<Obj> = .None
+    let at = first
+    for depth in 0..PAGE_DEPTH {
+        let .Some(element) = at else { break }
+        let role = text(ask(element, "AXRole", Cocoa.string_type(), until))
+        if depth == 0 { in_field = is_text_field(role) }
+        if role == "AXWebArea" {
+            // The outermost one is the page; the others are frames in it.
+            let found = web_host(ask(element, "AXURL", Cocoa.url_type(), until))
+            if !found.is_empty() { host = found }
+        }
+        if role == "AXWindow" {
+            window = .Some(element)
+            break
+        }
+        at = ask(element, "AXParent", ax, until)
+    }
+    if !host.is_empty() || in_field { return host }
+    // The focus is not on anything a page would have, but the window can know.
+    let w = window ?? ask(app, "AXFocusedWindow", ax, until) ?? return ""
+    let .Some(document) = ask(w, "AXDocument", Cocoa.string_type(), until) else { return "" }
+    web_host(Cocoa.url(Cocoa.NSURL(), document))
+}
+
+/// Outside a page, a text field is the browser's own, such as the address bar.
+priv fn is_text_field(role: str) -> bool {
+    match role {
+        "AXTextField" | "AXTextArea" | "AXComboBox" | "AXSearchField" => true
+        _ => false
+    }
+}
+
+/// An attribute, when it arrives in time and is what it should be.
+priv fn ask(element: Obj, name: str, kind: u64, until: u64) -> Option<Obj> needs { Cocoa } {
+    let now = Cocoa.uptime(8)
+    if now >= until { return .None }
+    let _ = Cocoa.ax_timeout(element, (until - now).to_f32() / 1_000_000_000.0)
+    let found: Option<Obj> = .None
+    if Cocoa.ax_copy(element, ns(name), mut found) != 0 { return .None }
+    let .Some(value) = found else { return .None }
+    let value = Cocoa.autorelease(value)
+    if Cocoa.cf_type(value) == kind { .Some(value) } else { .None }
+}
+
+priv fn web_host(url: Option<Obj>) -> str needs { Cocoa } {
+    let .Some(u) = url else { return "" }
+    match text(Cocoa.url_scheme(u)) {
+        "http" | "https" => text(Cocoa.url_host(u))
+        _ => ""
+    }
+}
+
+priv fn host_in(address: str) -> str needs { Cocoa } {
+    web_host(Cocoa.url(Cocoa.NSURL(), ns(address)))
+}
+
+@target(os: "macos")
+test "only the host of a web address is read" {
+    provide { Cocoa } {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        assert host_in("https://docs.example.com:8080/a?secret=1") == "docs.example.com"
+        assert host_in("http://example.com") == "example.com"
+        assert host_in("file:///Users/sam/a.html") == ""
+        assert host_in("about:blank") == ""
+        assert web_host(.None) == ""
+    }
+}
+
+@target(os: "macos")
+test "no process, or one without a window, is on no page" {
+    provide { Cocoa } {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        assert typed_page(0) == ""
+        assert typed_page(-1) == ""
+    }
+}
+
+@target(os: "macos")
+test "an answer of another type than expected is no answer" {
+    provide { Cocoa } {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        let words = ns("https://example.com")
+        assert Cocoa.cf_type(words) == Cocoa.string_type()
+        assert Cocoa.cf_type(words) != Cocoa.url_type()
+        assert Cocoa.cf_type(Cocoa.file_url(Cocoa.NSURL(), ns("/tmp"))) == Cocoa.url_type()
+    }
+}

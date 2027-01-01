@@ -4,9 +4,15 @@ namespace shortcode_browse
 // what you actually use. Clicking a tile copies it; typing the
 // shortcode in any app is still the main event.
 
-/// What the grid shows right now, plus its heading. One function, used
-/// by both draw and the copy handler, so indexes always agree.
-pub fn visible_hits(s: State) -> (Vec<shortcode_core.Hit>, str) {
+/// Works out what the grid shows. `on` does this once per change, so that
+/// drawing does not search and a click means what was drawn.
+pub fn refresh_hits(mut s: State) {
+    let (hits, heading) = visible_hits(s)
+    s.hits = hits
+    s.heading = heading
+}
+
+priv fn visible_hits(s: State) -> (Vec<shortcode_core.Hit>, str) {
     if !s.query.trim().is_empty() {
         let hits = shortcode_core.search(
             s.entries,
@@ -65,7 +71,7 @@ priv fn find_entry(s: State, alias: str) -> Option<shortcode_core.Entry> {
 }
 
 pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
-    let (hits, heading) = visible_hits(s)
+    let hits = s.hits
     v.row("search-row", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
         ui_icon(mut v, "search-icon", "search", ICON_NAV, muted())
         v.field(
@@ -78,15 +84,15 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
     if !s.copied.is_empty() {
         v.row("copied", ui.Box { align: .Center, gap: SPACE_SM, style: st.banner }) { mut v =>
-            ui_icon(mut v, "copied-icon", "check", ICON_INLINE, accent())
-            v.text("copied-text", "Copied ${s.copied} — paste it anywhere", st.banner_text)
+            ui_icon(mut v, "copied-icon", if s.copy_failed { "x" } else { "check" }, ICON_INLINE, accent())
+            v.text("copied-text", s.copied, st.banner_text)
         }
     }
     if s.query.trim().is_empty() {
         category_chips(s, mut v, st)
     }
     v.row("grid-head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
-        v.text("heading", heading, st.heading)
+        v.text("heading", s.heading, st.heading)
         v.space()
         v.text(
             "count",
@@ -127,12 +133,26 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
                     "tile${i}",
                     ui.Box { align: .Center, gap: SPACE_XS, style: st.tile },
                 ) { mut v =>
-                    v.text("emoji", h.emoji.clone(), st.tile_emoji)
+                    tile_face(s, h, mut v, st)
                     v.text_box("alias", ":${h.alias}:", .Fill, .Fixed(14.0), st.tile_alias)
                 }
                 v.on_click(Msg.CopyHit(i))
             }
         }
+    }
+}
+
+/// The emoji, or the picture once it is read.
+priv fn tile_face(s: State, h: shortcode_core.Hit, mut v: ui.View<Msg>, st: Styles) {
+    let .Some(picture) = s.pictures.get_cloned(h.image_path) ?? .None else {
+        v.text("emoji", h.emoji, st.tile_emoji)
+        return
+    }
+    let scale = TILE_PICTURE / std.num.max(picture.w, picture.h).to_f32()
+    let size = ui.Size { w: picture.w.to_f32() * scale, h: picture.h.to_f32() * scale }
+    // As high as an emoji, so that tiles in a row line up.
+    v.col("picture", ui.Box { w: .Fixed(TILE_PICTURE), h: .Fixed(TILE_EMOJI_H), align: .Center, justify: .Center }) { mut v =>
+        v.image("image", size, picture.id)
     }
 }
 
@@ -155,6 +175,9 @@ priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
     ]
     if !s.cfg.custom.is_empty() {
         chips.push(("Custom", "Custom"))
+    }
+    if !s.cfg.packs.is_empty() {
+        chips.push(("Packs", "Packs"))
     }
     let row1: u64 = 4
     let row2: u64 = if chips.len() > 10 { 8 } else { 7 }

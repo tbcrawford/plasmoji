@@ -85,6 +85,11 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
 
 ## Known limitations vs macOS
 
+- No import of emoji packs: there is no file dialog. Pictures of image
+  shortcodes show as 🖼️ in the popup, and the window cannot copy them.
+- No pause on websites: nothing on X11 says which page a browser shows.
+- No keyboard shortcut of its own to open the window: bind `shortcode-browse`
+  to a key as above, on X11 too.
 - The window draws text in one color: pkg/ui has no color fonts on Linux.
   Emoji that your outline fonts (such as DejaVu Sans) do not have show as
   empty boxes in the window. They copy correctly, and the popup shows them

@@ -76,10 +76,18 @@ pub fn load_usage(p: Paths) -> Map<str, u64> needs { std.sys.Fs } {
     shortcode_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
 }
 
-pub fn all_entries(cfg: shortcode_core.Config) -> Vec<shortcode_core.Entry> {
+/// Everything that can be inserted. A pack whose folder is gone adds nothing.
+pub fn all_entries(p: Paths, cfg: shortcode_core.Config) -> Vec<shortcode_core.Entry>
+    needs { std.sys.Fs }
+{
     let entries = shortcode_core.builtin_entries()
     for e in cfg.custom {
         entries.push(e.clone())
+    }
+    for pack in cfg.packs {
+        let files: Vec<str> = []
+        for f in std.sys.Fs.list(shortcode_core.pack_dir(p.dir, pack)) ?? [] { files.push(f.name.clone()) }
+        for e in shortcode_core.pack_entries(p.dir, pack, files) { entries.push(e.clone()) }
     }
     move entries
 }

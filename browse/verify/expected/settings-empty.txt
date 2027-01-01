@@ -23,17 +23,17 @@ group 0,0 720x640 on #0f121a
     group 12,585 136x22
       text "●" 20,589 11.5x14 12pt semibold #34d399
       text "Watching" 37.5,589.5 49x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #9aa4bd
+    text "Shortcode 0.3.0" 12,611 83.5x13 11pt regular #9aa4bd
   group 160,0 560x640
     group 184,24 512x23.5
       text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 385x23.5
       text "Saved" 664,29.5 32x13 11pt regular #9aa4bd
     scroll area 184,59.5 512x560.5
-      group 184,59.5 512x349
-        group 184,59.5 512x166
+      group 184,59.5 512x614.5
+        group 184,59.5 512x248.5
           text "TYPING" 184,59.5 42.5x13 11pt semibold #9aa4bd
-          group 184,78.5 512x147.5 on #171c28 border 1 #272f42
+          group 184,78.5 512x229.5 on #171c28 border 1 #272f42
             group 196,90.5 488x32
               group 196,92 120x29.5
                 text "Trigger" 196,92 43x15.5 13pt regular #f1f4fc
@@ -72,24 +72,56 @@ group 0,0 720x640 on #0f121a
               button 646,188 38x22 on #5b7cfa
                 (shape) 648,190 16x18
                 group 664,190 18x18 on #ffffff
-        group 184,246 512x71.5
-          group 184,246 512x26
-            text "PAUSE IN APPS" 184,252.5 84.5x13 11pt semibold #9aa4bd
-            (shape) 276.5,246 319x26
-            button 603.5,246 92.5x26
-              (shape) 611.5,252 14x14
-              text "Add app…" 629.5,252 58.5x14 12pt medium #9aa4bd
-          group 184,278 512x39.5 on #171c28 border 1 #272f42
-            text "None — Shortcode works in every app." 196,290 234x15.5 13pt regular #9aa4bd
-        group 184,337 512x71.5
-          group 184,337 512x26
-            text "YOUR SHORTCODES" 184,344 113x13 11pt semibold #9aa4bd
-            (shape) 305,337 253.5x26
-            button 566.5,337 129.5x26
-              (shape) 574.5,343.5 14x14
-              text "Add shortcode…" 592.5,343 95.5x14 12pt medium #9aa4bd
-          group 184,369.5 512x39.5 on #171c28 border 1 #272f42
-            text "None yet" 196,381.5 54.5x15.5 13pt regular #9aa4bd
+            group 196,222 488x1 on #272f42
+            group 196,231 488x65.5
+              group 196,231 488x29.5
+                text "Keyboard shortcut" 196,231 112x15.5 13pt regular #f1f4fc
+                text "Opens this window from any app, ready to search" 196,247 259x13 11pt regular #9aa4bd
+              group 196,268 488x28 on #535f80 border 1 #272f42
+                button 199,271 119x22 on #5870c9 border 1.5 #ffffff
+                  text "Off" 199,273 119x17.5 15pt semibold #ffffff
+                button 320,271 119x22
+                  text "⌃⇧ Space" 320,273 119x17.5 15pt semibold #f1f4fc
+                button 441,271 119x22
+                  text "⌥⇧ Space" 441,273 119x17.5 15pt semibold #f1f4fc
+                button 562,271 119x22
+                  text "⇧⌘ Space" 562,273 119x17.5 15pt semibold #f1f4fc
+        group 184,328 512x71.5
+          group 184,328 512x26
+            text "PAUSE IN APPS" 184,334.5 84.5x13 11pt semibold #9aa4bd
+            (shape) 276.5,328 319x26
+            button 603.5,328 92.5x26
+              (shape) 611.5,334 14x14
+              text "Add app…" 629.5,334 58.5x14 12pt medium #9aa4bd
+          group 184,360 512x39.5 on #171c28 border 1 #272f42
+            text "None — Shortcode works in every app." 196,372 234x15.5 13pt regular #9aa4bd
+        group 184,419.5 512x71.5
+          group 184,419.5 512x26
+            text "PAUSE ON WEBSITES" 184,426 117.5x13 11pt semibold #9aa4bd
+            (shape) 309.5,419.5 287x26
+            button 604.5,419.5 91.5x26
+              (shape) 612.5,425.5 14x14
+              text "Add site…" 630.5,425.5 57.5x14 12pt medium #9aa4bd
+          group 184,451.5 512x39.5 on #171c28 border 1 #272f42
+            text "None — Shortcode works on every website." 196,463.5 262.5x15.5 13pt regular #9aa4bd
+        group 184,511 512x71.5
+          group 184,511 512x26
+            text "YOUR SHORTCODES" 184,517.5 113x13 11pt semibold #9aa4bd
+            (shape) 305,511 253.5x26
+            button 566.5,511 129.5x26
+              (shape) 574.5,517 14x14
+              text "Add shortcode…" 592.5,517 95.5x14 12pt medium #9aa4bd
+          group 184,543 512x39.5 on #171c28 border 1 #272f42
+            text "None yet" 196,555 54.5x15.5 13pt regular #9aa4bd
+        group 184,602.5 512x71.5
+          group 184,602.5 512x26
+            text "EMOJI PACKS" 184,609 75.5x13 11pt semibold #9aa4bd
+            (shape) 267.5,602.5 338x26
+            button 613.5,602.5 82.5x26
+              (shape) 621.5,608.5 14x14
+              text "Import…" 639.5,608.5 48.5x14 12pt medium #9aa4bd
+          group 184,634.5 512x39.5 out of view on #171c28 border 1 #272f42
+            text "None — import a .zip or a folder of pictures." 196,646.5 264x15.5 out of view 13pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)
