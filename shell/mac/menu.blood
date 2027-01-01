@@ -112,12 +112,12 @@ priv struct Look { title: str, tip: str }
 /// "!" while waiting for Accessibility, a pause sign while paused.
 priv fn look(has_mark: bool, waiting: bool, paused: bool) -> Look {
     if waiting {
-        let title = if has_mark { "!" } else { ":s!" }
+        let title = if has_mark { "!" } else { ":!" }
         Look { title, tip: "Shortcode — waiting for Accessibility permission" }
     } else if paused {
         Look { title: "⏸", tip: "Shortcode — paused" }
     } else {
-        Look { title: if has_mark { "" } else { ":s" }, tip: "Shortcode" }
+        Look { title: if has_mark { "" } else { ":" }, tip: "Shortcode" }
     }
 }
 

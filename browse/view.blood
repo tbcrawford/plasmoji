@@ -70,8 +70,6 @@ pub fn primary() -> ui.Color { rgb(0x344ec4u32) }
 
 pub fn good() -> ui.Color { rgb(0x34d399u32) }
 pub fn warn() -> ui.Color { rgb(0xfbbf24u32) }
-/// The colon in the app icon.
-pub fn colon() -> ui.Color { rgb(0x9ab3ffu32) }
 
 /// Every style the window uses, interned once per frame.
 pub struct Styles {
@@ -310,37 +308,43 @@ pub fn ui_icon(
     })
 }
 
-/// The app's own mark, `:s`, with the shapes of assets/menubar.svg in the
-/// colors of the app icon. Decoration: the name is always next to it.
+/// The app's own mark, a keycap with a colon: assets/MenuBarIcon-template.svg
+/// in white. Decoration: the name is always next to it.
 pub fn brand_mark(mut v: ui.View<Msg>, key: str, size: f32) {
     v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
         let k = size / 18.0
-        // A stroke without length is a dot, because its caps are round.
-        let dot = ui.canvas.StrokeStyle { width: 3.0 * k, ink: colon(), caps: ui.CAP_ROUND }
-        for y in [5.5f32, 12.5] {
-            c.line(icon_pt(3.5, y, k), icon_pt(3.5, y, k), dot)
+        let edge = ui.canvas.StrokeStyle { width: 1.6 * k, ink: white(), caps: ui.CAP_ROUND }
+        // The keycap is the space between two rounded rectangles, and wider than
+        // a stroke. So one stroke follows the outer one, and one the inner one.
+        // Each is the centers of its corners: left, top, right, bottom.
+        let corners: Vec<(f32, f32, f32, f32)> = [(5.1, 5.1, 12.9, 12.9), (5.4, 5.1, 12.6, 11.5)]
+        for r in corners {
+            keycap_edge(mut c, r, k, edge)
         }
-        let letter = ui.canvas.StrokeStyle { width: 2.0 * k, ink: white(), caps: ui.CAP_ROUND }
-        let s: Vec<(f32, f32)> = [
-            (14.6, 6.1), (13.9, 5.2), (12.9, 5.0),
-            (11.4, 5.0), (9.3, 5.0), (8.2, 5.7),
-            (8.2, 6.9), (8.2, 8.1), (9.5, 8.6),
-            (11.5, 9.0), (13.6, 9.4), (14.8, 9.9),
-            (14.8, 11.1), (14.8, 12.3), (13.6, 13.0),
-            (11.5, 13.0), (9.8, 13.0), (8.7, 12.6),
-            (8.0, 11.7),
-        ]
-        for curve in 0..6 {
-            let at = curve * 3
-            c.cubic_bezier(
-                icon_pt(s[at].0, s[at].1, k),
-                icon_pt(s[at + 1].0, s[at + 1].1, k),
-                icon_pt(s[at + 2].0, s[at + 2].1, k),
-                icon_pt(s[at + 3].0, s[at + 3].1, k),
-                letter,
-            )
+        // A stroke without length is a dot, because its caps are round.
+        let dot = ui.canvas.StrokeStyle { width: 2.5 * k, ink: white(), caps: ui.CAP_ROUND }
+        for y in [6.3f32, 10.3] {
+            c.line(icon_pt(9.0, y, k), icon_pt(9.0, y, k), dot)
         }
     })
+}
+
+priv fn keycap_edge(
+    mut c: ui.canvas.Ctx,
+    corners: (f32, f32, f32, f32),
+    k: f32,
+    edge: ui.canvas.StrokeStyle,
+) {
+    let (left, top, right, bottom) = corners
+    let r: f32 = 2.8
+    c.line(icon_pt(left, top - r, k), icon_pt(right, top - r, k), edge)
+    c.arc(icon_pt(right, top, k), r * k, -1.5708, 0.0, edge)
+    c.line(icon_pt(right + r, top, k), icon_pt(right + r, bottom, k), edge)
+    c.arc(icon_pt(right, bottom, k), r * k, 0.0, 1.5708, edge)
+    c.line(icon_pt(right, bottom + r, k), icon_pt(left, bottom + r, k), edge)
+    c.arc(icon_pt(left, bottom, k), r * k, 1.5708, 3.1416, edge)
+    c.line(icon_pt(left - r, bottom, k), icon_pt(left - r, top, k), edge)
+    c.arc(icon_pt(left, top, k), r * k, 3.1416, 4.7124, edge)
 }
 
 /// Root layout: sidebar navigation, content fills the rest. The

@@ -33,7 +33,8 @@ usage: ./tool <command>
   version                  print the version, from core/version.blood
   blood [VERSION]          move the pinned Blood compiler (default: latest)
   gen [data|icons|brand]   regenerate checked-in files (default: data and icons);
-                           brand is the app icon and menu bar icon, on macOS
+                           brand is what the app icon's pictures in assets/ become,
+                           on macOS
 
 NAME is a scenario, such as settings-narrow; build/INDEX.md lists them.
 TAB is emoji, stats, settings or setup.
@@ -226,8 +227,10 @@ assemble_app() {
             "$window/Contents/MacOS" "$window/Contents/Resources" &&
         cp "$bin/shortcode" "$app/Contents/MacOS/" &&
         cp "$bin/shortcode-browse" "$window/Contents/MacOS/" &&
-        cp assets/Shortcode.icns assets/menubar.png "assets/menubar@2x.png" \
-            "$app/Contents/Resources/" &&
+        cp assets/Shortcode.icns "$app/Contents/Resources/" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@1x.png" "$app/Contents/Resources/menubar.png" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@2x.png" "$app/Contents/Resources/menubar@2x.png" &&
+        cp "assets/MenuBarIcon.imageset/MenuBarIcon@3x.png" "$app/Contents/Resources/menubar@3x.png" &&
         cp assets/Shortcode.icns "$window/Contents/Resources/" &&
         write_plist "$app/Contents/Info.plist" "$id" "$name" &&
         write_plist "$window/Contents/Info.plist" "$id.browse" "$name" &&
@@ -918,11 +921,20 @@ EOF
 # stage_linux PREFIX: what `install` and `package` put under a prefix.
 stage_linux() {
     local bin="$1/bin" share="$1/share"
-    local icons="$share/icons/hicolor/256x256/apps"
-    mkdir -p "$bin" "$share/applications" "$icons" &&
+    mkdir -p "$bin" "$share/applications" &&
         install -m 0755 "$BUILD/release/shortcode" "$BUILD/release/shortcode-browse" "$bin/" &&
-        install -m 0644 assets/icon-256.png "$icons/shortcode.png" &&
-        install -m 0644 linux/shortcode.desktop "$share/applications/"
+        install -m 0644 linux/shortcode.desktop "$share/applications/" &&
+        stage_linux_icons "$share/icons/hicolor"
+}
+
+stage_linux_icons() {
+    local set=AppIcon.appiconset icon folder
+    for icon in 16:$set/icon_16x16 32:$set/icon_32x32 48:icon-48 64:$set/icon_32x32@2x \
+        128:$set/icon_128x128 256:$set/icon_256x256 512:$set/icon_512x512; do
+        folder="$1/${icon%%:*}x${icon%%:*}/apps"
+        mkdir -p "$folder" &&
+            install -m 0644 "assets/${icon#*:}.png" "$folder/shortcode.png" || return 1
+    done
 }
 
 install_linux() {
@@ -980,13 +992,29 @@ remove_plasmoji_linux() {
 }
 
 make_dmg() {
-    local staging="$BUILD/dmg"
+    local staging="$BUILD/dmg" image="$BUILD/Shortcode-writable.dmg"
     rm -rf "$staging" &&
         mkdir -p "$staging" &&
         ditto "$BUILD/Shortcode.app" "$staging/Shortcode.app" &&
         ln -s /Applications "$staging/Applications" &&
-        hdiutil create -volname Shortcode -srcfolder "$staging" -ov -format UDZO "$BUILD/Shortcode.dmg" &&
-        rm -rf "$staging"
+        cp assets/Shortcode.icns "$staging/.VolumeIcon.icns" &&
+        hdiutil create -volname Shortcode -srcfolder "$staging" -ov -format UDRW "$image" &&
+        rm -rf "$staging" &&
+        use_volume_icon "$image" &&
+        hdiutil convert "$image" -ov -format UDZO -o "$BUILD/Shortcode.dmg" &&
+        rm -f "$image"
+}
+
+# The flag that makes Finder show .VolumeIcon.icns. `hdiutil create` does not
+# copy it from the folder, so it is set on the disk itself.
+use_volume_icon() {
+    local mount="$BUILD/volume" flagged=0
+    mkdir -p "$mount" &&
+        hdiutil attach -nobrowse -noautoopen -mountpoint "$mount" "$1" || return 1
+    SetFile -a C "$mount" || flagged=1
+    hdiutil detach "$mount" || hdiutil detach -force "$mount" || return 1
+    rmdir "$mount" 2>/dev/null || true
+    return $flagged
 }
 
 cmd_dmg() {
@@ -1060,6 +1088,19 @@ EOF
     cmd_check
 }
 
+# iconutil takes the same file names as Xcode's .appiconset, but only from a
+# folder called .iconset. Without the two smallest, macOS scales down the next
+# picture. With them, it puts the icon on a gray tile on screens that are not
+# Retina.
+make_icns() {
+    local iconset="$BUILD/Shortcode.iconset"
+    rm -rf "$iconset" &&
+        mkdir -p "$iconset" &&
+        cp assets/AppIcon.appiconset/*.png "$iconset/" &&
+        rm "$iconset/icon_16x16.png" "$iconset/icon_32x32.png" &&
+        iconutil -c icns "$iconset" -o assets/Shortcode.icns
+}
+
 cmd_gen() {
     case "${1:-}" in
         "")
@@ -1069,9 +1110,9 @@ cmd_gen() {
         data | icons) python3 "scripts/gen_$1.py" ;;
         brand)
             need_macos "gen brand"
-            mkdir -p "$BUILD/dev"
-            step "build gen_brand" swiftc scripts/gen_brand.swift -o "$BUILD/dev/gen-brand"
-            step "draw the icons" "$BUILD/dev/gen-brand"
+            step "app icon" make_icns
+            step "48-pixel icon for Linux" sips -z 48 48 \
+                "assets/AppIcon.appiconset/icon_512x512@2x.png" --out assets/icon-48.png
             ;;
         *) fail "gen takes data, icons or brand" ;;
     esac

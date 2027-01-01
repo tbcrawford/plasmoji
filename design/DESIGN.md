@@ -28,10 +28,9 @@ Emoji glyphs inside controls (skin-tone segments) use
 
 ## Colors
 
-The palette matches the app icon (`assets/icon.svg`): dark slate, cobalt,
-and the light blue of its colon. The functions are in `browse/view.blood`. Never use
-`ui.Theme.dark()`: it is neutral grey, with a red accent. Text on any of these
-backgrounds has a contrast of at least 4.5:1.
+The palette is dark slate and cobalt. The functions are in
+`browse/view.blood`. Never use `ui.Theme.dark()`: it is neutral grey, with a red
+accent. Text on any of these backgrounds has a contrast of at least 4.5:1.
 
 | Function | Color | Used for |
 |---|---|---|
@@ -42,14 +41,13 @@ backgrounds has a contrast of at least 4.5:1.
 | `track_hover()` | `#5568a5` | a hovered segment: 30% `accent()` on `track()` |
 | `track_chosen()` | `#5870c9` | the selected segment: 60% `accent()` on `track()` |
 | `ink()` | `#f1f4fc` | text |
-| `white()` | `#ffffff` | text on a selection or a primary button, the border of the selected segment, the switch's knob |
+| `white()` | `#ffffff` | text on a selection or a primary button, the border of the selected segment, the switch's knob, the app's mark |
 | `muted()` | `#9aa4bd` | secondary text and icons |
 | `accent()` | `#5b7cfa` | selection border, the switch when on, bars, check icons |
 | `accent_soft()` | `#20294b` | selected and hovered backgrounds, banners: `accent()` at 22% on `bg()` |
 | `primary()` | `#344ec4` | primary button; 12% white when hovered |
 | `good()` | `#34d399` | "Watching", permission granted |
 | `warn()` | `#fbbf24` | "Needs permission", errors in a form |
-| `colon()` | `#9ab3ff` | the colon of the mark |
 
 A field sets no text color, because its hint would then have it too.
 
@@ -96,9 +94,9 @@ the switch. Border 1pt everywhere; selected segment 1.5pt white.
 UI iconography is **Lucide** (ISC license; SVG sources in
 `browse/icons/src/`), inked to text color; selected/active states
 use white or accent. Emoji are content, not iconography: category
-chips and tiles keep them. The app's own mark, `:s`, is `brand_mark`:
-a light blue colon and a white letter, only next to the app's name. App icons are the
-apps' own bundle icons.
+chips and tiles keep them. The app's own mark, a keycap with a colon,
+is `brand_mark`: the menu bar icon (`assets/MenuBarIcon-template.svg`) in white,
+only next to the app's name. App icons are the apps' own bundle icons.
 
 ## Icon rendering (proven mechanisms — do not improvise)
 

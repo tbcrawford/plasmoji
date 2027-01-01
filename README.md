@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/icon-256.png" alt="The Shortcode icon: a colon and the letter s in a dark field, next to a laughing emoji" width="128" /></p>
+<p align="center"><img src="assets/AppIcon.appiconset/icon_256x256.png" alt="The Shortcode icon: a light gray keycap with a colon" width="128" /></p>
 
 <h1 align="center">Shortcode</h1>
 
@@ -61,7 +61,7 @@ The matches you use most move up the list. To start with, Shortcode is paused in
 
 ## More than a popup
 
-Choose **Open Shortcode…** from the `:s` in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
+Choose **Open Shortcode…** from the keycap in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 

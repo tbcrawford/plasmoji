@@ -40,7 +40,7 @@ Choose **Open Shortcode…** in the menu bar.
 
 ## Menu bar
 
-Shortcode has a `:s` in the menu bar and no icon in the Dock while its window is closed.
+Shortcode has a keycap with a colon in the menu bar and no icon in the Dock while its window is closed.
 
 | Item | What it does |
 |---|---|

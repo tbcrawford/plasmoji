@@ -1,13 +1,20 @@
 # Shortcode icon
 
-The app icon is what Shortcode does: `:s`, the start of a shortcode, in a dark field, and the emoji it becomes, as a sticker on cobalt. The menu bar has only the `:s`, in black and transparent: a template image that macOS tints to match the menu bar.
+The app icon is a keycap with a colon, the key that starts a shortcode. The menu bar has the same keycap in black and transparent: a template image that macOS tints to match the menu bar.
+
+The art is finished. Use it as it is:
 
 | File | Used for |
 |---|---|
-| `icon.svg`, `menubar.svg` | The sources; change these |
-| `Shortcode.icns` | The macOS app, 16 to 1024 pixels |
-| `icon-1024.png` | Anywhere that wants one large picture |
-| `icon-256.png` | The README and Linux |
-| `menubar.png`, `menubar@2x.png` | The menu bar, 18 points |
+| `AppIcon.appiconset/` | The app icon, 16 to 1024 pixels: the README and Linux use its pictures directly |
+| `MenuBarIcon.imageset/` | The menu bar, 18 points at 1x, 2x and 3x |
+| `MenuBarIcon-template.svg` | The shapes of the menu bar icon, which `brand_mark` in `browse/view.blood` draws inside the window |
 
-After a change, run `./tool gen brand` on a Mac and commit what it draws. `brand_mark` in `browse/view.blood` draws the mark inside the window, with the shapes of `menubar.svg`.
+These are made from it:
+
+| File | Used for |
+|---|---|
+| `Shortcode.icns` | The macOS app and its disk image, with the pictures in `AppIcon.appiconset/` except `icon_16x16.png` and `icon_32x32.png`: with those, macOS puts the icon on a gray tile on screens that are not Retina |
+| `icon-48.png` | Linux, which wants a size that the set does not have |
+
+After a change to `AppIcon.appiconset/`, run `./tool gen brand` on a Mac and commit what it makes. After a change to the SVG, change `brand_mark` too.
