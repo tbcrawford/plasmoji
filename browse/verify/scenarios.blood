@@ -219,14 +219,14 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
         .Click("${SECTIONS}/typing/card/trigger-row/triggers/triggers-1"),
         .Click("${SECTIONS}/typing/card/fuzzy-row/fuzzy"),
     ]))
-    all.push(at("settings-hotkey", "A hotkey chosen", .Fresh, .Settings, [
-        .Click("${SECTIONS}/typing/card/hotkey-row/hotkeys/hotkeys-2"),
-    ]))
     all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
         .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),
     ]))
-    // Linux has no such sections.
+    // Linux has no such controls.
     if shortcode_browse.is_macos() {
+        all.push(at("settings-hotkey", "A hotkey chosen", .Fresh, .Settings, [
+            .Click("${SECTIONS}/typing/card/hotkey-row/hotkeys/hotkeys-2"),
+        ]))
         let packs = "${SECTIONS}/packs"
         all.push(at("packs-used", "Two packs", .Packs, .Settings, [.Scroll(4000.0)]))
         all.push(at("packs-removing", "Asking before a pack is deleted", .Packs, .Settings, [
