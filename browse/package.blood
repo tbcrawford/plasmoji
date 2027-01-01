@@ -2,7 +2,7 @@ Package {
     name: "shortcode_browse"
     version: "0.2.0"
     entry: "shortcode_browse.main"
-    caps: [.Env, .Stdio, .Fs, .Process]
+    caps: [.Env, .Stdio, .Fs, .Process, .Clock]
     deps: [
         Dep { name: "shortcode_core" },
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] },

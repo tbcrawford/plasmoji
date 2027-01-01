@@ -148,6 +148,18 @@ static NSString *Result(NSString *keys, NSString *expected) {
                                          : [gText.string copy];
 }
 
+/* The day after today, as `{date+1}` writes it. */
+static NSString *Tomorrow(void) {
+    NSDateFormatter *format = [[NSDateFormatter alloc] init];
+    format.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    format.dateFormat = @"yyyy-MM-dd";
+    NSDate *now = [NSDate date];
+    return [format stringFromDate:[NSCalendar.currentCalendar dateByAddingUnit:NSCalendarUnitDay
+                                                                        value:1
+                                                                       toDate:now
+                                                                      options:0]];
+}
+
 static void Expect(NSString *what, NSString *keys, NSString *expected) {
     NSString *got = Result(keys, expected);
     BOOL passed = [got isEqualToString:expected];
@@ -320,6 +332,13 @@ static void RunInserting(void) {
     Expect(@"custom snippet of two lines", @":sig:", @"Best,\nSam");
     Expect(@"a custom snippet wins over the built-in emoji of the same name", @":shrug:", @"mine");
 
+    /* Midnight can pass while this types. */
+    NSString *before = Tomorrow();
+    NSString *day = Result(@":today:", [@"Due " stringByAppendingString:before]);
+    BOOL isDay = [day isEqualToString:[@"Due " stringByAppendingString:before]] ||
+                 [day isEqualToString:[@"Due " stringByAppendingString:Tomorrow()]];
+    Report(isDay, @"a snippet with tomorrow's date", [@":today: gave " stringByAppendingString:day]);
+
     NSString *stats = [NSString stringWithContentsOfFile:ConfigPath(@"stats.txt")
                                                 encoding:NSUTF8StringEncoding
                                                    error:NULL];
@@ -412,7 +431,8 @@ int main(int argc, char **argv) {
 
         [@"yes\n" writeToFile:ConfigPath(@"onboarded") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
         WriteConfig(@"trigger = :\nexclusions = none\nsnippet :kaomoji: = ¯\\\\_(ツ)_/¯\n"
-                     "snippet :sig: = Best,\\nSam\nsnippet :shrug: = mine\n");
+                     "snippet :sig: = Best,\\nSam\nsnippet :shrug: = mine\n"
+                     "snippet :today: = Due {date+1}\n");
 
         if ([group isEqualToString:@"refusal"]) {
             RunRefusal();

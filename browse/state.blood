@@ -61,6 +61,8 @@ pub struct State {
     custom_kind: CustomKind
     custom_alias: str
     custom_value: str
+    /// The local time, for the preview of a snippet with a date in it.
+    now: std.time.DateTime
     form_error: str
     saved_note: str
     // Setup tab, refreshed from the daemon's status file
@@ -99,6 +101,8 @@ pub enum Msg {
     SetCustomKind(CustomKind)
     SetCustomAlias(str)
     SetCustomValue(str)
+    /// Puts a placeholder at the end of the text.
+    AddPlaceholder(str)
     AddCustom
     RemoveCustom(u64)
     EditCustom(u64)
@@ -111,7 +115,9 @@ pub enum Msg {
 
 /// Load config, stats, daemon status, and decide where to land:
 /// an explicit tab request wins, then first-run Setup, else Emoji.
-pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+pub fn load_state() -> State
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
+{
     let dir = config_dir()
     if (std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? "").is_empty() {
         adopt_plasmoji_dir(dir)
@@ -122,7 +128,7 @@ pub fn load_state() -> State needs { std.sys.Fs, std.sys.Env, std.sys.Process } 
 /// `load_state` from a given folder, so the verify harness can load one
 /// folder per scenario in a single process.
 pub fn load_state_in(move dir: str) -> State
-    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
 {
     std.sys.Fs.make_dir_all(dir) ?? {}
     let config_path = std.path.join(dir, "config.txt")
@@ -154,6 +160,7 @@ pub fn load_state_in(move dir: str) -> State
         custom_kind: CustomKind.Text,
         custom_alias: "",
         custom_value: "",
+        now: local_now(),
         form_error: "",
         saved_note: "",
         permission: Permission.Unknown,

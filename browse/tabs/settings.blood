@@ -263,6 +263,9 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
         ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
         |move text| Msg.SetCustomValue(move text),
     )
+    if s.custom_kind == CustomKind.Text {
+        placeholder_row(s, mut v, st)
+    }
     if !s.form_error.is_empty() {
         error_text(mut v, st, s.form_error)
     }
@@ -275,6 +278,18 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
             Msg.AddCustom,
         )
         v.button_styled("cancel-custom", "Cancel", st.ghost, Msg.ToggleCustomForm)
+    }
+}
+
+/// Buttons for a date and a time, and what the text gives now.
+priv fn placeholder_row(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.row("placeholders", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+        v.button_styled("add-date", "Insert date", st.ghost, Msg.AddPlaceholder("{date}"))
+        v.button_styled("add-time", "Insert time", st.ghost, Msg.AddPlaceholder("{time}"))
+        let text = unescape_form(s.custom_value)
+        let filled = shortcode_core.fill_placeholders(text, s.now)
+        let hint = if filled == text { "Or {date+7}, {date:MMMM d}, {time:h:mm a}" } else { "Now: ${preview(filled)}" }
+        v.text_box("preview", hint, .Fill, .Fixed(14.0), st.small)
     }
 }
 

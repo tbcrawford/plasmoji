@@ -20,7 +20,7 @@ editing, no CLI-only data).
   `scripts/gen_data.py` — never hand-edit), `search` (ranking, popular
   set, categories), `trigger` (the `:query:` state machine), `config`
   (settings storage format: parse + serialize, round-trip tested),
-  `stats` (usage counts).
+  `stats` (usage counts), `placeholder` (`{date}` and `{time}` in snippets).
 - `app/` (`shortcode`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status

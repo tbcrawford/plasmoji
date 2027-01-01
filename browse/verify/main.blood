@@ -8,8 +8,17 @@ namespace shortcode_browse.verify
 
 pub fn main() -> u8 {
     provide { std.sys.Host } {
-        provide { ui.WindowHost } { run() }
+        provide { ui.WindowHost, Evening } { run() }
     }
+}
+
+/// A clock that stands still, because the window shows the time: Thursday
+/// 9 July 2026, 18:05 UTC.
+priv layer Evening: std.sys.Clock {
+    fn now() -> u64 { 0 }
+    fn wall() -> std.time.Timestamp { std.time.Timestamp { ns: 1_783_620_300_000_000_000 } }
+    fn zone_offset(t: std.time.Timestamp) -> i64 { 0 }
+    fn sleep(d: std.time.Duration) {}
 }
 
 priv fn say(s: str) needs { std.sys.Stdio } {
@@ -18,7 +27,7 @@ priv fn say(s: str) needs { std.sys.Stdio } {
 
 /// `shortcode-verify list`, or `shortcode-verify SCENARIO...`.
 priv fn run() -> u8
-    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.WindowHost }
 {
     let args = std.os.args()
     let all = scenarios()
@@ -58,7 +67,7 @@ priv fn run() -> u8
 
 /// Empty when the picture and its description were written, else why not.
 priv fn render(scenario: Scenario, out: str) -> str
-    needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost }
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.WindowHost }
 {
     let dir = std.path.join(out, "work/state/${scenario.name}")
     let state = prepare(scenario, dir) ?? return "could not write ${dir}"
@@ -87,7 +96,7 @@ priv fn render(scenario: Scenario, out: str) -> str
 
 /// Fill the scenario's empty folder and load the window from it.
 priv fn prepare(scenario: Scenario, dir: str) -> shortcode_browse.State
-    needs { std.sys.Fs, std.sys.Env, std.sys.Process }
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
     fails { std.sys.IoError }
 {
     // Whatever an earlier run left would be the starting point otherwise.
@@ -164,7 +173,7 @@ priv fn take_step(
     mut scene: ui.Scene<shortcode_browse.Msg>,
     mut shell: ui.Window,
     mut now: u64,
-) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, ui.WindowHost } {
+) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock, ui.WindowHost } {
     match step {
         .Click(path) => {
             let id = key_at(path)
@@ -211,7 +220,7 @@ priv fn scroll(
     dy: f32,
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
-) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock } {
     let window = scene.slab.shown.presented[0]
     send(mut state, mut scene, ui.Input.Wheel {
         x: window.w - 60.0,
@@ -229,7 +238,7 @@ priv fn reveal(
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
     mut shell: ui.Window,
-) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, ui.WindowHost } {
+) -> bool needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.WindowHost } {
     let off = distance(scene, id) ?? return false
     if off == 0.0 {
         return true
@@ -262,7 +271,7 @@ priv fn send(
     mut state: shortcode_browse.State,
     mut scene: ui.Scene<shortcode_browse.Msg>,
     move input: ui.Input,
-) needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock } {
     let (driver, pump) = ui.engine.InputDriver.begin_input(mut scene, input, 0u64)
     let done = false
     defer { if !done { driver.abort(mut scene) } }

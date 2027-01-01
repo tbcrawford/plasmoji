@@ -21,7 +21,9 @@ pub fn out(s: str) needs { std.sys.Stdio } {
     std.sys.Stdio.write_out(s) ?? {}
 }
 
-priv fn run() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, shortcode_shell.Shell } {
+priv fn run() -> u8
+    needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Clock, shortcode_shell.Shell }
+{
     let args = std.os.args()
     let cmd = args.get_cloned(0) ?? ""
     match cmd {

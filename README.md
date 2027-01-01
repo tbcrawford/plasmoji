@@ -80,7 +80,7 @@ Add your own shortcodes for text snippets, images and GIFs, and choose a skin to
 | Your own shortcodes, snippets, images and GIFs | Free | Pro |
 | Usage stats | Free | Pro |
 | Pause on certain websites | No | Yes |
-| Dates and times in snippets | No | Pro |
+| Dates and times in snippets | Free | Pro |
 | Automatic updates | No, use `brew upgrade` | Yes |
 | Open source | Yes, [MIT](LICENSE) | Not stated |
 | Notarized by Apple | No, [allow it once](docs/install.md#open-anyway) | Not stated |

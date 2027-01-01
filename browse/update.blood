@@ -4,8 +4,9 @@ namespace shortcode_browse
 // and persist immediately; the daemon hot-reloads within ~2 seconds.
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Env }
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock }
 {
+    s.now = local_now()
     match move msg {
         .Tick => {
             refresh_status(mut s)
@@ -39,7 +40,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             let (hits, _heading) = visible_hits(s)
             if index < hits.len() {
                 let h = hits[index]
-                if copy_to_clipboard(shortcode_core.hit_insert_text(h)) {
+                if copy_to_clipboard(shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), s.now)) {
                     s.copied = h.emoji.clone()
                 }
             }
@@ -130,6 +131,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .SetCustomKind(kind) => s.custom_kind = kind
         .SetCustomAlias(text) => s.custom_alias = text
         .SetCustomValue(text) => s.custom_value = text
+        .AddPlaceholder(text) => s.custom_value.push(text)
         .AddCustom => add_custom(mut s)
         .EditCustom(index) => {
             if index < s.cfg.custom.len() {

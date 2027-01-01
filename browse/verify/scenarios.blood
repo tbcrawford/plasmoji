@@ -191,6 +191,13 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
         .Click(add_shortcode.clone()),
         .Scroll(4000.0),
     ]))
+    all.push(at("shortcode-form-date", "A snippet with a date and a time in it, and what it gives now", .Fresh, .Settings, [
+        .Click(add_shortcode.clone()),
+        .Type("${form}/custom-alias", "log"),
+        .Type("${form}/custom-value", "Log of {date:EEEE, MMMM d} at "),
+        .Click("${form}/placeholders/add-time"),
+        .Scroll(4000.0),
+    ]))
     all.push(at("shortcode-form-error", "The add form after Add shortcode with no name", .Fresh, .Settings, [
         .Click(add_shortcode.clone()),
         .Click("${form}/custom-add/add-custom"),

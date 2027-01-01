@@ -42,6 +42,13 @@ pub fn adopt_plasmoji_dir(dir: str) needs { std.sys.Fs } {
     }
 }
 
+/// The clock on the user's wall, or UTC when the system does not say where
+/// that is.
+pub fn local_now() -> std.time.DateTime needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    std.time.local(now) ?? std.time.utc(now)
+}
+
 pub fn is_macos() -> bool {
     std.os.target() is .MacOs
 }

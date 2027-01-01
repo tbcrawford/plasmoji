@@ -35,7 +35,9 @@ priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, shortcode_shell.Shel
     let _rc = shortcode_shell.Shell.open_browse(false)
 }
 
-pub fn daemon() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell } {
+pub fn daemon() -> u8
+    needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock, shortcode_shell.Shell }
+{
     let p = paths()
     let loaded = load_config(p)
     let cfg = loaded.0
@@ -260,17 +262,22 @@ priv fn insert_hit(
     delete_chars: u64,
     mut usage: Map<str, u64>,
     p: Paths,
-) needs { std.sys.Fs, shortcode_shell.Shell } {
+) needs { std.sys.Fs, std.sys.Clock, shortcode_shell.Shell } {
     if h.image_path.is_empty() {
-        shortcode_shell.Shell.insert(
-            shortcode_core.hit_insert_text(h),
-            delete_chars.to_i32(),
-        )
+        let text = shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), local_now())
+        shortcode_shell.Shell.insert(text, delete_chars.to_i32())
     } else {
         shortcode_shell.Shell.insert_file(h.image_path, delete_chars.to_i32())
     }
     shortcode_core.stats_record(mut usage, h.alias)
     write_atomic(p.stats, shortcode_core.stats_serialize(usage))
+}
+
+/// The clock on the user's wall, or UTC when the system does not say where
+/// that is.
+priv fn local_now() -> std.time.DateTime needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    std.time.local(now) ?? std.time.utc(now)
 }
 
 /// Cancel any in-progress trigger (e.g. on app switch or pause).

@@ -31,6 +31,32 @@ Click **Add shortcode…**, choose what it inserts and give it a name:
 
 Yours wins when an emoji has the same name. Click one in the list to change it. An image is not copied, so leave the file where it is.
 
+### Dates and times in a text
+
+Shortcode fills these in when you insert the text:
+
+| Write | Get, on Thursday 9 July 2026 at 18:05 |
+|---|---|
+| `{date}` | 2026-07-09 |
+| `{time}` | 18:05 |
+| `{date+7}` or `{date-1}` | 2026-07-16 or 2026-07-08: that many days later or earlier |
+| `{date:EEEE, MMMM d}` | Thursday, July 9 |
+| `{time:h:mm a}` | 6:05 PM |
+| `{date+1:EEEE}` | Friday |
+
+After the `:` you choose the format, with these letters:
+
+| Letters | Meaning | Example |
+|---|---|---|
+| `yyyy`, `yy` | Year | 2026, 26 |
+| `MMMM`, `MMM`, `MM`, `M` | Month | July, Jul, 07, 7 |
+| `dd`, `d` | Day | 09, 9 |
+| `EEEE`, `EEE` | Day of the week | Thursday, Thu |
+| `HH`, `H`, `hh`, `h` | Hour, of 24 or of 12 | 18, 18, 06, 6 |
+| `mm`, `ss`, `a` | Minute, second, AM or PM | 05, 00, PM |
+
+Put other words in a format between single quotes: `{time:H 'hours'}`. Names of days and months are in English. Anything else between braces stays as you wrote it. Before this existed, `{date}` and `{time}` were plain text; a snippet that has them now gets the date or time.
+
 ## Where it is stored
 
 Settings and stats are in `~/Library/Application Support/Shortcode`. To use the same settings on another Mac, copy `config.txt` from there.
