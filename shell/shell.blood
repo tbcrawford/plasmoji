@@ -43,6 +43,11 @@ pub service Shell {
     /// While paused no key is reported; menu events still are.
     fn set_paused(paused: bool)
     fn frontmost_app() -> str
+    /// The host of the web page being typed in, or "" when that is no web page
+    /// or the browser does not say. Asks the browser, which can take a moment
+    /// (at most 150 ms), so only call it when the answer matters. Always "" on
+    /// Linux.
+    fn page_host() -> str
     /// Where the per-user settings folder is. It may not be there yet.
     fn config_dir() -> str
     /// Open the window, or bring it to the front. 0 on success. A program that

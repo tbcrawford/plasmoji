@@ -60,6 +60,8 @@ fuzzy = true
 exclude_app = com.apple.Terminal
 exclude_app = com.apple.Notes
 exclude_app = com.example.LongForgottenTool
+exclude_site = app.slack.com
+exclude_site = a-website-with-a-remarkably-long-name.department.example.com
 snippet :shrug: = ¯\\_(ツ)_/¯
 snippet :sig: = Best wishes,\\nSam Example
 snippet :standup-template-for-mondays: = Yesterday I finished the release notes, today I will start on the next milestone
@@ -200,6 +202,21 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
     all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
         .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),
     ]))
+    // Linux has no such section.
+    if shortcode_browse.is_macos() {
+        let sites = "${SECTIONS}/sites"
+        all.push(at("site-added", "A website added from an address", .Fresh, .Settings, [
+            .Click("${sites}/head/action"),
+            .Type("${sites}/card/site-add/site-field", "https://www.github.com/blood/issues?q=1"),
+            .Click("${sites}/card/site-add/site-apply"),
+        ]))
+        all.push(at("site-form-error", "Adding what is not a website", .Used, .Settings, [
+            .Click("${sites}/head/action"),
+            .Type("${sites}/card/site-add/site-field", "not a site"),
+            .Click("${sites}/card/site-add/site-apply"),
+            .Scroll(200.0),
+        ]))
+    }
     all.push(at("shortcode-form", "The add form, empty", .Fresh, .Settings, [
         .Click(add_shortcode.clone()),
         .Scroll(4000.0),

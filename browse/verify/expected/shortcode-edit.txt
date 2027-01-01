@@ -29,89 +29,108 @@ group 0,0 720x640 on #0f121a
       text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 425x23.5
     scroll area 184,59.5 512x560.5
-      group 184,-252.5 512x872.5
-        group 184,-252.5 512x248.5 out of view
-          text "TYPING" 184,-252.5 42.5x13 out of view 11pt semibold #9aa4bd
-          group 184,-233.5 512x229.5 out of view on #171c28 border 1 #272f42
-            group 196,-221.5 488x32 out of view
-              group 196,-220 120x29.5 out of view
-                text "Trigger" 196,-220 43x15.5 out of view 13pt regular #f1f4fc
-                text ":smile: → 😄" 196,-204 66.5x13 out of view 11pt regular #9aa4bd
-              group 328,-219.5 272x28 out of view on #535f80 border 1 #272f42
-                button 331,-216.5 65x22 out of view on #5870c9 border 1.5 #ffffff
-                  text ":" 331,-214.5 65x17.5 out of view 15pt semibold #ffffff
-                button 398,-216.5 65x22 out of view
-                  text ";" 398,-214.5 65x17.5 out of view 15pt semibold #f1f4fc
-                button 465,-216.5 65x22 out of view
-                  text "." 465,-214.5 65x17.5 out of view 15pt semibold #f1f4fc
-                button 532,-216.5 65x22 out of view
-                  text "/" 532,-214.5 65x17.5 out of view 15pt semibold #f1f4fc
-              text field "Other" 612,-221.5 72x32 out of view 13pt regular on #171c28 border 1 #272f42
-            group 196,-181.5 488x1 out of view on #272f42
-            group 196,-172.5 488x28 out of view
-              text "Skin tone" 196,-166 120x15.5 out of view 13pt regular #f1f4fc
-              group 328,-172.5 356x28 out of view on #535f80 border 1 #272f42
-                button 331,-169.5 56.5x22 out of view
-                  text "👍" 331,-167.5 56.5x17.5 out of view 15pt semibold #f1f4fc
-                button 389.5,-169.5 56.5x22 out of view
-                  text "👍🏻" 389.5,-167.5 56.5x17.5 out of view 15pt semibold #f1f4fc
-                button 448.5,-169.5 56.5x22 out of view
-                  text "👍🏼" 448.5,-167.5 56.5x17.5 out of view 15pt semibold #f1f4fc
-                button 507,-169.5 56.5x22 out of view on #5870c9 border 1.5 #ffffff
-                  text "👍🏽" 507,-167.5 56.5x17.5 out of view 15pt semibold #ffffff
-                button 565.5,-169.5 56.5x22 out of view
-                  text "👍🏾" 565.5,-167.5 56.5x17.5 out of view 15pt semibold #f1f4fc
-                button 624.5,-169.5 56.5x22 out of view
-                  text "👍🏿" 624.5,-167.5 56.5x17.5 out of view 15pt semibold #f1f4fc
-            group 196,-136.5 488x1 out of view on #272f42
-            group 196,-127.5 488x29.5 out of view
-              group 196,-127.5 438x29.5 out of view
-                text "Fuzzy matching" 196,-127.5 95.5x15.5 out of view 13pt regular #f1f4fc
-                text ":thmbup: still finds 👍" 196,-111 116.5x13 out of view 11pt regular #9aa4bd
-              button 646,-124 38x22 out of view on #5b7cfa
-                (shape) 648,-122 16x18 out of view
-                group 664,-122 18x18 out of view on #ffffff
-            group 196,-90.5 488x1 out of view on #272f42
-            group 196,-81.5 488x65.5 out of view
-              group 196,-81.5 488x29.5 out of view
-                text "Keyboard shortcut" 196,-81.5 112x15.5 out of view 13pt regular #f1f4fc
-                text "Opens this window from any app, ready to search" 196,-65 259x13 out of view 11pt regular #9aa4bd
-              group 196,-44 488x28 out of view on #535f80 border 1 #272f42
-                button 199,-41 119x22 out of view on #5870c9 border 1.5 #ffffff
-                  text "Off" 199,-39 119x17.5 out of view 15pt semibold #ffffff
-                button 320,-41 119x22 out of view
-                  text "⌃⇧ Space" 320,-39 119x17.5 out of view 15pt semibold #f1f4fc
-                button 441,-41 119x22 out of view
-                  text "⌥⇧ Space" 441,-39 119x17.5 out of view 15pt semibold #f1f4fc
-                button 562,-41 119x22 out of view
-                  text "⇧⌘ Space" 562,-39 119x17.5 out of view 15pt semibold #f1f4fc
-        group 184,16 512x168
-          group 184,16 512x26 out of view
-            text "PAUSE IN APPS" 184,22.5 84.5x13 out of view 11pt semibold #9aa4bd
-            (shape) 276.5,16 319x26 out of view
-            button 603.5,16 92.5x26 out of view
-              (shape) 611.5,22 14x14 out of view
-              text "Add app…" 629.5,22 58.5x14 out of view 12pt medium #9aa4bd
-          group 184,48 512x136 on #171c28 border 1 #272f42
-            group 196,60 488x26
-              (icon) "/System/Applications/Utilities/Terminal.app" 196,61 24x24
-              text "Terminal" 228,65.5 51.5x15.5 13pt regular #f1f4fc
-              (shape) 287.5,60 358.5x26
-              button 654,60 30x26
-                (shape) 662,66 14x14
-            group 196,94 488x1 on #272f42
+      group 184,-397.5 512x1017.5
+        group 184,-397.5 512x248.5 out of view
+          text "TYPING" 184,-397.5 42.5x13 out of view 11pt semibold #9aa4bd
+          group 184,-378.5 512x229.5 out of view on #171c28 border 1 #272f42
+            group 196,-366.5 488x32 out of view
+              group 196,-365.5 120x29.5 out of view
+                text "Trigger" 196,-365.5 43x15.5 out of view 13pt regular #f1f4fc
+                text ":smile: → 😄" 196,-349 66.5x13 out of view 11pt regular #9aa4bd
+              group 328,-364.5 272x28 out of view on #535f80 border 1 #272f42
+                button 331,-361.5 65x22 out of view on #5870c9 border 1.5 #ffffff
+                  text ":" 331,-359.5 65x17.5 out of view 15pt semibold #ffffff
+                button 398,-361.5 65x22 out of view
+                  text ";" 398,-359.5 65x17.5 out of view 15pt semibold #f1f4fc
+                button 465,-361.5 65x22 out of view
+                  text "." 465,-359.5 65x17.5 out of view 15pt semibold #f1f4fc
+                button 532,-361.5 65x22 out of view
+                  text "/" 532,-359.5 65x17.5 out of view 15pt semibold #f1f4fc
+              text field "Other" 612,-366.5 72x32 out of view 13pt regular on #171c28 border 1 #272f42
+            group 196,-326.5 488x1 out of view on #272f42
+            group 196,-317.5 488x28 out of view
+              text "Skin tone" 196,-311.5 120x15.5 out of view 13pt regular #f1f4fc
+              group 328,-317.5 356x28 out of view on #535f80 border 1 #272f42
+                button 331,-314.5 56.5x22 out of view
+                  text "👍" 331,-312.5 56.5x17.5 out of view 15pt semibold #f1f4fc
+                button 389.5,-314.5 56.5x22 out of view
+                  text "👍🏻" 389.5,-312.5 56.5x17.5 out of view 15pt semibold #f1f4fc
+                button 448.5,-314.5 56.5x22 out of view
+                  text "👍🏼" 448.5,-312.5 56.5x17.5 out of view 15pt semibold #f1f4fc
+                button 507,-314.5 56.5x22 out of view on #5870c9 border 1.5 #ffffff
+                  text "👍🏽" 507,-312.5 56.5x17.5 out of view 15pt semibold #ffffff
+                button 565.5,-314.5 56.5x22 out of view
+                  text "👍🏾" 565.5,-312.5 56.5x17.5 out of view 15pt semibold #f1f4fc
+                button 624.5,-314.5 56.5x22 out of view
+                  text "👍🏿" 624.5,-312.5 56.5x17.5 out of view 15pt semibold #f1f4fc
+            group 196,-281.5 488x1 out of view on #272f42
+            group 196,-272.5 488x29.5 out of view
+              group 196,-272.5 438x29.5 out of view
+                text "Fuzzy matching" 196,-272.5 95.5x15.5 out of view 13pt regular #f1f4fc
+                text ":thmbup: still finds 👍" 196,-256.5 116.5x13 out of view 11pt regular #9aa4bd
+              button 646,-269 38x22 out of view on #5b7cfa
+                (shape) 648,-267 16x18 out of view
+                group 664,-267 18x18 out of view on #ffffff
+            group 196,-235.5 488x1 out of view on #272f42
+            group 196,-226.5 488x65.5 out of view
+              group 196,-226.5 488x29.5 out of view
+                text "Keyboard shortcut" 196,-226.5 112x15.5 out of view 13pt regular #f1f4fc
+                text "Opens this window from any app, ready to search" 196,-210 259x13 out of view 11pt regular #9aa4bd
+              group 196,-189 488x28 out of view on #535f80 border 1 #272f42
+                button 199,-186 119x22 out of view on #5870c9 border 1.5 #ffffff
+                  text "Off" 199,-184 119x17.5 out of view 15pt semibold #ffffff
+                button 320,-186 119x22 out of view
+                  text "⌃⇧ Space" 320,-184 119x17.5 out of view 15pt semibold #f1f4fc
+                button 441,-186 119x22 out of view
+                  text "⌥⇧ Space" 441,-184 119x17.5 out of view 15pt semibold #f1f4fc
+                button 562,-186 119x22 out of view
+                  text "⇧⌘ Space" 562,-184 119x17.5 out of view 15pt semibold #f1f4fc
+        group 184,-129 512x168 out of view
+          group 184,-129 512x26 out of view
+            text "PAUSE IN APPS" 184,-122.5 84.5x13 out of view 11pt semibold #9aa4bd
+            (shape) 276.5,-129 319x26 out of view
+            button 603.5,-129 92.5x26 out of view
+              (shape) 611.5,-123 14x14 out of view
+              text "Add app…" 629.5,-123 58.5x14 out of view 12pt medium #9aa4bd
+          group 184,-97 512x136 out of view on #171c28 border 1 #272f42
+            group 196,-85 488x26 out of view
+              (icon) "/System/Applications/Utilities/Terminal.app" 196,-84 24x24 out of view
+              text "Terminal" 228,-79.5 51.5x15.5 out of view 13pt regular #f1f4fc
+              (shape) 287.5,-85 358.5x26 out of view
+              button 654,-85 30x26 out of view
+                (shape) 662,-79 14x14 out of view
+            group 196,-51 488x1 out of view on #272f42
+            group 196,-42 488x26 out of view
+              (icon) "/System/Applications/Notes.app" 196,-41 24x24 out of view
+              text "Notes" 228,-36.5 36x15.5 out of view 13pt regular #f1f4fc
+              (shape) 272,-42 374x26 out of view
+              button 654,-42 30x26 out of view
+                (shape) 662,-36 14x14 out of view
+            group 196,-8 488x1 out of view on #272f42
+            group 196,1 488x26 out of view
+              group 196,2 24x24 out of view on #272f42
+                text "c" 196,6.5 24x15.5 out of view 13pt semibold #9aa4bd
+              text "com.example.LongForgottenTool" 228,6.5 197.5x15.5 out of view 13pt regular #f1f4fc
+              (shape) 433.5,1 212.5x26 out of view
+              button 654,1 30x26 out of view
+                (shape) 662,7 14x14 out of view
+        group 184,59 512x125
+          group 184,59 512x26
+            text "PAUSE ON WEBSITES" 184,65.5 117.5x13 11pt semibold #9aa4bd
+            (shape) 309.5,59 287x26
+            button 604.5,59 91.5x26
+              (shape) 612.5,65 14x14
+              text "Add site…" 630.5,65 57.5x14 12pt medium #9aa4bd
+          group 184,91 512x93 on #171c28 border 1 #272f42
             group 196,103 488x26
-              (icon) "/System/Applications/Notes.app" 196,104 24x24
-              text "Notes" 228,108.5 36x15.5 13pt regular #f1f4fc
-              (shape) 272,103 374x26
+              (shape) 196,108 16x16
+              text "app.slack.com" 220,108.5 426x15.5 13pt regular #f1f4fc
               button 654,103 30x26
                 (shape) 662,109 14x14
             group 196,137 488x1 on #272f42
             group 196,146 488x26
-              group 196,147 24x24 on #272f42
-                text "c" 196,151.5 24x15.5 13pt semibold #9aa4bd
-              text "com.example.LongForgottenTool" 228,151.5 197.5x15.5 13pt regular #f1f4fc
-              (shape) 433.5,146 212.5x26
+              (shape) 196,151 16x16
+              text "a-website-with-a-remarkably-long-name.department.example.com" 220,151.5 426x15.5 13pt regular #f1f4fc
               button 654,146 30x26
                 (shape) 662,152 14x14
         group 184,204 512x416
@@ -176,10 +195,12 @@ group 0,0 720x640 on #0f121a
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)
-unnamed_button: button in group "Fuzzy matching" 646,-124 38x22: a screen reader has nothing to say but "button"
-unnamed_button: button in group "Terminal" 654,60 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in group "Notes" 654,103 30x26: a screen reader has nothing to say but "button"
-unnamed_button: button in group "c" 654,146 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "Fuzzy matching" 646,-269 38x22: a screen reader has nothing to say but "button"
+unnamed_button: button in group "Terminal" 654,-85 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "Notes" 654,-42 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "c" 654,1 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "app.slack.com" 654,103 30x26: a screen reader has nothing to say but "button"
+unnamed_button: button in group "a-website-with-a-remarkably-long-name.department.example.com" 654,146 30x26: a screen reader has nothing to say but "button"
 unnamed_button: button in button ":shrug:" 654,250.5 30x26: a screen reader has nothing to say but "button"
 unnamed_button: button in button ":sig:" 654,298.5 30x26: a screen reader has nothing to say but "button"
 unnamed_button: button in button ":standup-template-for-mondays:" 654,346.5 30x26: a screen reader has nothing to say but "button"

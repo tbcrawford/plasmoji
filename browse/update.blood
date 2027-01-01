@@ -130,6 +130,19 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             save_config(mut s)
         }
         .ToggleManual => s.manual_open = !s.manual_open
+        .ToggleSiteForm => {
+            s.site_form_open = !s.site_form_open
+            s.site_add = ""
+            s.site_error = ""
+        }
+        .SetSiteAdd(text) => s.site_add = text
+        .AddSite => add_site(mut s)
+        .RemoveSite(index) => {
+            if index < s.cfg.excluded_sites.len() {
+                s.cfg.excluded_sites = without(s.cfg.excluded_sites, index)
+                save_config(mut s)
+            }
+        }
         .ToggleCustomForm => s.custom_form_open = !s.custom_form_open
         .SetCustomKind(kind) => s.custom_kind = kind
         .SetCustomAlias(text) => s.custom_alias = text
@@ -197,6 +210,22 @@ priv fn answer_tab_request(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sy
         .Settings => ensure_apps(mut s)
         _ => {}
     }
+}
+
+priv fn add_site(mut s: State) needs { std.sys.Fs } {
+    let .Some(site) = shortcode_core.site_of(s.site_add) else {
+        s.site_error = "Enter a website, like example.com."
+        return
+    }
+    if s.cfg.excluded_sites.contains(site) {
+        s.site_error = "$site is already paused."
+        return
+    }
+    s.cfg.excluded_sites.push(site)
+    s.site_add = ""
+    s.site_error = ""
+    s.site_form_open = false
+    save_config(mut s)
 }
 
 priv fn add_custom(mut s: State) needs { std.sys.Fs } {

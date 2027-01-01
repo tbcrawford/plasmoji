@@ -20,7 +20,8 @@ editing, no CLI-only data).
   `scripts/gen_data.py` — never hand-edit), `search` (ranking, popular
   set, categories), `trigger` (the `:query:` state machine), `config`
   (settings storage format: parse + serialize, round-trip tested),
-  `stats` (usage counts), `placeholder` (`{date}` and `{time}` in snippets).
+  `stats` (usage counts), `placeholder` (`{date}` and `{time}` in snippets), `site` (which
+  website an address is on).
 - `app/` (`shortcode`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status
@@ -29,7 +30,7 @@ editing, no CLI-only data).
   protocol), `linux/` (C behind `shortcode_shell.h`) and `mac/`: `cocoa`
   (every system call, nothing else), `state`, `keys` (event tap, typing),
   `popup` (the view), `panel` (its window and place), `menu`,
-  `clipboard` (image pastes), `window` (opening it), `shell` (the layer).
+  `clipboard` (image pastes), `page` (the website being typed in), `window` (opening it), `shell` (the layer).
 - `browse/` (`shortcode_browse`, pkg/ui): `main` (window entry),
   `state` (Tab/Permission/CustomKind enums, State, Msg, persistence),
   `menu` (the macOS About item; the rest of the menu bar is pkg/ui's),
@@ -131,6 +132,8 @@ How verification works:
   private Xvfb display. `shots` only draws there and exits 77, because
   `expected/` is from macOS. CI (`.github/workflows/ci.yml`) turns 77 into a
   warning, so read the warnings of a green run.
+- The `websites` group puts its text view in a fake web page. Real browsers
+  need a check by hand.
 - The `fast` group posts all keys at once. It fails when a key overtakes a
   shortcode that is being replaced.
 - On macOS `e2e` cannot cover image inserts, the menu bar menu, clicks on the

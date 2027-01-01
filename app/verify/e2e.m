@@ -1,6 +1,6 @@
 /* Types at the real daemon and reads what comes out (`./tool e2e`).
  *
- *   shortcode-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|hotkey|refusal
+ *   shortcode-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|hotkey|websites|refusal
  *
  * Each group has its own process, daemon and settings folder, so they
  * can run at the same time.
@@ -20,6 +20,7 @@
 enum { kSkipped = 77 };
 
 static NSTextView *gText = nil;
+static NSView *gFocus = nil; /* what Accessibility says has the focus */
 static NSString *gDaemon = nil;
 static NSString *gConfig = nil;
 static int gFailures = 0;
@@ -35,11 +36,34 @@ static int gChords = 0; /* Control-Shift-Space that reached this app */
 }
 @end
 
+/* Looks like a web page to Accessibility, and counts who asks for its address. */
+@interface WebPage : NSView
+@property(copy) NSString *address;
+@property(copy) NSAccessibilityRole role;
+@property int asked;
+@end
+
+@implementation WebPage
+- (BOOL)isAccessibilityElement {
+    return YES;
+}
+- (NSAccessibilityRole)accessibilityRole {
+    return self.role;
+}
+- (NSURL *)accessibilityURL {
+    self.asked++;
+    return [NSURL URLWithString:self.address];
+}
+@end
+
 /* The app is never active, so AppKit would drop its key events. */
 @interface TargetApp : NSApplication
 @end
 
 @implementation TargetApp
+- (id)accessibilityFocusedUIElement {
+    return gFocus;
+}
 - (void)sendEvent:(NSEvent *)event {
     if (event.type == NSEventTypeKeyDown && event.keyCode == kVK_Space &&
         (event.modifierFlags & NSEventModifierFlagControl) != 0) {
@@ -434,6 +458,43 @@ static void RunHotkey(void) {
     ExpectChord(@"the hotkey works in an excluded app too", YES);
 }
 
+static void RunWebsites(void) {
+    /* Put the text view in a page. */
+    NSWindow *window = gText.window;
+    WebPage *page = [[WebPage alloc] initWithFrame:gText.frame];
+    window.contentView = page;
+    [page addSubview:gText];
+    page.role = @"AXWebArea";
+    page.address = @"https://docs.example.com/a?b=c";
+
+    Expect(@"without sites to pause on", @":smile:", @"😄");
+    Report(page.asked == 0, @"and then nobody asks which page it is",
+           [NSString stringWithFormat:@"asked %d times", page.asked]);
+    if (!ChangeSettings(@"trigger = :\nexclusions = none\nexclude_site = example.com\n")) {
+        Report(NO, @"settings are reread", @"no sign of it within 6 s");
+        return;
+    }
+    Expect(@"nothing happens on a paused website", @":smile:", @":smile:");
+    Expect(@"and Enter is the page's", @":smi↵", @":smi\n");
+    Report(page.asked > 0, @"the address came from the page",
+           [NSString stringWithFormat:@"asked %d times", page.asked]);
+    page.address = @"https://example.org/?from=example.com";
+    Expect(@"another website in the same browser", @":smile:", @"😄");
+    page.address = @"https://example.com/";
+    Expect(@"back on the paused one", @":tada:", @":tada:");
+    gAtOnce = YES;
+    Expect(@"the same with all keys at once", @"hi :tada: you", @"hi :tada: you");
+    gAtOnce = NO;
+
+    /* Some pages draw their own text: then only the window knows its page. */
+    page.role = NSAccessibilityGroupRole;
+    window.accessibilityDocument = page.address;
+    gFocus = page;
+    Expect(@"a page that shows no text field", @":tada:", @":tada:");
+    gFocus = gText;
+    Expect(@"the address bar above a paused website", @":smile:", @"😄");
+}
+
 /* Starts a daemon that watches only this process, runs `cases`, stops it. */
 static void WithDaemon(void (*cases)(void)) {
     NSTask *daemon = Daemon([NSString stringWithFormat:@"%d", getpid()], NO);
@@ -457,7 +518,8 @@ static void WithDaemon(void (*cases)(void)) {
 int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *group = argc == 4 ? @(argv[3]) : @"";
-        if (![@[@"typing", @"inserting", @"fast", @"settings", @"hotkey", @"refusal"] containsObject:group]) {
+        if (![@[@"typing", @"inserting", @"fast", @"settings", @"hotkey", @"websites",
+               @"refusal"] containsObject:group]) {
             fprintf(stderr, "run this through ./tool e2e\n");
             return 2;
         }
@@ -481,6 +543,7 @@ int main(int argc, char **argv) {
         gText.automaticDashSubstitutionEnabled = NO;
         gText.continuousSpellCheckingEnabled = NO;
         window.contentView = gText;
+        gFocus = gText;
 
         [@"yes\n" writeToFile:ConfigPath(@"onboarded") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
         WriteConfig(@"trigger = :\nexclusions = none\nsnippet :kaomoji: = ¯\\\\_(ツ)_/¯\n"
@@ -494,6 +557,7 @@ int main(int argc, char **argv) {
                        : [group isEqualToString:@"inserting"] ? RunInserting
                        : [group isEqualToString:@"fast"]      ? RunFast
                        : [group isEqualToString:@"hotkey"]    ? RunHotkey
+                       : [group isEqualToString:@"websites"]  ? RunWebsites
                                                               : RunSettings);
         }
         if (gFailures > 0 && Skip()) {

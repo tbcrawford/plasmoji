@@ -195,7 +195,12 @@ pub fn daemon() -> u8
                 let name = parts.get_cloned(1) ?? ""
                 let mods = std.num.parse_u64(parts.get_cloned(2) ?? "") ?? 0
                 let key = decode_key(name, mods)
+                let was_active = trigger.active
                 let action = shortcode_core.trigger_key(mut trigger, key, hits.len())
+                if trigger.active && !was_active && is_paused_page(cfg) {
+                    let _ = cancel_trigger(mut trigger)
+                    continue
+                }
                 match action {
                     .None => {}
                     .Hide => shortcode_shell.Shell.hide_popup()
@@ -234,6 +239,13 @@ pub fn daemon() -> u8
 priv fn watch_for(cfg: shortcode_core.Config) needs { shortcode_shell.Shell } {
     shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
     shortcode_shell.Shell.set_hotkey(shortcode_core.hotkey_mods(cfg.hotkey))
+}
+
+/// Whether the page being typed in is on a site to pause on. Nobody is asked
+/// what page that is when there are no such sites.
+priv fn is_paused_page(cfg: shortcode_core.Config) -> bool needs { shortcode_shell.Shell } {
+    !cfg.excluded_sites.is_empty()
+        && shortcode_core.is_on_site(shortcode_shell.Shell.page_host(), cfg.excluded_sites)
 }
 
 /// Menu actions that don't touch daemon state. Returns true on quit

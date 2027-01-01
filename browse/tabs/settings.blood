@@ -21,6 +21,8 @@ pub fn draw_settings(s: State, mut v: ui.View<Msg>, st: Styles) {
         v.col("sections", ui.Box { gap: SPACE_XL }) { mut v =>
             typing_section(s, mut v, st)
             exclusions_section(s, mut v, st)
+            // On Linux nobody says which page a browser shows.
+            if is_macos() { sites_section(s, mut v, st) }
             customs_section(s, mut v, st)
         }
     }
@@ -118,6 +120,41 @@ priv fn exclusions_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             if i + 1 < s.cfg.excluded_apps.len() {
                 divider(mut v, st, "div-excluded${i}")
+            }
+        }
+    }
+}
+
+priv fn sites_section(s: State, mut v: ui.View<Msg>, st: Styles) {
+    section_action(mut v, st, SectionHead { key: "sites", title: "PAUSE ON WEBSITES", blurb: "", action_label: "Add site…" }, Msg.ToggleSiteForm) { mut v =>
+        if s.cfg.excluded_sites.is_empty() && !s.site_form_open {
+            v.text("none", "None — Shortcode works on every website.", st.muted)
+        }
+        for i in 0..s.cfg.excluded_sites.len() {
+            let site = s.cfg.excluded_sites[i]
+            v.row("site${i}", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                ui_icon(mut v, "icon", "globe", ICON_NAV, muted())
+                v.text_box("label", site, .Fill, .Hug, st.body)
+                icon_only_action(mut v, st, "remove${i}", "x", "Remove ${site}", Msg.RemoveSite(i))
+            }
+            if i + 1 < s.cfg.excluded_sites.len() {
+                divider(mut v, st, "div-site${i}")
+            }
+        }
+        if s.site_form_open {
+            v.row("site-add", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
+                v.field(
+                    "site-field",
+                    "Website, e.g. example.com",
+                    s.site_add.clone(),
+                    ui.FieldSpec { w: .Fill, h: .Fixed(CONTROL_FIELD_H), style: st.field },
+                    |move text| Msg.SetSiteAdd(move text),
+                )
+                v.button_styled("site-apply", "Add", st.ghost, Msg.AddSite)
+                v.button_styled("site-cancel", "Cancel", st.ghost, Msg.ToggleSiteForm)
+            }
+            if !s.site_error.is_empty() {
+                error_text(mut v, st, s.site_error)
             }
         }
     }

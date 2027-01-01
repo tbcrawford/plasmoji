@@ -23,6 +23,12 @@ Shortcode does nothing in the apps on this list. It starts with Slack, which has
 
 Click **Add app…** to choose from your installed apps, or **×** to remove one from the list. To pause Shortcode everywhere, use **Pause** in the menu bar.
 
+## Pause on websites
+
+Click **Add site…** and type a website, such as `example.com`, or paste an address. Shortcode then does nothing in the pages of that site and its subdomains, such as `docs.example.com`. The address bar still works.
+
+Shortcode asks the browser which page you are typing in, through Accessibility, when you type a `:`. Safari, Chrome, Firefox and browsers built like them should tell it. Arc does not. When a browser does not answer, Shortcode works as usual, so for that one pause the whole app.
+
 ## Your shortcodes
 
 Click **Add shortcode…**, choose what it inserts and give it a name:

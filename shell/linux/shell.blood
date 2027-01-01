@@ -46,6 +46,7 @@ pub layer LinuxShell: shortcode_shell.Shell needs { Native } {
         let len = Native.frontmost_app(mut buf)
         filled(buf, len)
     }
+    fn page_host() -> str { "" }
     fn config_dir() -> str {
         let buf: Vec<u8> = Vec.filled(4096, 0u8)
         let len = Native.config_dir(mut buf)

@@ -90,6 +90,8 @@ pub extern service Cocoa {
     @objc_class("NSTask") fn NSTask() -> Cls
     @objc("URLWithString:") fn url(c: Cls, s: Obj) -> Option<Obj>
     @objc("fileURLWithPath:") fn file_url(c: Cls, path: Obj) -> Obj
+    @objc("scheme") fn url_scheme(o: Obj) -> Option<Obj>
+    @objc("host") fn url_host(o: Obj) -> Option<Obj>
     @objc("absoluteString") fn url_text(o: Obj) -> Obj
     @objc("dataWithContentsOfFile:") fn data_of(c: Cls, path: Obj) -> Option<Obj>
     @objc("mainBundle") fn main_bundle(c: Cls) -> Obj
@@ -297,10 +299,16 @@ pub extern service Cocoa {
     fn trusted(options: Obj) -> u8 = "AXIsProcessTrustedWithOptions"
     @c_symbol("kAXTrustedCheckOptionPrompt") fn trusted_prompt() -> std.ffi.Ptr<Obj>
     fn ax_system() -> Option<Obj> = "AXUIElementCreateSystemWide"
+    fn ax_app(pid: i32) -> Option<Obj> = "AXUIElementCreateApplication"
+    fn ax_timeout(e: Obj, seconds: f32) -> i32 = "AXUIElementSetMessagingTimeout"
+    fn ax_type() -> u64 = "AXUIElementGetTypeID"
     fn ax_copy(e: Obj, attr: Obj, mut out: Option<Obj>) -> i32 = "AXUIElementCopyAttributeValue"
     fn ax_copy_with(e: Obj, attr: Obj, arg: Obj, mut out: Option<Obj>) -> i32 =
         "AXUIElementCopyParameterizedAttributeValue"
     fn ax_value(v: Obj, kind: u32, mut out: Rect) -> u8 = "AXValueGetValue"
+    fn cf_type(o: Obj) -> u64 = "CFGetTypeID"
+    fn string_type() -> u64 = "CFStringGetTypeID"
+    fn url_type() -> u64 = "CFURLGetTypeID"
     fn cf_release(o: Obj) = "CFRelease"
 
     // Our own functions, as addresses the system can call

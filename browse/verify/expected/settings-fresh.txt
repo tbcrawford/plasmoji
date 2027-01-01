@@ -29,7 +29,7 @@ group 0,0 720x640 on #0f121a
       text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 425x23.5
     scroll area 184,59.5 512x560.5
-      group 184,59.5 512x528
+      group 184,59.5 512x619.5
         group 184,59.5 512x248.5
           text "TYPING" 184,59.5 42.5x13 11pt semibold #9aa4bd
           group 184,78.5 512x229.5 on #171c28 border 1 #272f42
@@ -117,13 +117,22 @@ group 0,0 720x640 on #0f121a
                 (shape) 662,464 14x14
         group 184,516 512x71.5
           group 184,516 512x26
-            text "YOUR SHORTCODES" 184,523 113x13 11pt semibold #9aa4bd
-            (shape) 305,516 253.5x26
-            button 566.5,516 129.5x26
-              (shape) 574.5,522 14x14
-              text "Add shortcode…" 592.5,522 95.5x14 12pt medium #9aa4bd
+            text "PAUSE ON WEBSITES" 184,523 117.5x13 11pt semibold #9aa4bd
+            (shape) 309.5,516 287x26
+            button 604.5,516 91.5x26
+              (shape) 612.5,522 14x14
+              text "Add site…" 630.5,522 57.5x14 12pt medium #9aa4bd
           group 184,548.5 512x39.5 on #171c28 border 1 #272f42
-            text "None yet" 196,560.5 54.5x15.5 13pt regular #9aa4bd
+            text "None — Shortcode works on every website." 196,560.5 262.5x15.5 13pt regular #9aa4bd
+        group 184,607.5 512x71.5
+          group 184,607.5 512x26
+            text "YOUR SHORTCODES" 184,614 113x13 11pt semibold #9aa4bd
+            (shape) 305,607.5 253.5x26
+            button 566.5,607.5 129.5x26
+              (shape) 574.5,613.5 14x14
+              text "Add shortcode…" 592.5,613.5 95.5x14 12pt medium #9aa4bd
+          group 184,640 512x39.5 out of view on #171c28 border 1 #272f42
+            text "None yet" 196,652 54.5x15.5 out of view 13pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)

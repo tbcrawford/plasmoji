@@ -53,6 +53,11 @@ pub layer MacShell(cell: u64): shortcode_shell.Shell
         defer Cocoa.pool_pop(pool)
         front_app(cell)
     }
+    fn page_host() -> str {
+        let pool = Cocoa.pool_push()
+        defer Cocoa.pool_pop(pool)
+        front_page(cell)
+    }
     fn config_dir() -> str {
         let pool = Cocoa.pool_push()
         defer Cocoa.pool_pop(pool)
@@ -83,6 +88,11 @@ priv fn remember_hotkey(cell: u64, mods: u64) {
 priv fn front_app(cell: u64) -> str needs { Cocoa } {
     let confined = read<bool>(cell) { m => m.target != 0 }
     if confined { "shortcode.target" } else { frontmost_id() }
+}
+
+priv fn front_page(cell: u64) -> str needs { Cocoa } {
+    let target = read<i32>(cell) { m => m.target }
+    typed_page(frontmost_pid(target))
 }
 
 priv fn pause(cell: u64, paused: bool) needs { Cocoa, std.Unsafe } {

@@ -1,0 +1,64 @@
+namespace shortcode_core
+
+/// The host in an address, as we compare hosts: lower case, in ASCII, without
+/// a port, `www.` or a dot at the end. "" when it has none.
+pub fn host_of(address: str) -> str {
+    let trimmed = address.trim()
+    let full = if trimmed.contains("://") { trimmed } else { "https://$trimmed" }
+    let host = (std.url.parse(full) ?? return "").host
+    let ascii = if host.starts_with("[") { host } else { std.url.domain_to_ascii(host) ?? return "" }
+    let lower = std.text.ascii_lower_str(ascii)
+    let end = if lower.ends_with(".") { lower.len() - 1 } else { lower.len() }
+    let start: u64 = if lower.starts_with("www.") { 4 } else { 0 }
+    if start >= end { "" } else { lower[start..end].clone() }
+}
+
+/// The site in what someone typed: `example.com`, or an address pasted from a
+/// browser. None when it cannot be one. A name without a dot is more likely a
+/// mistake, unless it came as an address.
+pub fn site_of(typed: str) -> Option<str> {
+    let host = host_of(typed)
+    let is_site = !host.is_empty() && (host.contains(".") || host == "localhost" || typed.contains("://"))
+    if is_site { .Some(host) } else { .None }
+}
+
+/// Whether a page's host is one of these sites, or a part of one:
+/// docs.example.com is on example.com.
+pub fn is_on_site(page_host: str, sites: [str]) -> bool {
+    let host = host_of(page_host)
+    if host.is_empty() { return false }
+    for site in sites {
+        if host == site || host.ends_with(".$site") { return true }
+    }
+    false
+}
+
+test "a site is the host of whatever was typed" {
+    assert site_of("example.com") == .Some("example.com")
+    assert site_of("  WWW.Example.com. ") == .Some("example.com")
+    assert site_of("https://docs.example.com:8080/a/b?c=d#e") == .Some("docs.example.com")
+    assert site_of("example.com/path") == .Some("example.com")
+    assert site_of("localhost:3000") == .Some("localhost")
+    assert site_of("http://wiki/") == .Some("wiki")
+    assert site_of("münchen.de") == .Some("xn--mnchen-3ya.de")
+    assert site_of("http://[::1]:80/") == .Some("[::1]")
+}
+
+test "what is not a site is refused" {
+    for typed in ["", "  ", "gmail", "two words.com", "https://", "www.", "file:///tmp/a.html", "a..b"] {
+        assert site_of(typed) is .None
+    }
+}
+
+test "a site includes its subdomains and nothing that only looks like it" {
+    let sites = ["example.com", "xn--mnchen-3ya.de"]
+    assert is_on_site("example.com", sites)
+    assert is_on_site("www.example.com", sites)
+    assert is_on_site("a.b.EXAMPLE.com", sites)
+    assert is_on_site("münchen.de", sites)
+    assert !is_on_site("notexample.com", sites)
+    assert !is_on_site("example.com.evil.org", sites)
+    assert !is_on_site("com", sites)
+    assert !is_on_site("", sites)
+    assert !is_on_site("example.com", [])
+}
