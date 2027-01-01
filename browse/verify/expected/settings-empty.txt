@@ -30,7 +30,7 @@ group 0,0 720x640 on #0f121a
       (shape) 271,24 385x23.5
       text "Saved" 664,29.5 32x13 11pt regular #9aa4bd
     scroll area 184,59.5 512x560.5
-      group 184,59.5 512x523
+      group 184,59.5 512x614.5
         group 184,59.5 512x248.5
           text "TYPING" 184,59.5 42.5x13 11pt semibold #9aa4bd
           group 184,78.5 512x229.5 on #171c28 border 1 #272f42
@@ -113,6 +113,15 @@ group 0,0 720x640 on #0f121a
               text "Add shortcode…" 592.5,517 95.5x14 12pt medium #9aa4bd
           group 184,543 512x39.5 on #171c28 border 1 #272f42
             text "None yet" 196,555 54.5x15.5 13pt regular #9aa4bd
+        group 184,602.5 512x71.5
+          group 184,602.5 512x26
+            text "EMOJI PACKS" 184,609 75.5x13 11pt semibold #9aa4bd
+            (shape) 267.5,602.5 338x26
+            button 613.5,602.5 82.5x26
+              (shape) 621.5,608.5 14x14
+              text "Import…" 639.5,608.5 48.5x14 12pt medium #9aa4bd
+          group 184,634.5 512x39.5 out of view on #171c28 border 1 #272f42
+            text "None — import a .zip or a folder of pictures." 196,646.5 264x15.5 out of view 13pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)

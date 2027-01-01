@@ -85,6 +85,8 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
 
 ## Known limitations vs macOS
 
+- No import of emoji packs: there is no file dialog. Pictures of image
+  shortcodes show as 🖼️ in the popup, and the window cannot copy them.
 - No pause on websites: nothing on X11 says which page a browser shows.
 - No keyboard shortcut of its own to open the window: bind `shortcode-browse`
   to a key as above, on X11 too.

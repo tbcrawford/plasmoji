@@ -1,0 +1,168 @@
+namespace shortcode_core
+
+// Emoji packs: folders of pictures in the settings folder, one shortcode per
+// file. The window makes them (browse/packs.blood), the daemon only reads
+// them. `packs/party_blobs/wave.gif` is `:wave:`.
+
+pub const PACK_FILES: u64 = 5_000
+pub const PACK_FILE_BYTES: u64 = 2_000_000
+/// Of one picture. A small file can unpack to a very big picture.
+pub const PACK_PIXELS: u64 = 4_000_000
+pub const PACK_BYTES: u64 = 200_000_000
+
+/// Where a pack's pictures are.
+pub fn pack_dir(settings_dir: str, pack: str) -> str { "$settings_dir/packs/$pack" }
+
+/// Whether this can be a folder of its own in `packs/`, and nothing else.
+pub fn is_pack_name(name: str) -> bool {
+    for c in std.bytes.of_str(name) {
+        if !(is_name_byte(c) || c == '-') { return false }
+    }
+    !name.is_empty() && name.len() <= 60
+}
+
+priv fn is_name_byte(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'
+}
+
+/// A file or folder name as a name one can type after a trigger: `Blob
+/// Wave.gif` is `blob_wave`. "" when nothing is left of it.
+pub fn alias_from_file(name: str) -> str { typeable(name, "+-") }
+
+/// The same for a pack.
+pub fn pack_from_file(name: str) -> str { typeable(name, "-") }
+
+priv fn typeable(name: str, also: str) -> str {
+    let dot = name.rfind(".") ?? 0
+    let stem = if dot > 0 { name[0..dot].clone() } else { name.clone() }
+    let out = ""
+    for c in std.text.ascii_lower_str(stem).chars() {
+        let code: u32 = c
+        let letter = encode_codepoint(code)
+        let keep = code < 128 && (is_name_byte(code.to_u8()) || also.contains(letter))
+        if keep {
+            out.push(letter)
+        } else if !out.is_empty() && !out.ends_with("_") {
+            out.push("_")
+        }
+        if out.len() >= 50 { break }
+    }
+    while out.ends_with("_") { out = out[0..(out.len() - 1)].clone() }
+    move out
+}
+
+/// The name, or the first of name_2, name_3 … that is not taken.
+pub fn free_name(name: str, taken: Set<str>) -> str {
+    if !taken.contains(name) { return name.clone() }
+    let n: u64 = 2
+    while taken.contains("${name}_$n") { n += 1 }
+    "${name}_$n"
+}
+
+/// What a pack adds, from the names of the files in its folder.
+pub fn pack_entries(settings_dir: str, pack: str, files: Vec<str>) -> Vec<Entry> {
+    let dir = pack_dir(settings_dir, pack)
+    let sorted = files.clone()
+    sorted.sort()
+    let out: Vec<Entry> = []
+    for file in sorted {
+        let alias = alias_from_file(file)
+        let is_picture = file.ends_with(".png") || file.ends_with(".jpg") || file.ends_with(".gif")
+        if alias.is_empty() || !is_picture || out.len() >= PACK_FILES { continue }
+        out.push(Entry {
+            emoji: "🖼️",
+            aliases: [alias],
+            name: "$pack pack",
+            category: "Packs",
+            tags: [],
+            skin_tones: false,
+            custom: false,
+            insert_text: "",
+            image_path: "$dir/$file",
+            pack: pack.clone(),
+        })
+    }
+    move out
+}
+
+/// How an import went.
+pub struct PackReport {
+    pub pack: str
+    pub added: u64 = 0
+    /// Two files had the same name, so one got a number.
+    pub renamed: u64 = 0
+    pub not_pictures: u64 = 0
+    pub too_big: u64 = 0
+    pub unreadable: u64 = 0
+    pub over_limit: u64 = 0
+}
+
+/// The report for a person, in full sentences.
+pub fn pack_summary(r: PackReport) -> str {
+    let out = "Added ${counted(r.added, "picture")} from ${r.pack}."
+    if r.renamed > 0 {
+        out.push(" ${r.renamed} got a number, because another has the same name.")
+    }
+    let reasons: Vec<str> = []
+    if r.not_pictures > 0 { reasons.push("${r.not_pictures} not PNG, JPEG or GIF") }
+    if r.too_big > 0 { reasons.push("${r.too_big} too big") }
+    if r.unreadable > 0 { reasons.push("${r.unreadable} damaged") }
+    if r.over_limit > 0 { reasons.push("${r.over_limit} over the limit of a pack") }
+    if !reasons.is_empty() { out.push(" Skipped: ${std.text.join(reasons, ", ")}.") }
+    move out
+}
+
+pub fn counted(n: u64, noun: str) -> str { if n == 1 { "1 $noun" } else { "$n ${noun}s" } }
+
+test "a file name becomes something one can type" {
+    assert alias_from_file("party-blob.gif") == "party-blob"
+    assert alias_from_file("Blob  Wave (1).GIF") == "blob_wave_1"
+    assert alias_from_file("+1.png") == "+1"
+    assert alias_from_file("v1.2.png") == "v1_2"
+    assert alias_from_file("no_extension") == "no_extension"
+    assert alias_from_file("日本.png") == ""
+    assert alias_from_file(".png") == "png"
+    assert alias_from_file("${"x".repeat(300)}.png").len() == 50
+    assert pack_from_file("Party Blobs+.zip") == "party_blobs"
+}
+
+test "a pack name is never a way out of its folder" {
+    for name in ["party_blobs", "a", "blobs-2"] { assert is_pack_name(name) }
+    for name in ["", ".", "..", "../x", "a/b", "A", "a b", "a.b", "x".repeat(61)] {
+        assert !is_pack_name(name)
+    }
+}
+
+test "a taken name gets a number" {
+    let taken: Set<str> = Set.new()
+    assert free_name("wave", taken) == "wave"
+    taken.insert("wave")
+    taken.insert("wave_2")
+    assert free_name("wave", taken) == "wave_3"
+}
+
+test "pictures in a pack are entries, and other files are not" {
+    let entries = pack_entries("/s", "blobs", ["wave.gif", "a b.png", "notes.txt", "dance.jpg", ".DS_Store"])
+    assert entries.len() == 3
+    assert primary_alias(entries[0]) == "a_b"
+    assert entries[2].image_path == "/s/packs/blobs/wave.gif"
+    assert entries[2].pack == "blobs"
+}
+
+test "the report says what happened to every file" {
+    assert pack_summary(PackReport { pack: "blobs", added: 1 }) == "Added 1 picture from blobs."
+    let report = PackReport { pack: "blobs", added: 812, renamed: 3, not_pictures: 9, too_big: 2, over_limit: 1 }
+    assert pack_summary(report)
+        == "Added 812 pictures from blobs. 3 got a number, because another has the same name. Skipped: 9 not PNG, JPEG or GIF, 2 too big, 1 over the limit of a pack."
+}
+
+test "on a tie yours come first, then emoji, then packs; a pack's own name finds nothing" {
+    let entries = builtin_entries()
+    for e in pack_entries("/s", "blobs", ["tada.gif", "zzqxj.png"]) { entries.push(e.clone()) }
+    let usage: Map<str, u64> = Map.new()
+    let hits = search(entries, "tada", 8, 0, true, usage)
+    assert hits[0].emoji == "🎉"
+    assert hits[1].image_path == "/s/packs/blobs/tada.gif"
+    assert search(entries, "zzqxj", 8, 0, true, usage)[0].image_path == "/s/packs/blobs/zzqxj.png"
+    assert search(entries, "blobs", 8, 0, false, usage).is_empty()
+}

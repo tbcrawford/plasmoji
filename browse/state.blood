@@ -47,7 +47,14 @@ pub struct State {
     // Emoji tab
     query: str
     category: str
+    /// What the grid shows now, and what it says above it.
+    hits: Vec<shortcode_core.Hit>
+    heading: str
+    /// By path; None is a file that is no picture.
+    pictures: Map<str, Option<Picture>>
+    /// What the last click did, in a sentence.
     copied: str
+    copy_failed: bool
     /// The search field takes the keys as soon as it is there.
     wants_search: bool
     // Settings tab form fields
@@ -59,6 +66,13 @@ pub struct State {
     picker_open: bool
     picker_query: str
     manual_open: bool
+    /// How many pictures each of `cfg.packs` has.
+    pack_sizes: Vec<u64>
+    /// The pack someone asked to remove, until they confirm it.
+    pack_removing: str
+    /// How the last import went.
+    pack_note: str
+    pack_error: str
     site_form_open: bool
     site_add: str
     site_error: str
@@ -105,6 +119,11 @@ pub enum Msg {
     SetPickerQuery(str)
     PickApp(str)
     ToggleManual
+    ImportPack
+    /// Asks first.
+    RemovePack(u64)
+    ConfirmRemovePack
+    KeepPack
     ToggleSiteForm
     SetSiteAdd(str)
     AddSite
@@ -160,7 +179,11 @@ pub fn load_state_in(move dir: str) -> State
         ),
         query: "",
         category: "",
+        hits: [],
+        heading: "",
+        pictures: Map.new(),
         copied: "",
+        copy_failed: false,
         wants_search: tab == Tab.Emoji,
         trigger_custom: "",
         exclude_add: "",
@@ -169,6 +192,10 @@ pub fn load_state_in(move dir: str) -> State
         picker_open: false,
         picker_query: "",
         manual_open: false,
+        pack_sizes: [],
+        pack_removing: "",
+        pack_note: "",
+        pack_error: "",
         site_form_open: false,
         site_add: "",
         site_error: "",
@@ -188,6 +215,7 @@ pub fn load_state_in(move dir: str) -> State
         config_path,
     }
     rebuild_entries(mut state)
+    refresh_hits(mut state)
     refresh_status(mut state)
     if state.tab == Tab.Settings {
         ensure_apps(mut state)
@@ -195,11 +223,19 @@ pub fn load_state_in(move dir: str) -> State
     move state
 }
 
-/// Built-ins plus the user's customs, in dataset order.
-pub fn rebuild_entries(mut s: State) {
+/// Built-ins plus the user's customs and packs, in dataset order.
+pub fn rebuild_entries(mut s: State) needs { std.sys.Fs } {
     let entries = shortcode_core.builtin_entries()
     for e in s.cfg.custom {
         entries.push(e.clone())
+    }
+    s.pack_sizes = []
+    for pack in s.cfg.packs {
+        let files: Vec<str> = []
+        for f in std.sys.Fs.list(shortcode_core.pack_dir(s.dir, pack)) ?? [] { files.push(f.name.clone()) }
+        let pictures = shortcode_core.pack_entries(s.dir, pack, files)
+        s.pack_sizes.push(pictures.len())
+        for e in pictures { entries.push(e.clone()) }
     }
     s.entries = entries
 }

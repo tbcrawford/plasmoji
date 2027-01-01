@@ -24,6 +24,21 @@ priv fn filled(buf: [u8], len: i32) -> str {
     }
 }
 
+/// The rows without their fourth field: linux.c draws no pictures.
+priv fn without_pictures(lines: str) -> str {
+    let rows: Vec<str> = []
+    for line in lines.split("\n") {
+        let fields = line.split("\t")
+        rows.push(std.text.join(if fields.len() > 3 { fields.slice(0, 3) } else { fields }, "\t"))
+    }
+    std.text.join(rows, "\n")
+}
+
+test "only the picture of a row is left out" {
+    assert without_pictures("🖼️\t:a:\tpack\t/x/a.gif\n😄\t:smile:\tgrin") == "🖼️\t:a:\tpack\n😄\t:smile:\tgrin"
+    assert without_pictures("") == ""
+}
+
 pub layer LinuxShell: shortcode_shell.Shell needs { Native } {
     fn init() -> i32 { Native.init() }
     /// linux.c never holds a key back because of it.
@@ -34,7 +49,7 @@ pub layer LinuxShell: shortcode_shell.Shell needs { Native } {
         let len = Native.next_event(timeout_ms, mut buf)
         filled(buf, len)
     }
-    fn show_popup(lines: str, selected: i32) { Native.show_popup(lines, selected) }
+    fn show_popup(lines: str, selected: i32) { Native.show_popup(without_pictures(lines), selected) }
     fn hide_popup() { Native.hide_popup() }
     fn insert(text: str, delete_chars: i32) { Native.insert(text, delete_chars) }
     fn insert_file(path: str, delete_chars: i32) -> i32 {

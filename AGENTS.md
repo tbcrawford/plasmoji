@@ -20,8 +20,9 @@ editing, no CLI-only data).
   `scripts/gen_data.py` — never hand-edit), `search` (ranking, popular
   set, categories), `trigger` (the `:query:` state machine), `config`
   (settings storage format: parse + serialize, round-trip tested),
-  `stats` (usage counts), `placeholder` (`{date}` and `{time}` in snippets), `site` (which
-  website an address is on).
+  `stats` (usage counts), `placeholder` (`{date}` and `{time}` in
+  snippets), `site` (which website an address is on), `pack` (emoji
+  packs: names, limits, report).
 - `app/` (`shortcode`): `main` (entry + dispatch), `daemon` (event loop,
   menu actions, popup/insert), `cli` (power-user commands that point
   back at the window), `paths` (shared files: settings storage, status
@@ -34,8 +35,9 @@ editing, no CLI-only data).
 - `browse/` (`shortcode_browse`, pkg/ui): `main` (window entry),
   `state` (Tab/Permission/CustomKind enums, State, Msg, persistence),
   `menu` (the macOS About item; the rest of the menu bar is pkg/ui's),
-  `update` (one exhaustive match), `view` (palette, styles, sidebar,
-  shared widgets), `platform` (config dir, clipboard, Accessibility
+  `packs` (importing and deleting emoji packs), `pictures` (textures for
+  the grid), `update` (one exhaustive match), `view` (palette, styles,
+  sidebar, shared widgets), `platform` (config dir, clipboard, Accessibility
   pane), `apps` (installed-app discovery for the excluded-apps
   picker: .app/Info.plist on macOS, .desktop on Linux, parsing
   tested), `tabs/` (one file per tab: emoji, stats, settings, setup).
@@ -119,6 +121,8 @@ How verification works:
   real input), `main` (drives the window's own `draw` and `on`), `describe`
   (the text: elements, accessibility roles, colors, lint). A new state or a
   fixed visual defect gets a scenario here.
+- `browse/verify/pictures/` is the sample pack. File dialogs and file copies go
+  to `ui.desktop.Host.Memory` there and in tests, never to the real ones.
 - `expected/` records what is there today, known defects included. It is
   not a list of what is right.
 - Positions come from real fonts, so a macOS update can change them all.
@@ -134,8 +138,8 @@ How verification works:
   warning, so read the warnings of a green run.
 - The `websites` group puts its text view in a fake web page. Real browsers
   need a check by hand.
-- The `fast` group posts all keys at once. It fails when a key overtakes a
-  shortcode that is being replaced.
+- The `fast` group posts all keys at once, with a pack of 5,000 pictures. It
+  fails when a key overtakes a shortcode that is being replaced.
 - On macOS `e2e` cannot cover image inserts, the menu bar menu, clicks on the
   popup or its place next to the caret. `blood test` covers their logic
   (`shell/mac/*_tests.blood`), and only an installed app the rest.

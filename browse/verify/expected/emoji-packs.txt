@@ -1,0 +1,94 @@
+emoji-packs: The Packs category: pictures of any shape
+
+elements (x,y wxh in points; indented under their container)
+group 0,0 720x640 on #0f121a
+  group 0,0 160x640 on #131822 border 1 #272f42
+    group 12,46 105x19
+      (shape) 12,46.5 18x18
+      text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
+    group 12,69 136x12
+    button 12,85 136x32 on #20294b
+      (shape) 20,93 16x16
+      text "Emoji" 44,93 34.5x15.5 13pt semibold #ffffff
+    button 12,121 136x32
+      (shape) 20,129 16x16
+      text "Stats" 44,129 32.5x15.5 13pt medium #9aa4bd
+    button 12,157 136x32
+      (shape) 20,165 16x16
+      text "Settings" 44,165 51.5x15.5 13pt medium #9aa4bd
+    button 12,193 136x32
+      (shape) 20,201 16x16
+      text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
+    (shape) 12,229 136x352
+    group 12,585 136x22
+      text "●" 20,589 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,589.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,611 83.5x13 11pt regular #9aa4bd
+  group 160,0 560x640
+    group 184,24 512x32
+      (shape) 184,32 16x16
+      text field "Search emoji… try smile, launch, blood" 208,24 488x32 13pt regular on #171c28 border 1 #272f42
+    group 184,68 512x26
+      button "✨ For you" 184,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "😄 Smileys" 314,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "👋 People" 444,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "🐶 Animals" 574,68 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+    group 184,106 512x26
+      button "🍕 Food" 184,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "🚀 Travel" 314,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "⚽ Activities" 444,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "💡 Objects" 574,106 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+    group 184,144.5 512x26
+      button "❤️ Symbols" 184,144.5 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "🏳️ Flags" 314,144.5 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "Custom" 444,144.5 122x26 12pt medium #9aa4bd on #171c28 border 1 #272f42
+      button "Packs" 574,144.5 122x26 12pt semibold #ffffff on #171c28 border 1 #5b7cfa
+    group 184,182.5 512x17.5
+      text "Packs" 184,182.5 42.5x17.5 15pt semibold #f1f4fc
+      (shape) 234.5,182.5 328.5x17.5
+      text "10 shown · click to copy" 571,185 125x13 11pt regular #9aa4bd
+    scroll area 184,212 512x408
+      grid 184,212 512x142
+        button 184,212 78.5x67 on #171c28
+          group 207.5,220 32x33
+            (shape) 207.5,220.5 32x32
+          text ":bean-happy:" 188,257 70.5x14 11pt regular #9aa4bd
+        button 270.5,212 78.5x67 on #171c28
+          group 294,220 32x33
+            (shape) 294,220.5 32x32
+          text ":bean-party:" 274.5,257 70.5x14 11pt regular #9aa4bd
+        button 357.5,212 78.5x67 on #171c28
+          group 380.5,220 32x33
+            (shape) 380.5,220.5 32x32
+          text ":bean-sleepy:" 361.5,257 70.5x14 11pt regular #9aa4bd
+        button 444,212 78.5x67 on #171c28
+          group 467.5,220 32x33
+            (shape) 467.5,230.5 32x12
+          text ":bean-train:" 448,257 70.5x14 11pt regular #9aa4bd
+        button 530.5,212 78.5x67 on #171c28
+          group 554,220 32x33
+            (shape) 561,220.5 18x32
+          text ":lighthouse:" 534.5,257 70.5x14 11pt regular #9aa4bd
+        button 617.5,212 78.5x67 on #171c28
+          group 640.5,220 32x33
+            (shape) 640.5,220.5 32x32
+          text ":bean-happy:" 621.5,257 70.5x14 11pt regular #9aa4bd
+        button 184,287 78.5x67 on #171c28
+          group 207.5,295 32x33
+            (shape) 207.5,295.5 32x32
+          text ":bean-party:" 188,332 70.5x14 11pt regular #9aa4bd
+        button 270.5,287 78.5x67 on #171c28
+          group 294,295 32x33
+            (shape) 294,295.5 32x32
+          text ":bean-sleepy:" 274.5,332 70.5x14 11pt regular #9aa4bd
+        button 357.5,287 78.5x67 on #171c28
+          group 380.5,295 32x33
+            (shape) 380.5,305.5 32x12
+          text ":bean-train:" 361.5,332 70.5x14 11pt regular #9aa4bd
+        button 444,287 78.5x67 on #171c28
+          group 467.5,295 32x33
+            (shape) 474.5,295.5 18x32
+          text ":lighthouse:" 448,332 70.5x14 11pt regular #9aa4bd
+
+lint
+pill_pad_asymmetry: button "Emoji" 20,85 58.5x32: asymmetric or cramped horizontal padding in rounded pill container (-61.5, limit 3)

@@ -43,7 +43,7 @@ pub fn daemon() -> u8
     let cfg = loaded.0
     let config_text = loaded.1
     let usage = load_usage(p)
-    let entries = all_entries(cfg)
+    let entries = all_entries(p, cfg)
 
     // First run ever: open the window on Setup so granting
     // Accessibility is a guided flow, not a mystery prompt.
@@ -126,7 +126,7 @@ pub fn daemon() -> u8
                 if fresh.1 != config_text {
                     config_text = fresh.1
                     cfg = fresh.0
-                    entries = all_entries(cfg)
+                    entries = all_entries(p, cfg)
                     trigger.trigger_char = cfg.trigger_char
                     watch_for(cfg)
                 }
@@ -276,6 +276,9 @@ priv fn popup_lines(hits: Vec<shortcode_core.Hit>) -> str {
         }
         first = false
         out_text.push("${h.emoji}\t:${h.alias}:\t${h.name}")
+        if !h.image_path.is_empty() {
+            out_text.push("\t${h.image_path}")
+        }
     }
     move out_text
 }

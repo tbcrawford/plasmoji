@@ -31,7 +31,7 @@ Choose **Open Shortcode…** in the menu bar, or press the [keyboard shortcut](s
 
 | Tab | What it is for |
 |---|---|
-| Emoji | Search or browse all emoji; click one to copy it |
+| Emoji | Search or browse all emoji; click one to copy it. A picture is copied as a file |
 | Stats | How many emoji you inserted, and which ones most |
 | Settings | [Everything you can change](settings.md) |
 | Setup | The Accessibility permission, a place to practice, and details for a bug report |
@@ -81,7 +81,7 @@ Accessibility lets an app see what you type, so here is what Shortcode does with
 - **Takes the keyboard shortcut**, if you turned one on, to open its window.
 - **Stays out of password fields.** While macOS protects a field, Shortcode ignores every key.
 
-It keeps your settings and a count per shortcode in `~/Library/Application Support/Shortcode`. It has no code that uses the network.
+It keeps your settings, emoji packs and a count per shortcode in `~/Library/Application Support/Shortcode`. It has no code that uses the network.
 
 ## Known limits
 
@@ -89,4 +89,4 @@ It keeps your settings and a count per shortcode in `~/Library/Application Suppo
 - **Apps that hide the text cursor:** some apps, often built with Electron or Java, do not tell macOS where it is. The popup then opens at the mouse pointer.
 - **Password managers:** some protect the keyboard for as long as they are unlocked. Shortcode does nothing anywhere until they lock again.
 - **Apps that ignore simulated typing:** some games, remote desktops and virtual machines do not receive the emoji.
-- **Images and GIFs** work only in apps that accept a pasted image.
+- **Images, GIFs and emoji packs** work only in apps that accept a pasted image.

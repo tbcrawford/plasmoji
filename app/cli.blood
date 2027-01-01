@@ -16,7 +16,7 @@ pub fn cli_search(args: Vec<str>) -> u8
     let loaded = load_config(p)
     let cfg = loaded.0
     let hits = shortcode_core.search(
-        all_entries(cfg),
+        all_entries(p, cfg),
         query,
         12,
         cfg.skin_tone,
@@ -56,7 +56,7 @@ pub fn cli_doctor() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortc
     let p = paths()
     let loaded = load_config(p)
     out("config:  ${p.config}\n")
-    out("entries: ${all_entries(loaded.0).len()} (built-in + custom)\n")
+    out("entries: ${all_entries(p, loaded.0).len()} (built-in, custom and packs)\n")
     let rc = shortcode_shell.Shell.init()
     if rc == 0 {
         out("shell:   ok, global key watching available\n")

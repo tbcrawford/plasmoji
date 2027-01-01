@@ -66,6 +66,14 @@ After the `:` you choose the format, with these letters:
 
 Put other words in a format between single quotes: `{time:H 'hours'}`. Names of days and months are in English. Anything else between braces stays as you wrote it. Before this existed, `{date}` and `{time}` were plain text; a snippet that has them now gets the date or time.
 
+## Emoji packs
+
+Click **Import…** and choose a `.zip` or a folder of pictures. Each picture becomes a shortcode with the name of its file: `Blob Wave.gif` is `:blob_wave:`. They show up in the popup and in the **Packs** category of the window, and are inserted like your own images.
+
+- Shortcode takes PNG, JPEG and GIF files of up to 2 MB, and up to 5,000 files or 200 MB in a pack. It does not take WebP. It says what it skipped.
+- When two files have the same name, the second gets a number. When an emoji or a shortcode of yours has the same name, that one comes first.
+- The pictures are copied to the settings folder, so you can delete the original. The trash can next to a pack deletes the copies.
+
 ## Where it is stored
 
-Settings and stats are in `~/Library/Application Support/Shortcode`. To use the same settings on another Mac, copy `config.txt` from there.
+Settings and stats are in `~/Library/Application Support/Shortcode`. To use the same settings on another Mac, copy `config.txt` and the `packs` folder from there.

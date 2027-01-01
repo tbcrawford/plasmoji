@@ -8,7 +8,7 @@ namespace shortcode_browse
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         let state = load_state()
-        provide { ui.WindowHost, AppMenu } {
+        provide { ui.WindowHost, ui.desktop.DesktopSys, ui.desktop.Host.Live, AppMenu } {
             let r = ui.app.Runner.open<ui.app.Main, Msg>()
             defer r.close()
             let s = move state
@@ -27,6 +27,7 @@ pub fn main() -> u8 {
                     add_about_item()
                 }
                 let pump = r.begin_pre_shell()
+                let more_pictures = false
                 loop {
                     match move pump {
                         .Done => {
@@ -45,6 +46,7 @@ pub fn main() -> u8 {
                             let leased = r.take_slot(slot)
                             if move leased is .Some(lw) {
                                 defer r.restore_slot(slot, move lw)
+                                more_pictures = load_pictures(mut s, mut lw.sh)
                                 draw(s, mut lw.session.scene.draft)
                             }
                             pump = r.after_draw()
@@ -62,6 +64,10 @@ pub fn main() -> u8 {
                     }
                 }
                 clean = true
+                if more_pictures {
+                    r.invalidate(ui.app.MAIN)
+                    r.wake_now()
+                }
             }
             0u8
         }

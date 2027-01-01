@@ -78,6 +78,19 @@ priv fn scenarios() -> Vec<Scenario> {
 """,
         },
         Scenario {
+            name: "popup-pictures",
+            about: "Pictures of a pack and of an image shortcode, a wide one, a high one and one whose file is gone",
+            selected: 1,
+            lines: """
+🖼️	:bean-happy:	beans pack	browse/verify/pictures/bean-happy.png
+🖼️	:bean-party:	beans pack	browse/verify/pictures/bean-party.gif
+🖼️	:bean-train:	beans pack	browse/verify/pictures/bean-train.png
+🖼️	:lighthouse:	custom image	browse/verify/pictures/lighthouse.jpg
+🖼️	:gone:	beans pack	browse/verify/pictures/gone.png
+🫘	:beans:	beans
+""",
+        },
+        Scenario {
             name: "popup-symbols",
             about: "Symbols that have no color of their own",
             selected: 1,
@@ -192,7 +205,8 @@ priv fn elements(texts: [shortcode_shell.mac.Text]) -> str {
     for t in texts {
         let chosen = if t.chosen && t.column == .Alias { " selected" } else { "" }
         let at = "${num(t.at.x)},${num(t.at.y)} ${num(t.at.w)}x${num(t.at.h)}"
-        out.push("  text \"${t.text}\" $at ${num(shortcode_shell.mac.points(t.column))}pt$chosen\n")
+        let kind = if t.column == .Picture { "picture" } else { "text" }
+        out.push("  $kind \"${t.text}\" $at ${num(shortcode_shell.mac.points(t.column))}pt$chosen\n")
     }
     move out
 }
@@ -230,7 +244,7 @@ priv fn findings(texts: [shortcode_shell.mac.Text], silent: bool, image: shortco
     let out: Vec<str> = []
     for t in texts {
         let needs = shortcode_shell.mac.text_width(t.text, t.column)
-        if needs > t.at.w {
+        if t.column != .Picture && needs > t.at.w {
             let whole = std.f64.ceil(needs)
             out.push("truncated: \"${t.text}\" needs ${num(whole)} of ${num(t.at.w)} points")
         }

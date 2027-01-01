@@ -4,7 +4,7 @@ namespace shortcode_browse
 // and persist immediately; the daemon hot-reloads within ~2 seconds.
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
-    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock }
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host }
 {
     s.now = local_now()
     match move msg {
@@ -36,13 +36,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.copied = ""
         }
         .CopyHit(index) => {
-            let (hits, _heading) = visible_hits(s)
-            if index < hits.len() {
-                let h = hits[index]
-                if copy_to_clipboard(shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), s.now)) {
-                    s.copied = h.emoji.clone()
-                }
-            }
+            if index < s.hits.len() { copy_hit(mut s, s.hits[index].clone()) }
         }
         .SetTrigger(code) => {
             s.cfg.trigger_char = code
@@ -130,6 +124,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             save_config(mut s)
         }
         .ToggleManual => s.manual_open = !s.manual_open
+        .ImportPack => add_pack(mut s)
+        .RemovePack(index) => s.pack_removing = s.cfg.packs.get_cloned(index) ?? ""
+        .KeepPack => s.pack_removing = ""
+        .ConfirmRemovePack => remove_pack(mut s)
         .ToggleSiteForm => {
             s.site_form_open = !s.site_form_open
             s.site_add = ""
@@ -183,6 +181,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.tab = Tab.Emoji
         }
     }
+    refresh_hits(mut s)
     if s.wants_search && s.tab == Tab.Emoji {
         s.wants_search = false
         cmds.focus(ui.key("root").child("content").child("search-row").child("search"))
@@ -210,6 +209,55 @@ priv fn answer_tab_request(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sy
         .Settings => ensure_apps(mut s)
         _ => {}
     }
+}
+
+priv fn copy_hit(mut s: State, h: shortcode_core.Hit)
+    needs { std.sys.Process, std.sys.Env, ui.desktop.Host }
+{
+    if h.image_path.is_empty() {
+        let text = shortcode_core.fill_placeholders(shortcode_core.hit_insert_text(h), s.now)
+        s.copy_failed = !copy_to_clipboard(text)
+        s.copied = if s.copy_failed { "" } else { "Copied ${h.emoji} — paste it anywhere" }
+        return
+    }
+    s.copy_failed = (try ui.desktop.Host.clipboard_write_files([h.image_path.clone()])).is_err()
+    let typed = "${trigger_text(s)}${h.alias}${trigger_text(s)}"
+    s.copied = if s.copy_failed {
+        "Could not copy the picture. Type $typed in an app instead."
+    } else {
+        "Copied $typed — paste it in an app that takes pictures"
+    }
+}
+
+priv fn add_pack(mut s: State) needs { std.sys.Fs, ui.desktop.Host } {
+    s.pack_note = ""
+    s.pack_error = ""
+    s.pack_removing = ""
+    try {
+        let .Some(source) = choose_pack()? else { return }
+        let report = import_pack(source, s.dir, s.cfg.packs)?
+        s.pack_note = shortcode_core.pack_summary(report)
+        // The daemon reads the folder when it sees this line, so that is last.
+        s.cfg.packs.push(report.pack.clone())
+        rebuild_entries(mut s)
+        save_config(mut s)
+    } catch {
+        ImportError { message } => s.pack_error = message
+    }
+}
+
+priv fn remove_pack(mut s: State) needs { std.sys.Fs } {
+    let pack = std.mem.take(mut s.pack_removing)
+    let kept: Vec<str> = []
+    for name in s.cfg.packs { if name != pack { kept.push(name.clone()) } }
+    if kept.len() == s.cfg.packs.len() { return }
+    s.cfg.packs = kept
+    s.pack_note = ""
+    s.pack_error = ""
+    if s.cfg.packs.is_empty() && s.category == "Packs" { s.category = "" }
+    save_config(mut s)
+    delete_pack(s.dir, pack)
+    rebuild_entries(mut s)
 }
 
 priv fn add_site(mut s: State) needs { std.sys.Fs } {

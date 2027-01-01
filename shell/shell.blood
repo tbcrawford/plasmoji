@@ -32,8 +32,9 @@ pub service Shell {
     ///   quit                the daemon should exit
     fn next_event(timeout_ms: i32) -> str
     /// Show or update the popup at the text caret, or at the mouse when the
-    /// caret cannot be found. Rows of "emoji\t:alias:\tdescription". Only
-    /// while it is up do enter, tab, escape, up and down not reach the app.
+    /// caret cannot be found. Rows of "emoji\t:alias:\tdescription", and
+    /// "\t" with the path of a picture to show instead of the emoji, if there
+    /// is one. Linux shows the emoji. Only while the popup is up do enter, tab, escape, up and down not reach the app.
     fn show_popup(lines: str, selected: i32)
     fn hide_popup()
     /// Delete characters before the caret, then type `text`.

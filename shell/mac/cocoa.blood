@@ -213,6 +213,10 @@ pub extern service Cocoa {
     @objc("addItem:") fn add_item(o: Obj, i: Obj)
     @objc("imageNamed:") fn image_named(c: Cls, n: Obj) -> Option<Obj>
     @objc("initWithContentsOfFile:") fn image_file(o: Obj, p: Obj) -> Option<Obj>
+    @objc("size") fn image_size(o: Obj) -> Size
+    @objc("isValid") fn is_valid(o: Obj) -> u8
+    @objc("drawInRect:fromRect:operation:fraction:respectFlipped:hints:")
+    fn draw_image(o: Obj, move to: Rect, move from: Rect, operation: u64, opacity: f64, flipped: u8, hints: Option<Obj>)
     @objc("setSize:") fn set_size(o: Obj, move s: Size)
     @objc("setTemplate:") fn set_template(o: Obj, v: u8)
 

@@ -32,6 +32,9 @@ pub struct Mac {
     selected: u64 = 0
     drawn: Vec<Text>
     panel: Option<Panel> = .None
+    /// What the popup showed lately, by path; None is a file that is no
+    /// picture.
+    pictures: Vec<(str, Option<Obj>)>
 
     status: Option<Obj> = .None
     pause_item: Option<Obj> = .None
@@ -42,7 +45,7 @@ pub struct Mac {
 }
 
 pub fn new_state(target: i32) -> u64 {
-    std.hot.box_new<Mac>(Mac { target, events: [], held: [], rows: [], drawn: [] })
+    std.hot.box_new<Mac>(Mac { target, events: [], held: [], rows: [], drawn: [], pictures: [] })
 }
 
 priv fn read<R>(cell: u64, f: Mac -> R from { f }) -> R { std.hot.with_box<Mac, R>(cell, f) }

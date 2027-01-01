@@ -1,8 +1,8 @@
 readme-settings: README: the Settings tab
 
 elements (x,y wxh in points; indented under their container)
-group 0,0 720x646 on #0f121a
-  group 0,0 160x646 on #131822 border 1 #272f42
+group 0,0 720x906 on #0f121a
+  group 0,0 160x906 on #131822 border 1 #272f42
     group 12,46 105x19
       (shape) 12,46.5 18x18
       text "Shortcode" 36,46 81x19 16pt bold #f1f4fc
@@ -19,17 +19,17 @@ group 0,0 720x646 on #0f121a
     button 12,193 136x32
       (shape) 20,201 16x16
       text "Setup" 44,201 36.5x15.5 13pt medium #9aa4bd
-    (shape) 12,229 136x358
-    group 12,591 136x22
-      text "●" 20,595 11.5x14 12pt semibold #34d399
-      text "Watching" 37.5,595.5 49x13 11pt regular #9aa4bd
-    text "Shortcode 0.2.0" 12,617 83.5x13 11pt regular #9aa4bd
-  group 160,0 560x646
+    (shape) 12,229 136x618
+    group 12,851 136x22
+      text "●" 20,855 11.5x14 12pt semibold #34d399
+      text "Watching" 37.5,855.5 49x13 11pt regular #9aa4bd
+    text "Shortcode 0.2.0" 12,877 83.5x13 11pt regular #9aa4bd
+  group 160,0 560x906
     group 184,24 512x23.5
       text "Settings" 184,24 79x23.5 20pt bold #f1f4fc
       (shape) 271,24 425x23.5
-    scroll area 184,59.5 512x566.5
-      group 184,59.5 512x731
+    scroll area 184,59.5 512x826.5
+      group 184,59.5 512x822.5
         group 184,59.5 512x248.5
           text "TYPING" 184,59.5 42.5x13 11pt semibold #9aa4bd
           group 184,78.5 512x229.5 on #171c28 border 1 #272f42
@@ -131,33 +131,42 @@ group 0,0 720x646 on #0f121a
             button 566.5,607.5 129.5x26
               (shape) 574.5,613.5 14x14
               text "Add shortcode…" 592.5,613.5 95.5x14 12pt medium #9aa4bd
-          group 184,640 512x151 out of view on #171c28 border 1 #272f42
-            button 196,652 488x31 out of view
-              (shape) 196,659.5 16x16 out of view
-              group 220,652 404x31 out of view
-                text ":shrug:" 220,652 404x16 out of view 13pt regular #f1f4fc
-                text "¯\_(ツ)_/¯" 220,669 404x14 out of view 11pt regular #9aa4bd
-              (shape) 632,660.5 14x14 out of view
-              button 654,654.5 30x26 out of view
-                (shape) 662,660.5 14x14 out of view
-            group 196,691 488x1 out of view on #272f42
-            button 196,700 488x31 out of view
-              (shape) 196,707.5 16x16 out of view
-              group 220,700 404x31 out of view
-                text ":bye:" 220,700 404x16 out of view 13pt regular #f1f4fc
-                text "Best wishes, ⏎ Sam Example" 220,717 404x14 out of view 11pt regular #9aa4bd
-              (shape) 632,708.5 14x14 out of view
-              button 654,702.5 30x26 out of view
-                (shape) 662,708.5 14x14 out of view
-            group 196,739 488x1 out of view on #272f42
-            button 196,748 488x31 out of view
-              (shape) 196,755.5 16x16 out of view
-              group 220,748 404x31 out of view
-                text ":party:" 220,748 404x16 out of view 13pt regular #f1f4fc
-                text "party.gif" 220,765 404x14 out of view 11pt regular #9aa4bd
-              (shape) 632,756.5 14x14 out of view
-              button 654,750.5 30x26 out of view
-                (shape) 662,756.5 14x14 out of view
+          group 184,640 512x151 on #171c28 border 1 #272f42
+            button 196,652 488x31
+              (shape) 196,659.5 16x16
+              group 220,652 404x31
+                text ":shrug:" 220,652 404x16 13pt regular #f1f4fc
+                text "¯\_(ツ)_/¯" 220,669 404x14 11pt regular #9aa4bd
+              (shape) 632,660.5 14x14
+              button 654,654.5 30x26
+                (shape) 662,660.5 14x14
+            group 196,691 488x1 on #272f42
+            button 196,700 488x31
+              (shape) 196,707.5 16x16
+              group 220,700 404x31
+                text ":bye:" 220,700 404x16 13pt regular #f1f4fc
+                text "Best wishes, ⏎ Sam Example" 220,717 404x14 11pt regular #9aa4bd
+              (shape) 632,708.5 14x14
+              button 654,702.5 30x26
+                (shape) 662,708.5 14x14
+            group 196,739 488x1 on #272f42
+            button 196,748 488x31
+              (shape) 196,755.5 16x16
+              group 220,748 404x31
+                text ":party:" 220,748 404x16 13pt regular #f1f4fc
+                text "party.gif" 220,765 404x14 11pt regular #9aa4bd
+              (shape) 632,756.5 14x14
+              button 654,750.5 30x26
+                (shape) 662,756.5 14x14
+        group 184,811 512x71.5
+          group 184,811 512x26
+            text "EMOJI PACKS" 184,817.5 75.5x13 11pt semibold #9aa4bd
+            (shape) 267.5,811 338x26
+            button 613.5,811 82.5x26
+              (shape) 621.5,817 14x14
+              text "Import…" 639.5,817 48.5x14 12pt medium #9aa4bd
+          group 184,843 512x39.5 on #171c28 border 1 #272f42
+            text "None — import a .zip or a folder of pictures." 196,855 264x15.5 13pt regular #9aa4bd
 
 lint
 pill_pad_asymmetry: button "Settings" 20,157 77x32: asymmetric or cramped horizontal padding in rounded pill container (-43, limit 3)

@@ -9,7 +9,7 @@ priv const PADDING: f64 = 6.0
 priv const MAX_ROWS: u64 = 12
 
 @derive(Copy, Eq)
-pub enum Column { Emoji, Alias, Name }
+pub enum Column { Emoji, Picture, Alias, Name }
 
 /// One text of the popup, placed. Coordinates grow downwards.
 pub struct Text {
@@ -21,7 +21,7 @@ pub struct Text {
 
 pub fn points(c: Column) -> f64 {
     match c {
-        .Emoji => 20.0
+        .Emoji | .Picture => 20.0
         .Alias => 13.0
         .Name => 12.0
     }
@@ -162,9 +162,49 @@ pub fn on_draw(this: Obj, cmd: Sel, move dirty: Rect) {
     provide { std.Unsafe, Cocoa } {
         let cell = cell_of(this)
         let (rows, selected) = shown(cell)
-        let texts = draw(Cocoa.bounds(this), palette(this), rows, selected)
+        let pictures: Vec<Option<Obj>> = []
+        for row in rows { pictures.push(picture(cell, field(row, 3))) }
+        let texts = draw(Cocoa.bounds(this), palette(this), rows, pictures, selected)
         change<()>(cell) { (mut m: Mac) -> () => m.drawn = texts.clone() }
     }
+}
+
+/// More than a few popups' worth.
+priv const MOST_PICTURES: u64 = 48
+
+/// The picture in a file. Kept for the next time, because the popup is drawn
+/// again for every key.
+priv fn picture(cell: u64, path: str) -> Option<Obj> needs { Cocoa } {
+    if path.is_empty() { return .None }
+    let known = read<Option<Option<Obj>>>(cell) { m => {
+        let found: Option<Option<Obj>> = .None
+        for p in m.pictures { if p.0 == path { found = .Some(p.1) } }
+        found
+    } }
+    if known is .Some(image) { return image }
+    let file = Cocoa.image_file(Cocoa.alloc(Cocoa.NSImage()), ns(path))
+    let image = match file {
+        .Some(i) => if Cocoa.is_valid(i) != 0 { file } else {
+            Cocoa.release(i)
+            Option<Obj>.None
+        }
+        .None => Option<Obj>.None
+    }
+    let old = change<Option<Obj>>(cell) { (mut m: Mac) -> Option<Obj> => {
+        m.pictures.push((path.clone(), image))
+        if m.pictures.len() <= MOST_PICTURES { return .None }
+        try { m.pictures.remove(0)?.1 } catch { std.NotFound { .. } => .None }
+    } }
+    if old is .Some(o) { Cocoa.release(o) }
+    image
+}
+
+/// Where a picture goes: as large as fits, in its own shape, in the middle.
+priv fn inside(size: Size, room: Rect) -> Rect {
+    if size.w <= 0.0 || size.h <= 0.0 { return room }
+    let scale = std.f64.min(room.w / size.w, room.h / size.h)
+    let (w, h) = (size.w * scale, size.h * scale)
+    Rect { x: room.x + (room.w - w) / 2.0, y: room.y + (room.h - h) / 2.0, w, h }
 }
 
 /// The colors of design/DESIGN.md, as 0xRRGGBB. What is on the chosen row is
@@ -191,7 +231,7 @@ priv fn color(hex: u32) -> Obj needs { Cocoa } {
 
 priv fn channel(bits: u32) -> f64 { (bits & 0xff).to_f64() / 255.0 }
 
-priv fn draw(bounds: Rect, look: Palette, rows: Vec<Vec<str>>, selected: u64) -> Vec<Text>
+priv fn draw(bounds: Rect, look: Palette, rows: Vec<Vec<str>>, pictures: Vec<Option<Obj>>, selected: u64) -> Vec<Text>
     needs { Cocoa, std.Unsafe }
 {
     let path = Cocoa.NSBezierPath()
@@ -213,6 +253,13 @@ priv fn draw(bounds: Rect, look: Palette, rows: Vec<Vec<str>>, selected: u64) ->
         let alias_needs = std.f64.ceil(text_width(field(rows[i], 1), .Alias)) + 2.0
         let name_needs = std.f64.ceil(text_width(field(rows[i], 2), .Name)) + 2.0
         for t in place_row(rows[i], i, chosen, bounds.w, alias_needs, name_needs) {
+            if t.column == .Emoji && pictures[i] is .Some(image) {
+                let at = inside(Cocoa.image_size(image), t.at)
+                let whole = Rect { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }
+                Cocoa.draw_image(image, move at, move whole, 2, 1.0, 1, .None) // over what is there
+                texts.push(Text { text: std.path.file_name(field(rows[i], 3)) ?? "", at, column: .Picture, chosen })
+                continue
+            }
             let ink = ink(t.column, chosen, look)
             if t.column == .Emoji && is_grey(t.text) {
                 draw_filled(t, ink)
@@ -254,7 +301,7 @@ pub fn text_width(s: str, column: Column) -> f64 needs { Cocoa, std.Unsafe } {
 priv fn font(column: Column) -> Option<Obj> needs { Cocoa } {
     match column {
         .Alias => Cocoa.mono(Cocoa.NSFont(), points(column), 0.0)
-        .Emoji | .Name => Cocoa.font(Cocoa.NSFont(), points(column))
+        .Emoji | .Picture | .Name => Cocoa.font(Cocoa.NSFont(), points(column))
     }
 }
 
@@ -262,8 +309,8 @@ priv fn ink(column: Column, chosen: bool, look: Palette) -> Obj needs { Cocoa } 
     let white = Cocoa.white(Cocoa.NSColor())
     match (column, chosen) {
         // An emoji takes it for symbols such as ♂. Opaque, or it would fade.
-        (.Emoji | .Alias, false) => color(look.ink)
-        (.Emoji | .Alias, true) => white
+        (.Emoji | .Picture | .Alias, false) => color(look.ink)
+        (.Emoji | .Picture | .Alias, true) => white
         (.Name, false) => color(look.soft)
         (.Name, true) => Cocoa.with_alpha(white, 0.75)
     }
@@ -273,7 +320,7 @@ priv fn attributes(column: Column, ink: Obj) -> Obj needs { Cocoa, std.Unsafe } 
     let attrs = Cocoa.dictionary(Cocoa.NSMutableDictionary())
     let paragraph = Cocoa.autorelease(Cocoa.new(Cocoa.NSMutableParagraphStyle()))
     match column {
-        .Emoji => {
+        .Emoji | .Picture => {
             Cocoa.set_alignment(paragraph, 1) // centered
             Cocoa.set_break(paragraph, 2) // clipped
         }

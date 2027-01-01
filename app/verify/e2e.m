@@ -387,6 +387,19 @@ static void RunInserting(void) {
                stringByReplacingOccurrencesOfString:@"\n" withString:@", "]);
 }
 
+static void BigPack(void) {
+    NSString *folder = ConfigPath(@"packs/big");
+    [NSFileManager.defaultManager createDirectoryAtPath:folder
+                            withIntermediateDirectories:YES
+                                             attributes:nil
+                                                  error:NULL];
+    for (int i = 0; i < 5000; i++) {
+        NSString *name = [NSString stringWithFormat:@"pack_picture_%d.png", i];
+        [NSData.data writeToFile:[folder stringByAppendingPathComponent:name] atomically:NO];
+    }
+    WriteConfig(@"trigger = :\nexclusions = none\npack = big\n");
+}
+
 /* Every key is posted before the daemon can look at the first, so those after
  * a shortcode must be kept from the app until it is replaced. */
 static void RunFast(void) {
@@ -549,6 +562,10 @@ int main(int argc, char **argv) {
         WriteConfig(@"trigger = :\nexclusions = none\nsnippet :kaomoji: = ¯\\\\_(ツ)_/¯\n"
                      "snippet :sig: = Best,\\nSam\nsnippet :shrug: = mine\n"
                      "snippet :today: = Due {date+1}\n");
+
+        if ([group isEqualToString:@"fast"]) {
+            BigPack(); /* as many pictures as a pack can have */
+        }
 
         if ([group isEqualToString:@"refusal"]) {
             RunRefusal();

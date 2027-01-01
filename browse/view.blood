@@ -35,6 +35,8 @@ pub const ICON_BRAND: f32 = 18.0
 pub const ICON_HERO: f32 = 44.0
 // Control heights and the macOS-proportioned switch.
 pub const CONTROL_SEGMENTED_H: f32 = 28.0
+/// The line height of an emoji in a tile.
+pub const TILE_EMOJI_H: f32 = 33.0
 pub const CONTROL_FIELD_H: f32 = 32.0
 pub const TOGGLE_W: f32 = 38.0
 pub const TOGGLE_H: f32 = 22.0
