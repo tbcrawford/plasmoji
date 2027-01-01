@@ -37,8 +37,8 @@ group 0,0 600x480 on #0f121a
               group 196,-113 120x29.5 out of view
                 text "Trigger" 196,-113 43x15.5 out of view 13pt regular #f1f4fc
                 text ":smile: → 😄" 196,-97 66.5x13 out of view 11pt regular #9aa4bd
-              group 328,-112.5 152x28 out of view on #262e42 border 1 #272f42
-                button 331,-109.5 35x22 out of view on #20294b border 1.5 #5b7cfa
+              group 328,-112.5 152x28 out of view on #535f80 border 1 #272f42
+                button 331,-109.5 35x22 out of view on #5870c9 border 1.5 #ffffff
                   text ":" 331,-107.5 35x17.5 out of view 15pt semibold #ffffff
                 button 368,-109.5 35x22 out of view
                   text ";" 368,-107.5 35x17.5 out of view 15pt semibold #f1f4fc
@@ -50,14 +50,14 @@ group 0,0 600x480 on #0f121a
             group 196,-74.5 368x1 out of view on #272f42
             group 196,-65.5 368x28 out of view
               text "Skin tone" 196,-59 120x15.5 out of view 13pt regular #f1f4fc
-              group 328,-65.5 236x28 out of view on #262e42 border 1 #272f42
+              group 328,-65.5 236x28 out of view on #535f80 border 1 #272f42
                 button 331,-62.5 36.5x22 out of view
                   text "👍" 331,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
                 button 369.5,-62.5 36.5x22 out of view
                   text "👍🏻" 369.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
                 button 408.5,-62.5 36.5x22 out of view
                   text "👍🏼" 408.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc
-                button 447,-62.5 36.5x22 out of view on #20294b border 1.5 #5b7cfa
+                button 447,-62.5 36.5x22 out of view on #5870c9 border 1.5 #ffffff
                   text "👍🏽" 447,-60.5 36.5x17.5 out of view 15pt semibold #ffffff
                 button 485.5,-62.5 36.5x22 out of view
                   text "👍🏾" 485.5,-60.5 36.5x17.5 out of view 15pt semibold #f1f4fc

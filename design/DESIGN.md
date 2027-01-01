@@ -38,9 +38,11 @@ backgrounds has a contrast of at least 4.5:1.
 | `bg()` | `#0f121a` | the window; the sidebar mixes in 55% `surface()` |
 | `surface()` | `#171c28` | cards, tiles, fields, chips, secondary buttons |
 | `border()` | `#272f42` | borders, dividers, the switch when off, the empty part of a bar |
-| `track()` | `#262e42` | behind the segments of a control |
+| `track()` | `#535f80` | behind the segments of a control; light, so that 👍🏿 is easy to see |
+| `track_hover()` | `#5568a5` | a hovered segment: 30% `accent()` on `track()` |
+| `track_chosen()` | `#5870c9` | the selected segment: 60% `accent()` on `track()` |
 | `ink()` | `#f1f4fc` | text |
-| `white()` | `#ffffff` | text on a selection or a primary button, the switch's knob |
+| `white()` | `#ffffff` | text on a selection or a primary button, the border of the selected segment, the switch's knob |
 | `muted()` | `#9aa4bd` | secondary text and icons |
 | `accent()` | `#5b7cfa` | selection border, the switch when on, bars, check icons |
 | `accent_soft()` | `#20294b` | selected and hovered backgrounds, banners: `accent()` at 22% on `bg()` |
@@ -78,7 +80,7 @@ justified exception, matching macOS window chrome).
 
 `RADIUS_CONTROL` 8 (segments, nav rows, list rows) ·
 `RADIUS_CARD` 12 (cards, tiles, banners) · capsule for chips and
-the switch. Border 1pt everywhere; selected segment 1.5pt accent.
+the switch. Border 1pt everywhere; selected segment 1.5pt white.
 
 ## Icon sizes
 

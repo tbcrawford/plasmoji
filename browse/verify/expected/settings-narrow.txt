@@ -37,8 +37,8 @@ group 0,0 600x480 on #0f121a
               group 196,92 120x29.5
                 text "Trigger" 196,92 43x15.5 13pt regular #f1f4fc
                 text ":smile: → 😄" 196,108 66.5x13 11pt regular #9aa4bd
-              group 328,92.5 152x28 on #262e42 border 1 #272f42
-                button 331,95.5 35x22 on #20294b border 1.5 #5b7cfa
+              group 328,92.5 152x28 on #535f80 border 1 #272f42
+                button 331,95.5 35x22 on #5870c9 border 1.5 #ffffff
                   text ":" 331,97.5 35x17.5 15pt semibold #ffffff
                 button 368,95.5 35x22
                   text ";" 368,97.5 35x17.5 15pt semibold #f1f4fc
@@ -50,14 +50,14 @@ group 0,0 600x480 on #0f121a
             group 196,130.5 368x1 on #272f42
             group 196,139.5 368x28
               text "Skin tone" 196,146 120x15.5 13pt regular #f1f4fc
-              group 328,139.5 236x28 on #262e42 border 1 #272f42
+              group 328,139.5 236x28 on #535f80 border 1 #272f42
                 button 331,142.5 36.5x22
                   text "👍" 331,144.5 36.5x17.5 15pt semibold #f1f4fc
                 button 369.5,142.5 36.5x22
                   text "👍🏻" 369.5,144.5 36.5x17.5 15pt semibold #f1f4fc
                 button 408.5,142.5 36.5x22
                   text "👍🏼" 408.5,144.5 36.5x17.5 15pt semibold #f1f4fc
-                button 447,142.5 36.5x22 on #20294b border 1.5 #5b7cfa
+                button 447,142.5 36.5x22 on #5870c9 border 1.5 #ffffff
                   text "👍🏽" 447,144.5 36.5x17.5 15pt semibold #ffffff
                 button 485.5,142.5 36.5x22
                   text "👍🏾" 485.5,144.5 36.5x17.5 15pt semibold #f1f4fc

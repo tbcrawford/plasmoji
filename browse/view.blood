@@ -54,7 +54,10 @@ priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 pub fn bg() -> ui.Color { rgb(0x0f121au32) }
 pub fn surface() -> ui.Color { rgb(0x171c28u32) }
 pub fn border() -> ui.Color { rgb(0x272f42u32) }
-pub fn track() -> ui.Color { rgb(0x262e42u32) }
+/// Light enough to show the darkest skin tone.
+pub fn track() -> ui.Color { rgb(0x535f80u32) }
+pub fn track_hover() -> ui.Color { ui.Color.mix_srgb(track(), accent(), 0.3) }
+pub fn track_chosen() -> ui.Color { ui.Color.mix_srgb(track(), accent(), 0.6) }
 pub fn ink() -> ui.Color { rgb(0xf1f4fcu32) }
 pub fn white() -> ui.Color { rgb(0xffffffu32) }
 pub fn muted() -> ui.Color { rgb(0x9aa4bdu32) }
@@ -202,12 +205,12 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             pad: ui.Insets.all(3.0),
         }),
         segment: v.style(ui.Style {
-            hover_bg: .Some(accent_soft()),
+            hover_bg: .Some(track_hover()),
             radius: RADIUS_CONTROL - 1.0,
         }),
         segment_on: v.style(ui.Style {
-            bg: .Some(accent_soft()),
-            border: .Some(accent()),
+            bg: .Some(track_chosen()),
+            border: .Some(white()),
             border_w: 1.5,
             radius: RADIUS_CONTROL - 1.0,
         }),

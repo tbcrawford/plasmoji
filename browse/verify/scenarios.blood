@@ -184,6 +184,9 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
         .Click("${SECTIONS}/typing/card/trigger-row/triggers/triggers-1"),
         .Click("${SECTIONS}/typing/card/fuzzy-row/fuzzy"),
     ]))
+    all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
+        .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),
+    ]))
     all.push(at("shortcode-form", "The add form, empty", .Fresh, .Settings, [
         .Click(add_shortcode.clone()),
         .Scroll(4000.0),
