@@ -1,6 +1,6 @@
 // Draws the app icon and the menu bar icon from assets/*.svg, each size from
 // the SVG itself. WebKit does it, because AppKit's own SVG images leave out
-// the blur of the shadows. Nothing is put on the screen.
+// some effects, such as blur. Nothing is put on the screen.
 //
 //     ./tool gen brand
 import AppKit

@@ -1,6 +1,6 @@
 # Shortcode icon
 
-The app icon is `:)`: the colon that starts a shortcode, and a smile in emoji gold, on a dark key. The menu bar has the same mark in black and transparent, a template image that macOS tints to match the menu bar.
+The app icon is what Shortcode does: `:s`, the start of a shortcode, in a dark field, and the emoji it becomes, as a sticker on cobalt. The menu bar has only the `:s`, in black and transparent: a template image that macOS tints to match the menu bar.
 
 | File | Used for |
 |---|---|

@@ -1,9 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="18" height="18">
-  <!-- Monochrome macOS menu bar template glyph (black with alpha only) -->
-  <!-- Colon (:) -->
-  <circle cx="6.0" cy="6.1" r="2.15" fill="#000000"/>
-  <circle cx="6.0" cy="11.9" r="2.15" fill="#000000"/>
-  <!-- Smile arc ) -->
-  <path d="M 11.1 3.4 C 14.2 6.2, 14.2 11.8, 11.1 14.6"
-        fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Pixel-aligned 18px monochrome macOS menu bar template icon: true lowercase monospace :s -->
+  <!-- Colon spans exact x-height (y=4) to baseline (y=14) -->
+  <rect x="2" y="4" width="3" height="3" rx="1.5" ry="1.5" fill="#000000"/>
+  <rect x="2" y="11" width="3" height="3" rx="1.5" ry="1.5" fill="#000000"/>
+
+  <!-- True lowercase monospace s: stroke-width 2, outer top=4 (x-height), outer bottom=14 (baseline) -->
+  <path d="M 14.6,6.1
+           C 13.9,5.2 12.9,5.0 11.4,5.0
+           C 9.3,5.0 8.2,5.7 8.2,6.9
+           C 8.2,8.1 9.5,8.6 11.5,9.0
+           C 13.6,9.4 14.8,9.9 14.8,11.1
+           C 14.8,12.3 13.6,13.0 11.5,13.0
+           C 9.8,13.0 8.7,12.6 8.0,11.7"
+        fill="none"
+        stroke="#000000"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"/>
 </svg>

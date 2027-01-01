@@ -61,7 +61,7 @@ Shortcode opens on its **Setup** tab:
 2. Turn on the switch next to Shortcode.
 3. Go back to Shortcode. It notices the change by itself.
 
-Until then, the `:)` in the menu bar has a `!`. Shortcode needs no other permission. [Privacy](usage.md#privacy) explains what it uses this one for.
+Until then, the `:s` in the menu bar has a `!`. Shortcode needs no other permission. [Privacy](usage.md#privacy) explains what it uses this one for.
 
 ### Open at login
 

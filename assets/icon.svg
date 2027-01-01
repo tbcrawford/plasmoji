@@ -1,122 +1,161 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <!-- Pure blur filters applied ONLY to solid shadow layers (never to gradients) -->
-    <filter id="plateShadowBlur" x="-15%" y="-10%" width="130%" height="135%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
+    <path id="squircle" d="M 512,100 C 730,100 818,100 871,153 C 924,206 924,294 924,512 C 924,730 924,818 871,871 C 818,924 730,924 512,924 C 294,924 206,924 153,871 C 100,818 100,730 100,512 C 100,294 100,206 153,153 C 206,100 294,100 512,100 Z"/>
 
-    <filter id="markShadowBlur" x="-25%" y="-20%" width="150%" height="155%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="14"/>
-    </filter>
+    <clipPath id="squircle-clip">
+      <use href="#squircle"/>
+    </clipPath>
 
-    <!-- Reusable macOS continuous-curvature squircle (824x824 centered in 1024x1024) -->
-    <path id="squircle" d="M 335 100 H 689 C 853 100, 924 171, 924 335 V 689 C 924 853, 853 924, 689 924 H 335 C 171 924, 100 853, 100 689 V 335 C 100 171, 171 100, 335 100 Z"/>
-
-    <!-- Outer obsidian-indigo squircle gradient -->
-    <linearGradient id="plateGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2c385e"/>
-      <stop offset="45%" stop-color="#1a223b"/>
-      <stop offset="100%" stop-color="#0d1222"/>
+    <!-- Vibrant Shortcode Cobalt squircle (smooth multi-stop gradient, no banding) -->
+    <linearGradient id="bg-grad" x1="0.38" y1="0" x2="0.62" y2="1">
+      <stop offset="0%" stop-color="#6182FF"/>
+      <stop offset="28%" stop-color="#4B6BF0"/>
+      <stop offset="68%" stop-color="#314BC9"/>
+      <stop offset="100%" stop-color="#1C2D85"/>
     </linearGradient>
 
-    <!-- Ambient cobalt sheen from top-left -->
-    <radialGradient id="cobaltSheen" cx="30%" cy="16%" r="70%">
-      <stop offset="0%" stop-color="#6b8eff" stop-opacity="0.26"/>
-      <stop offset="55%" stop-color="#4e6ef2" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#0d1222" stop-opacity="0"/>
+    <radialGradient id="bg-glow" cx="0.5" cy="0.2" r="0.68">
+      <stop offset="0%" stop-color="#B4C6FF" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#6182FF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#152266" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- Inner machined keycap face -->
-    <linearGradient id="keycapGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#242e4f"/>
-      <stop offset="55%" stop-color="#19213a"/>
-      <stop offset="100%" stop-color="#13192e"/>
+    <linearGradient id="rim-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#E2EAFF" stop-opacity="0.68"/>
+      <stop offset="32%" stop-color="#93B4FF" stop-opacity="0.18"/>
+      <stop offset="85%" stop-color="#0E1747" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0A1033" stop-opacity="0.48"/>
     </linearGradient>
 
-    <!-- Keycap bevel stroke -->
-    <linearGradient id="keycapBevel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#9bb6ff" stop-opacity="0.34"/>
-      <stop offset="45%" stop-color="#5870b8" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#070a14" stop-opacity="0.55"/>
+    <!-- Dark slate autocomplete input pill -->
+    <linearGradient id="pill-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#1D263E"/>
+      <stop offset="55%" stop-color="#141B2E"/>
+      <stop offset="100%" stop-color="#0D1220"/>
     </linearGradient>
 
-    <!-- Outer plate specular rim -->
-    <linearGradient id="plateRim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
-      <stop offset="28%" stop-color="#a3bcff" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.40"/>
+    <linearGradient id="pill-stroke" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#9DB6FF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#4B6BF0" stop-opacity="0.16"/>
     </linearGradient>
 
-    <!-- Subtle warm emoji glow behind the smile arc -->
-    <radialGradient id="warmGlow" cx="62%" cy="50%" r="32%">
-      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#19213a" stop-opacity="0"/>
+    <!-- Monospace : and s gradients -->
+    <linearGradient id="colon-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#B8CBFF"/>
+      <stop offset="100%" stop-color="#7B9BFF"/>
+    </linearGradient>
+
+    <linearGradient id="letter-grad" x1="0.4" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCE6FF"/>
+    </linearGradient>
+
+    <!-- Sunny gold emoji inside die-cut sticker tile -->
+    <radialGradient id="emoji-grad" cx="0.35" cy="0.26" r="0.74">
+      <stop offset="0%" stop-color="#FFF48C"/>
+      <stop offset="34%" stop-color="#FFDA38"/>
+      <stop offset="72%" stop-color="#FFB703"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
     </radialGradient>
 
-    <!-- Crisp porcelain-white colon dot gradient -->
-    <radialGradient id="dotGrad" cx="35%" cy="28%" r="72%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="58%" stop-color="#e8efff"/>
-      <stop offset="100%" stop-color="#b8caf5"/>
-    </radialGradient>
-
-    <linearGradient id="dotRim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.80"/>
-      <stop offset="100%" stop-color="#7c93cc" stop-opacity="0.25"/>
+    <linearGradient id="sticker-sheen" x1="0.2" y1="0" x2="0.72" y2="0.86">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.44"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
 
-    <!-- Warm emoji-gold smile arc gradient -->
-    <linearGradient id="goldArcGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffe878"/>
-      <stop offset="46%" stop-color="#fbbf24"/>
-      <stop offset="100%" stop-color="#e5840a"/>
+    <linearGradient id="tongue-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#FDBA74"/>
+      <stop offset="100%" stop-color="#FB923C"/>
     </linearGradient>
 
-    <!-- Subtle specular ribbon along the gold smile arc -->
-    <linearGradient id="goldHighlight" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.72"/>
-      <stop offset="55%" stop-color="#fffbeb" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#fffbeb" stop-opacity="0"/>
-    </linearGradient>
+    <clipPath id="inner-tile-clip">
+      <rect x="504" y="348" width="328" height="328" rx="84" ry="84"/>
+    </clipPath>
+
+    <clipPath id="mouth-clip">
+      <path d="M 584,518 C 584,510 590,506 600,506 L 736,506 C 746,506 752,510 752,518 C 752,573 714,610 668,610 C 622,610 584,573 584,518 Z"/>
+    </clipPath>
   </defs>
 
-  <!-- Separate solid shadow behind macOS squircle plate -->
-  <use href="#squircle" transform="translate(0, 18)" fill="#050814" fill-opacity="0.46" filter="url(#plateShadowBlur)"/>
+  <!-- Separate-layer soft squircle drop shadow (pure SVG transforms, zero filters) -->
+  <use href="#squircle" fill="#0A1033" fill-opacity="0.03" transform="translate(0 26)"/>
+  <use href="#squircle" fill="#0A1033" fill-opacity="0.05" transform="translate(0 19)"/>
+  <use href="#squircle" fill="#0A1033" fill-opacity="0.08" transform="translate(0 12)"/>
+  <use href="#squircle" fill="#0A1033" fill-opacity="0.11" transform="translate(0 6)"/>
 
-  <!-- macOS squircle plate (unfiltered for smooth gradients) -->
-  <use href="#squircle" fill="url(#plateGrad)"/>
-  <use href="#squircle" fill="url(#cobaltSheen)"/>
+  <!-- Base cobalt squircle -->
+  <use href="#squircle" fill="url(#bg-grad)"/>
 
-  <!-- Tactile keycap dish -->
-  <path d="M 366 156 H 658 C 792 156, 856 220, 856 354 V 646 C 856 780, 792 844, 658 844 H 366 C 232 844, 168 780, 168 646 V 354 C 168 220, 232 156, 366 156 Z"
-        fill="url(#keycapGrad)" stroke="url(#keycapBevel)" stroke-width="3.5"/>
+  <g clip-path="url(#squircle-clip)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#bg-glow)"/>
 
-  <!-- Subtle warm ambient glow behind the smile arc -->
-  <circle cx="620" cy="500" r="250" fill="url(#warmGlow)"/>
+    <!-- Separate-layer soft shadow under dark input pill -->
+    <rect x="148" y="380" width="468" height="304" rx="92" ry="92" fill="#090F2E" fill-opacity="0.08"/>
+    <rect x="148" y="374" width="468" height="304" rx="92" ry="92" fill="#090F2E" fill-opacity="0.12"/>
+    <rect x="148" y="368" width="468" height="304" rx="92" ry="92" fill="#090F2E" fill-opacity="0.16"/>
 
-  <!-- Outer plate specular rim -->
-  <path d="M 335 101.5 H 689 C 852 101.5, 922.5 172, 922.5 335 V 689 C 922.5 852, 852 922.5, 689 922.5 H 335 C 172 922.5, 101.5 852, 101.5 689 V 335 C 101.5 172, 172 101.5, 335 101.5 Z"
-        fill="none" stroke="url(#plateRim)" stroke-width="3"/>
+    <!-- LEFT: Dark slate autocomplete input pill -->
+    <rect x="148" y="360" width="468" height="304" rx="92" ry="92"
+          fill="url(#pill-grad)" stroke="url(#pill-stroke)" stroke-width="5"/>
 
-  <!-- Separate solid shadow behind foreground :) mark -->
-  <g transform="translate(0, 16)" filter="url(#markShadowBlur)" opacity="0.54">
-    <circle cx="394" cy="378" r="80" fill="#050814"/>
-    <circle cx="394" cy="622" r="80" fill="#050814"/>
-    <path d="M 594 276 C 710 382, 710 618, 594 724" fill="none" stroke="#050814" stroke-width="86" stroke-linecap="round"/>
-  </g>
+    <!-- Bold lowercase monospace :s — true x-height (y=420) and baseline (y=604) shared with colon -->
+    <g>
+      <!-- Monospace colon (:) spanning exact x-height (420) to baseline (604) -->
+      <circle cx="224" cy="450" r="30" fill="url(#colon-grad)"/>
+      <circle cx="224" cy="574" r="30" fill="url(#colon-grad)"/>
 
-  <!-- Foreground :) mark: syntax colon (:) -> emoji smile ()) -->
-  <g>
-    <!-- Top colon dot -->
-    <circle cx="394" cy="378" r="80" fill="url(#dotGrad)" stroke="url(#dotRim)" stroke-width="2.5"/>
-    <!-- Bottom colon dot -->
-    <circle cx="394" cy="622" r="80" fill="url(#dotGrad)" stroke="url(#dotRim)" stroke-width="2.5"/>
+      <!-- True lowercase monospace s: outer top=420 (x-height), outer bottom=604 (baseline), compact wider proportions -->
+      <path d="M 418,461
+               C 406,444 389,439 364,439
+               C 326,439 306,452 306,474
+               C 306,496 328,505 365,512
+               C 403,519 424,528 424,550
+               C 424,573 403,585 365,585
+               C 336,585 316,577 304,561"
+            fill="none"
+            stroke="url(#letter-grad)"
+            stroke-width="38"
+            stroke-linecap="round"
+            stroke-linejoin="round"/>
+    </g>
 
-    <!-- Warm emoji-gold smile arc ) -->
-    <path d="M 594 276 C 710 382, 710 618, 594 724"
-          fill="none" stroke="url(#goldArcGrad)" stroke-width="86" stroke-linecap="round"/>
-    <!-- Subtle inner specular ribbon -->
-    <path d="M 588 282 C 694 382, 694 618, 588 718"
-          fill="none" stroke="url(#goldHighlight)" stroke-width="18" stroke-linecap="round"/>
+    <!-- RIGHT: Separate-layer soft shadow under tilted white-bordered emoji/sticker tile -->
+    <g transform="rotate(6 668 512)">
+      <rect x="466" y="340" width="388" height="388" rx="110" ry="110" fill="#090F2E" fill-opacity="0.08"/>
+      <rect x="470" y="334" width="384" height="384" rx="108" ry="108" fill="#090F2E" fill-opacity="0.13"/>
+      <rect x="473" y="328" width="384" height="384" rx="108" ry="108" fill="#090F2E" fill-opacity="0.18"/>
+
+      <!-- White die-cut sticker / media tile border -->
+      <rect x="476" y="320" width="384" height="384" rx="108" ry="108" fill="#FFFFFF"/>
+
+      <!-- Inner sunny-gold emoji fill -->
+      <rect x="504" y="348" width="328" height="328" rx="84" ry="84" fill="url(#emoji-grad)"/>
+
+      <!-- Top-left glossy vinyl sheen -->
+      <g clip-path="url(#inner-tile-clip)">
+        <ellipse cx="600" cy="396" rx="168" ry="98" transform="rotate(-20 600 396)" fill="url(#sticker-sheen)"/>
+      </g>
+
+      <!-- Soft cheek blushes -->
+      <ellipse cx="566" cy="494" rx="25" ry="14" fill="#F97316" fill-opacity="0.25"/>
+      <ellipse cx="770" cy="494" rx="25" ry="14" fill="#F97316" fill-opacity="0.25"/>
+
+      <!-- Joyful ^ ^ laughing eyes -->
+      <path d="M 566,466 C 576,431 618,431 628,466"
+            fill="none" stroke="#3B2314" stroke-width="23" stroke-linecap="round"/>
+      <path d="M 708,466 C 718,431 760,431 770,466"
+            fill="none" stroke="#3B2314" stroke-width="23" stroke-linecap="round"/>
+
+      <!-- Cheerful open laugh mouth with warm peach tongue -->
+      <path d="M 584,518 C 584,510 590,506 600,506 L 736,506 C 746,506 752,510 752,518 C 752,573 714,610 668,610 C 622,610 584,573 584,518 Z"
+            fill="#3B2314"/>
+      <g clip-path="url(#mouth-clip)">
+        <ellipse cx="668" cy="602" rx="62" ry="37" fill="url(#tongue-grad)"/>
+      </g>
+    </g>
+
+    <!-- Crisp top inner rim highlight -->
+    <use href="#squircle" fill="none" stroke="url(#rim-grad)" stroke-width="6"/>
   </g>
 </svg>

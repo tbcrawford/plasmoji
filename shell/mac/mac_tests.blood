@@ -45,8 +45,8 @@ test "the menu bar item says when it is waiting or paused" {
     assert look(true, true, false).title == "!"
     assert look(true, true, true).title == "!"
     assert look(true, false, true).title == "⏸"
-    assert look(false, false, false).title == ":)"
-    assert look(false, true, false).title == ":)!"
+    assert look(false, false, false).title == ":s"
+    assert look(false, true, false).title == ":s!"
     assert look(true, true, false).tip.contains("Accessibility")
 }
 

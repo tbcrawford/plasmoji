@@ -29,7 +29,7 @@ Emoji glyphs inside controls (skin-tone segments) use
 ## Colors
 
 The palette matches the app icon (`assets/icon.svg`): dark slate, cobalt,
-and the gold of the smile. The functions are in `browse/view.blood`. Never use
+and the light blue of its colon. The functions are in `browse/view.blood`. Never use
 `ui.Theme.dark()`: it is neutral grey, with a red accent. Text on any of these
 backgrounds has a contrast of at least 4.5:1.
 
@@ -47,7 +47,7 @@ backgrounds has a contrast of at least 4.5:1.
 | `primary()` | `#344ec4` | primary button; 12% white when hovered |
 | `good()` | `#34d399` | "Watching", permission granted |
 | `warn()` | `#fbbf24` | "Needs permission", errors in a form |
-| `gold()` | `#fbbf24` | the smile of the mark |
+| `colon()` | `#9ab3ff` | the colon of the mark |
 
 A field sets no text color, because its hint would then have it too.
 
@@ -94,8 +94,8 @@ the switch. Border 1pt everywhere; selected segment 1.5pt accent.
 UI iconography is **Lucide** (ISC license; SVG sources in
 `browse/icons/src/`), inked to text color; selected/active states
 use white or accent. Emoji are content, not iconography: category
-chips and tiles keep them. The app's own mark, `:)`, is `brand_mark`:
-white dots and a gold smile, only next to the app's name. App icons are the
+chips and tiles keep them. The app's own mark, `:s`, is `brand_mark`:
+a light blue colon and a white letter, only next to the app's name. App icons are the
 apps' own bundle icons.
 
 ## Icon rendering (proven mechanisms — do not improvise)
