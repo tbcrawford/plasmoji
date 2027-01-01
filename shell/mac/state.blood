@@ -17,6 +17,8 @@ pub struct Mac {
 
     tap: Option<Obj> = .None
     trigger: str = ""
+    /// The modifiers that make Space open the window; 0 is none.
+    hotkey: u64 = 0
     inserting: bool = false
     /// Which keys wait, and why: see keys.blood.
     undecided: bool = false

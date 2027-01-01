@@ -28,6 +28,7 @@ pub layer LinuxShell: shortcode_shell.Shell needs { Native } {
     fn init() -> i32 { Native.init() }
     /// linux.c never holds a key back because of it.
     fn set_trigger(character: str) {}
+    fn set_hotkey(mods: u64) {}
     fn next_event(timeout_ms: i32) -> str {
         let buf: Vec<u8> = Vec.filled(4096, 0u8)
         let len = Native.next_event(timeout_ms, mut buf)

@@ -74,6 +74,27 @@ priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             switch(mut v, st, "fuzzy", "Fuzzy matching", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
         }
+        // Linux desktops have a setting of their own for this.
+        if is_macos() {
+            divider(mut v, st, "div-hotkey")
+            hotkey_setting(s, mut v, st)
+        }
+    }
+}
+
+priv fn hotkey_setting(s: State, mut v: ui.View<Msg>, st: Styles) {
+    v.col("hotkey-row", ui.Box { gap: SPACE_SM }) { mut v =>
+        v.col("hotkey-words", ui.Box { gap: 1.0 }) { mut v =>
+            v.text("hotkey-label", "Keyboard shortcut", st.body)
+            v.text("hotkey-hint", "Opens this window from any app, ready to search", st.small)
+        }
+        let now = s.cfg.hotkey
+        segmented(mut v, st, "hotkeys", [
+            ("Off", now == .Off, Msg.SetHotkey(.Off)),
+            ("⌃⇧ Space", now == .ControlShiftSpace, Msg.SetHotkey(.ControlShiftSpace)),
+            ("⌥⇧ Space", now == .OptionShiftSpace, Msg.SetHotkey(.OptionShiftSpace)),
+            ("⇧⌘ Space", now == .ShiftCommandSpace, Msg.SetHotkey(.ShiftCommandSpace)),
+        ])
     }
 }
 

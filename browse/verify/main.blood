@@ -190,13 +190,17 @@ priv fn take_step(
             send(mut state, mut scene, ui.Input.Focus { id })
             send(mut state, mut scene, ui.Input.Commit { text: text.clone() })
         }
+        .Keys(text) => send(mut state, mut scene, ui.Input.Commit { text: text.clone() })
+        .Front(tab) => {
+            std.sys.write_text(std.path.join(dir, "tab-request.txt"), "$tab\n")
+                ?? return "could not write tab-request.txt"
+            deliver(mut state, mut scene, shortcode_browse.Msg.WindowChanged(true))
+        }
         .Scroll(dy) => scroll(dy, mut state, mut scene)
         .Wait(seconds) => {
             for _i in 0..seconds {
                 now += 1_000_000_000
-                let sink = ui.dispatch_prepare(mut scene)
-                shortcode_browse.on(mut state, shortcode_browse.Msg.Tick, mut sink)
-                ui.dispatch_enqueue(mut scene, move sink)
+                deliver(mut state, mut scene, shortcode_browse.Msg.Tick)
                 send(mut state, mut scene, ui.Input.Tick { now_ns: now })
                 frame(state, mut scene, mut shell)
             }
@@ -273,6 +277,25 @@ priv fn send(
     move input: ui.Input,
 ) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock } {
     let (driver, pump) = ui.engine.InputDriver.begin_input(mut scene, input, 0u64)
+    drive(mut state, mut scene, move driver, move pump)
+}
+
+/// The same for a message that no input caused.
+priv fn deliver(
+    mut state: shortcode_browse.State,
+    mut scene: ui.Scene<shortcode_browse.Msg>,
+    move msg: shortcode_browse.Msg,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock } {
+    let driver = ui.engine.InputDriver.for_dispatch(0)
+    drive(mut state, mut scene, move driver, .On { msg })
+}
+
+priv fn drive(
+    mut state: shortcode_browse.State,
+    mut scene: ui.Scene<shortcode_browse.Msg>,
+    move driver: ui.engine.InputDriver,
+    move pump: ui.engine.Pump<shortcode_browse.Msg>,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock } {
     let done = false
     defer { if !done { driver.abort(mut scene) } }
     loop {

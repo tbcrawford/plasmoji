@@ -19,8 +19,7 @@ pub fn main() -> u8 {
             while !r.should_exit() {
                 clean = false
                 r.sh.clear()
-                r.sh.window(ui.app.MAIN, "Shortcode", WINDOW_W, WINDOW_H)
-                r.sh.every("heartbeat", std.time.seconds(1), Msg.Tick)
+                declare(mut r.sh)
                 r.reconcile_windows()
                 if !opened {
                     if !r.is_open(ui.app.MAIN) { clean = true; return 2u8 }
@@ -55,8 +54,10 @@ pub fn main() -> u8 {
                             on(mut s, move msg, mut sink)
                             pump = r.end_on_any(slot, move sink)
                         }
-                        .ShellChange { .. } => {
-                            pump = .Done
+                        .ShellChange { slot, info } => {
+                            r.sh.begin_change_probe(r.slot_id(slot), info)
+                            declare(mut r.sh)
+                            pump = r.finish_shell_change(slot, info)
                         }
                     }
                 }
@@ -65,4 +66,11 @@ pub fn main() -> u8 {
             0u8
         }
     }
+}
+
+/// The one window, and what it wants to hear about.
+priv fn declare(mut sh: ui.app.Shell<ui.app.Main, Msg>) {
+    sh.window(ui.app.MAIN, "Shortcode", WINDOW_W, WINDOW_H)
+    sh.on_change(|info| Msg.WindowChanged(info.focused))
+    sh.every("heartbeat", std.time.seconds(1), Msg.Tick)
 }

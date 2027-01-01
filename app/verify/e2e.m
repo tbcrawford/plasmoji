@@ -1,6 +1,6 @@
 /* Types at the real daemon and reads what comes out (`./tool e2e`).
  *
- *   shortcode-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|refusal
+ *   shortcode-e2e DAEMON CONFIG_DIR typing|inserting|fast|settings|hotkey|refusal
  *
  * Each group has its own process, daemon and settings folder, so they
  * can run at the same time.
@@ -24,6 +24,7 @@ static NSString *gDaemon = nil;
 static NSString *gConfig = nil;
 static int gFailures = 0;
 static int gPasses = 0;
+static int gChords = 0; /* Control-Shift-Space that reached this app */
 
 @interface QuietTextView : NSTextView
 @end
@@ -40,7 +41,10 @@ static int gPasses = 0;
 
 @implementation TargetApp
 - (void)sendEvent:(NSEvent *)event {
-    if (event.type == NSEventTypeKeyDown) {
+    if (event.type == NSEventTypeKeyDown && event.keyCode == kVK_Space &&
+        (event.modifierFlags & NSEventModifierFlagControl) != 0) {
+        gChords++;
+    } else if (event.type == NSEventTypeKeyDown) {
         [gText interpretKeyEvents:@[event]];
     } else if (event.type != NSEventTypeKeyUp) {
         [super sendEvent:event];
@@ -82,6 +86,16 @@ static void Key(CGKeyCode code, UniChar character) {
         CGEventPostToPid(getpid(), event);
         CFRelease(event);
     }
+}
+
+static void Chord(void) {
+    for (int down = 1; down >= 0; down--) {
+        CGEventRef event = CGEventCreateKeyboardEvent(NULL, kVK_Space, down);
+        CGEventSetFlags(event, kCGEventFlagMaskControl | kCGEventFlagMaskShift);
+        CGEventPostToPid(getpid(), event);
+        CFRelease(event);
+    }
+    Pump(0.3);
 }
 
 /* Whether Type posts all keys at once, as a very fast typist, a text expander
@@ -381,6 +395,45 @@ static void RunSettings(void) {
     Expect(@"a new snippet", @";later;", @"added while running");
 }
 
+/* What the daemon asked the window for since the last call, or "". */
+static NSString *TabRequest(void) {
+    NSString *path = ConfigPath(@"tab-request.txt");
+    NSString *tab = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+    [NSFileManager.defaultManager removeItemAtPath:path error:NULL];
+    return [tab ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.newlineCharacterSet];
+}
+
+static void ExpectChord(NSString *what, BOOL opens) {
+    int before = gChords;
+    Chord();
+    NSString *tab = TabRequest();
+    int reached = gChords - before;
+    Report([tab isEqualToString:opens ? @"emoji" : @""] && reached == (opens ? 0 : 1), what,
+           [NSString stringWithFormat:@"tab asked for \"%@\", %d reached the app", tab, reached]);
+}
+
+static void RunHotkey(void) {
+    ExpectChord(@"without a hotkey the keys are the app's", NO);
+    if (!ChangeSettings(@"trigger = :\nexclusions = none\nhotkey = control-shift-space\n")) {
+        Report(NO, @"settings are reread", @"no sign of it within 6 s");
+        return;
+    }
+    gText.string = @"";
+    Type(@" :smi");
+    Pump(0.12);
+    ExpectChord(@"the hotkey opens the window, and the app does not get it", YES);
+    Type(@"↵");
+    PumpUntil(1.5, ^{ return [gText.string isEqualToString:@" :smi\n"]; });
+    Report([gText.string isEqualToString:@" :smi\n"], @"it closed the popup, so Enter is the app's",
+           Visible(gText.string));
+    Expect(@"typing goes on as before", @":smile:", @"😄");
+    if (!ChangeSettings(@"trigger = :\nexclude_app = shortcode.target\nhotkey = control-shift-space\n")) {
+        Report(NO, @"settings are reread again", @"no sign of it within 6 s");
+        return;
+    }
+    ExpectChord(@"the hotkey works in an excluded app too", YES);
+}
+
 /* Starts a daemon that watches only this process, runs `cases`, stops it. */
 static void WithDaemon(void (*cases)(void)) {
     NSTask *daemon = Daemon([NSString stringWithFormat:@"%d", getpid()], NO);
@@ -404,7 +457,7 @@ static void WithDaemon(void (*cases)(void)) {
 int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *group = argc == 4 ? @(argv[3]) : @"";
-        if (![@[@"typing", @"inserting", @"fast", @"settings", @"refusal"] containsObject:group]) {
+        if (![@[@"typing", @"inserting", @"fast", @"settings", @"hotkey", @"refusal"] containsObject:group]) {
             fprintf(stderr, "run this through ./tool e2e\n");
             return 2;
         }
@@ -440,6 +493,7 @@ int main(int argc, char **argv) {
             WithDaemon([group isEqualToString:@"typing"]      ? RunTyping
                        : [group isEqualToString:@"inserting"] ? RunInserting
                        : [group isEqualToString:@"fast"]      ? RunFast
+                       : [group isEqualToString:@"hotkey"]    ? RunHotkey
                                                               : RunSettings);
         }
         if (gFailures > 0 && Skip()) {

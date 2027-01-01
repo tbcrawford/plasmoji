@@ -48,6 +48,8 @@ pub struct State {
     query: str
     category: str
     copied: str
+    /// The search field takes the keys as soon as it is there.
+    wants_search: bool
     // Settings tab form fields
     trigger_custom: str
     exclude_add: str
@@ -78,6 +80,8 @@ pub struct State {
 
 pub enum Msg {
     Tick
+    /// The window was resized, or came to the front (true) or left it.
+    WindowChanged(bool)
     ShowTab(Tab)
     // Emoji tab
     SetQuery(str)
@@ -89,6 +93,7 @@ pub enum Msg {
     ApplyTriggerCustom
     SetSkinTone(u64)
     SetFuzzy(bool)
+    SetHotkey(shortcode_core.Hotkey)
     SetExcludeAdd(str)
     AddExclusion
     RemoveExclusion(u64)
@@ -149,6 +154,7 @@ pub fn load_state_in(move dir: str) -> State
         query: "",
         category: "",
         copied: "",
+        wants_search: tab == Tab.Emoji,
         trigger_custom: "",
         exclude_add: "",
         installed_apps: [],

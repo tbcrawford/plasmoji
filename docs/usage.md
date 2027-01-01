@@ -27,7 +27,7 @@ What you use often moves up.
 
 ## The window
 
-Choose **Open Shortcode…** in the menu bar.
+Choose **Open Shortcode…** in the menu bar, or press the [keyboard shortcut](settings.md#typing) if you turned one on. You can type a search at once.
 
 | Tab | What it is for |
 |---|---|
@@ -77,6 +77,7 @@ Accessibility lets an app see what you type, so here is what Shortcode does with
 - **Looks for emoji names.** It remembers the letters after a `:` until you insert an emoji or type something else. It does not store what you type.
 - **Finds the text cursor**, to put the popup next to it.
 - **Inserts the emoji** as if you typed it. For an image or GIF it uses the clipboard and <kbd>⌘V</kbd>, then puts back what you had copied.
+- **Takes the keyboard shortcut**, if you turned one on, to open its window.
 - **Stays out of password fields.** While macOS protects a field, Shortcode ignores every key.
 
 It keeps your settings and a count per shortcode in `~/Library/Application Support/Shortcode`. It has no code that uses the network.

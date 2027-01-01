@@ -22,10 +22,14 @@ pub enum Step {
     Click(str)
     /// Focus the field at a key path, then type into it.
     Type(str, str)
+    /// Type into whatever has the focus.
+    Keys(str)
     /// Scroll the content down by points.
     Scroll(f32)
     /// Let time pass, one second at a time.
     Wait(u64)
+    /// The daemon asks for a tab and brings the window to the front.
+    Front(str)
     /// The daemon rewrites its status file.
     Status(str)
 }
@@ -149,6 +153,12 @@ priv fn emoji_scenarios(mut all: Vec<Scenario>) {
     all.push(at("emoji-copied", "Banner after a tile was clicked", .Used, .Emoji, [
         .Click("content/grid-scroll/grid/tile0"),
     ]))
+    all.push(at("emoji-hotkey", "Opened with the hotkey while another tab and a search were open, then typed in", .Used, .Emoji, [
+        .Type("content/search-row/search", "launch"),
+        .Click("sidebar/nav-Stats"),
+        .Front("emoji"),
+        .Keys("rock"),
+    ]))
     all.push(at("emoji-people", "A category with long names", .Used, .Emoji, [
         .Click("content/chips0/chip-People & Body"),
     ]))
@@ -183,6 +193,9 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
     all.push(at("settings-changed", "Settings after a new trigger and fuzzy matching off", .Used, .Settings, [
         .Click("${SECTIONS}/typing/card/trigger-row/triggers/triggers-1"),
         .Click("${SECTIONS}/typing/card/fuzzy-row/fuzzy"),
+    ]))
+    all.push(at("settings-hotkey", "A hotkey chosen", .Fresh, .Settings, [
+        .Click("${SECTIONS}/typing/card/hotkey-row/hotkeys/hotkeys-2"),
     ]))
     all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
         .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),

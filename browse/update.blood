@@ -13,12 +13,11 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.usage = shortcode_core.stats_parse(
                 std.sys.Fs.read_text(std.path.join(s.dir, "stats.txt")) ?? "",
             )
-            match take_tab_request(s.dir.clone()) {
-                .Some(tab) => s.tab = tab
-                .None => {}
-            }
+            answer_tab_request(mut s)
             cmds.after(std.time.seconds(1), Msg.Tick)
         }
+        // Before the next tick, so that the first letter is not lost.
+        .WindowChanged(in_front) => if in_front { answer_tab_request(mut s) }
         .ShowTab(tab) => {
             s.tab = tab
             s.copied = ""
@@ -81,6 +80,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .SetFuzzy(on) => {
             s.cfg.fuzzy = on
+            save_config(mut s)
+        }
+        .SetHotkey(hotkey) => {
+            s.cfg.hotkey = hotkey
             save_config(mut s)
         }
         .SetExcludeAdd(text) => s.exclude_add = text
@@ -167,11 +170,32 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             s.tab = Tab.Emoji
         }
     }
+    if s.wants_search && s.tab == Tab.Emoji {
+        s.wants_search = false
+        cmds.focus(ui.key("root").child("content").child("search-row").child("search"))
+    }
     // The first interaction starts the once-a-second heartbeat that
     // keeps permission status, stats, and tab requests live.
     if !s.ticking {
         s.ticking = true
         cmds.after(std.time.seconds(1), Msg.Tick)
+    }
+}
+
+/// The tab the daemon asks for. The Emoji tab starts with an empty search,
+/// ready to type in.
+priv fn answer_tab_request(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let .Some(tab) = take_tab_request(s.dir) else { return }
+    s.tab = tab
+    s.picker_open = false
+    match tab {
+        .Emoji => {
+            s.query = ""
+            s.copied = ""
+            s.wants_search = true
+        }
+        .Settings => ensure_apps(mut s)
+        _ => {}
     }
 }
 

@@ -61,7 +61,7 @@ The matches you use most move up the list. To start with, Shortcode is paused in
 
 ## More than a popup
 
-Choose **Open Shortcode…** from the keycap in the menu bar to browse all 1,870 emoji, or search by name or keyword. Click one to copy it.
+Choose **Open Shortcode…** from the keycap in the menu bar to browse all 1,870 emoji, or search by name or keyword. You can also turn on a [keyboard shortcut](docs/settings.md#typing) that opens it from any app. Click one to copy it.
 
 <p align="center"><img src="docs/assets/emoji.png" alt="The Emoji tab: a search field, categories, and the emoji you use most" width="680" /></p>
 

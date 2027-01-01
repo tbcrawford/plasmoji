@@ -13,6 +13,9 @@ Choose **Settings…** in the menu bar. Changes are saved at once and work withi
 | Trigger | The character that starts a shortcode: `:`, `;`, `.`, `/`, or one of your own under **Other** |
 | Skin tone | For every emoji that has one |
 | Fuzzy matching | Finds an emoji in spite of a typo; on by default |
+| Keyboard shortcut | Opens the window from any app: <kbd>⌃</kbd><kbd>⇧</kbd><kbd>Space</kbd>, <kbd>⌥</kbd><kbd>⇧</kbd><kbd>Space</kbd> or <kbd>⇧</kbd><kbd>⌘</kbd><kbd>Space</kbd>; off by default |
+
+While a keyboard shortcut is on, no other app gets those keys. It works in paused apps too.
 
 ## Pause in apps
 

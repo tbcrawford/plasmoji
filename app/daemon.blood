@@ -109,7 +109,7 @@ pub fn daemon() -> u8
     write_status(p, "granted")
     out("Shortcode is running. Type :smile: anywhere.\n")
     let trigger = shortcode_core.trigger_new(cfg.trigger_char)
-    shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
+    watch_for(cfg)
     let hits: Vec<shortcode_core.Hit> = []
     let frontmost = shortcode_shell.Shell.frontmost_app()
     let idle_ticks: u64 = 0
@@ -128,8 +128,7 @@ pub fn daemon() -> u8
                     cfg = fresh.0
                     entries = all_entries(cfg)
                     trigger.trigger_char = cfg.trigger_char
-                    let character = shortcode_core.encode_codepoint(cfg.trigger_char)
-                    shortcode_shell.Shell.set_trigger(character)
+                    watch_for(cfg)
                 }
             }
             continue
@@ -167,6 +166,12 @@ pub fn daemon() -> u8
                         }
                     }
                 }
+            }
+            "hotkey" => {
+                if cancel_trigger(mut trigger) {
+                    shortcode_shell.Shell.hide_popup()
+                }
+                let _ = handle_menu(p, .OpenWindow)
             }
             "app" => {
                 frontmost = parts.get_cloned(1) ?? ""
@@ -223,6 +228,12 @@ pub fn daemon() -> u8
             _ => {}
         }
     }
+}
+
+/// Tells the shell which keys the settings give a meaning.
+priv fn watch_for(cfg: shortcode_core.Config) needs { shortcode_shell.Shell } {
+    shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
+    shortcode_shell.Shell.set_hotkey(shortcode_core.hotkey_mods(cfg.hotkey))
 }
 
 /// Menu actions that don't touch daemon state. Returns true on quit

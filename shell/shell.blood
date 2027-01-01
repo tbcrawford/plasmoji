@@ -17,6 +17,10 @@ pub service Shell {
     /// The character that starts and ends a shortcode. Keys typed after it can
     /// have to wait until the daemon has handled it.
     fn set_trigger(character: str)
+    /// Space with exactly these modifiers (as in `key`) opens the window from
+    /// any app, also while paused, and no app gets it. 0 is none. Linux has
+    /// none: the desktop can start the window itself.
+    fn set_hotkey(mods: u64)
     /// Wait for one event; "" when there is none in time. Tab-separated:
     ///   key <name> <mods>   name: the character typed, or backspace, enter,
     ///                       tab, escape, up, down or other
@@ -24,6 +28,7 @@ pub service Shell {
     ///   menu <item>         browse, settings, pause, resume or quit
     ///   click <index>       a popup row
     ///   app <id>            the frontmost app changed (bundle id, WM_CLASS)
+    ///   hotkey              the keys of set_hotkey
     ///   quit                the daemon should exit
     fn next_event(timeout_ms: i32) -> str
     /// Show or update the popup at the text caret, or at the mouse when the

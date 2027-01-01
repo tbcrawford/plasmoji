@@ -24,7 +24,9 @@ priv const HELD: i64 = 0x504C41534D4F4A4A
 
 priv const USER_DATA: u32 = 42 // kCGEventSourceUserData
 priv const KEYCODE: u32 = 9 // kCGKeyboardEventKeycode
+priv const AUTOREPEAT: u32 = 8 // kCGKeyboardEventAutorepeat
 priv const KEY_DOWN: u32 = 10
+priv const SPACE: i64 = 49 // kVK_Space
 priv const COMMAND: u64 = 1 << 20
 
 /// A held key that was sent again and has not come back to the tap yet.
@@ -121,8 +123,21 @@ pub fn on_key(proxy: Option<std.ffi.Ptr<u8>>, kind: u32, event: Obj, ctx: std.ff
     if kind != KEY_DOWN || Cocoa.event_field(event, USER_DATA) == OURS { return .Some(event) }
     let is_back = end_replay(cell, event)
     // Password fields: never look, never report.
-    if paused || Cocoa.secure_input() != 0 { return .Some(event) }
+    if Cocoa.secure_input() != 0 { return .Some(event) }
+    if take_hotkey(cell, event) { return .None }
+    if paused { return .Some(event) }
     if take_key(cell, event, is_back) { .None } else { .Some(event) }
+}
+
+/// Reports the hotkey, once for as long as it is held down. True when this is
+/// it, so that no app gets it.
+priv fn take_hotkey(cell: u64, event: Obj) -> bool needs { Cocoa } {
+    let hotkey = read<u64>(cell) { m => m.hotkey }
+    let is_it = hotkey != 0
+        && Cocoa.event_field(event, KEYCODE) == SPACE
+        && modifiers(Cocoa.event_flags(event)) == hotkey
+    if is_it && Cocoa.event_field(event, AUTOREPEAT) == 0 { enqueue(cell, "hotkey") }
+    is_it
 }
 
 /// Whether this is the held key that `resume` sent, now without our mark.
