@@ -8,8 +8,6 @@ priv fn icon_pt(x: f32, y: f32, k: f32) -> ui.canvas.Pt {
     ui.canvas.Pt.new(x * k, y * k)
 }
 
-/// Paint the named Lucide icon into a size x size canvas box.
-/// Unknown names paint nothing (callers use known names only).
 pub fn paint_lucide_icon(
     mut c: ui.canvas.Ctx,
     name: str,

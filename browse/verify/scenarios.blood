@@ -4,37 +4,23 @@ namespace shortcode_browse.verify
 // from its own settings folder and gets there by real input, so a
 // control that cannot be reached fails the scenario.
 
-/// The settings folder a scenario starts from.
 @derive(Copy, Eq)
 pub enum Folder {
-    /// Set up, but nothing used or changed yet.
     Fresh
-    /// Customs, exclusions, a skin tone and some usage.
     Used
-    /// Never opened before: no onboarded marker.
     FirstRun
-    /// Two emoji packs, and an image shortcode of your own.
     Packs
-    /// Everyday use, for the pictures in the README.
     Showcase
 }
 
 pub enum Step {
-    /// Activate the control at a `/`-separated key path under the root.
     Click(str)
-    /// Focus the field at a key path, then type into it.
     Type(str, str)
-    /// What the next file dialog answers.
     Choose(str)
-    /// Type into whatever has the focus.
     Keys(str)
-    /// Scroll the content down by points.
     Scroll(f32)
-    /// Let time pass, one second at a time.
     Wait(u64)
-    /// The daemon asks for a tab and brings the window to the front.
     Front(str)
-    /// The daemon rewrites its status file.
     Status(str)
 }
 
@@ -43,7 +29,6 @@ pub struct Scenario {
     about: str
     folder: Folder
     tab: shortcode_browse.Tab
-    /// The daemon's `accessibility=` value; empty for no status file.
     status: str
     w: f32
     h: f32
@@ -222,7 +207,6 @@ priv fn settings_scenarios(mut all: Vec<Scenario>) {
     all.push(at("settings-dark-tone", "The darkest skin tone chosen: it must be easy to see", .Fresh, .Settings, [
         .Click("${SECTIONS}/typing/card/skin-row/skins/skins-5"),
     ]))
-    // Linux has no such controls.
     if shortcode_browse.is_macos() {
         all.push(at("settings-hotkey", "A hotkey chosen", .Fresh, .Settings, [
             .Click("${SECTIONS}/typing/card/hotkey-row/hotkeys/hotkeys-2"),
@@ -322,7 +306,6 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
     all.push(with_status(at("setup-first-run", "First run, no daemon seen", .FirstRun, .Setup, []), ""))
     all.push(with_status(at("setup-first-run-waiting", "First run, permission not granted", .FirstRun, .Setup, []), "waiting"))
     all.push(at("setup-first-run-granted", "First run, permission granted: Get started", .FirstRun, .Setup, []))
-    // Only macOS asks for a permission.
     if shortcode_browse.is_macos() {
         all.push(with_status(at("setup-grant-untouched", "First run: permission granted 3 s ago while the window sat untouched", .FirstRun, .Setup, [
             .Status("granted"),
@@ -349,9 +332,7 @@ priv fn setup_scenarios(mut all: Vec<Scenario>) {
     all.push(sized(at("setup-wide", "Setup at 1100x800", .Used, .Setup, []), WIDE_W, WIDE_H))
 }
 
-/// `./tool media` frames these for the README.
 priv fn showcase_scenarios(mut all: Vec<Scenario>) {
-    // Each as high as what it shows.
     all.push(showcase("readme-emoji", "README: the Emoji tab", .Emoji, 560.0))
     all.push(showcase("readme-stats", "The Stats tab, for docs/usage.md", .Stats, 524.0))
     all.push(showcase("readme-settings", "README: the Settings tab", .Settings, 906.0))

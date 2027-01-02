@@ -11,59 +11,42 @@ pub enum Tab {
     Setup
 }
 
-/// Whether type-anywhere is actually live, as reported by the daemon.
 @derive(Copy, Eq)
 pub enum Permission {
-    /// Daemon is watching the keyboard.
     Granted
-    /// macOS Accessibility not granted yet; daemon is waiting.
     Waiting
-    /// No usable session (native Wayland); picker-only mode.
     Unavailable
-    /// No daemon status yet (daemon not running, or first launch).
     Unknown
 }
 
-/// What a custom entry inserts.
 @derive(Copy, Eq)
 pub enum CustomKind {
     Text
     Image
 }
 
-/// `cfg` is the source of truth for settings: every change is saved at once.
 pub struct State {
     tab: Tab
     cfg: shortcode_core.Config
     entries: Vec<shortcode_core.Entry>
     usage: Map<str, u64>
-    // Emoji tab
     query: str
     category: str
-    /// What the grid shows now, and what it says above it.
     hits: Vec<shortcode_core.Hit>
     heading: str
-    /// By path; None is a file that is no picture.
     pictures: Map<str, Option<Picture>>
-    /// What the last click did, in a sentence.
     copied: str
     copy_failed: bool
-    /// The search field takes the keys as soon as it is there.
     wants_search: bool
-    // Settings tab form fields
     trigger_custom: str
     exclude_add: str
-    // Excluded-apps picker (installed apps scanned lazily, once)
     installed_apps: Vec<InstalledApp>
     apps_loaded: bool
     picker_open: bool
     picker_query: str
     manual_open: bool
-    /// How many pictures each of `cfg.packs` has.
     pack_sizes: Vec<u64>
-    /// The pack someone asked to remove, until they confirm it.
     pack_removing: str
-    /// How the last import went.
     pack_note: str
     pack_error: str
     site_form_open: bool
@@ -73,31 +56,25 @@ pub struct State {
     custom_kind: CustomKind
     custom_alias: str
     custom_value: str
-    /// The local time, for the preview of a snippet with a date in it.
     now: std.time.DateTime
     form_error: str
     saved_note: str
-    // Setup tab, refreshed from the daemon's status file
     permission: Permission
     daemon_version: str
     onboarded: bool
     ticking: bool
     practice: str
-    // Files (all inside the per-user config directory)
     dir: str
     config_path: str
 }
 
 pub enum Msg {
     Tick
-    /// The window was resized, or came to the front (true) or left it.
     WindowChanged(bool)
     ShowTab(Tab)
-    // Emoji tab
     SetQuery(str)
     PickCategory(str)
     CopyHit(u64)
-    // Settings tab
     SetTrigger(u32)
     SetTriggerCustom(str)
     ApplyTriggerCustom
@@ -113,7 +90,6 @@ pub enum Msg {
     PickApp(str)
     ToggleManual
     ImportPack
-    /// Asks first.
     RemovePack(u64)
     ConfirmRemovePack
     KeepPack
@@ -125,12 +101,10 @@ pub enum Msg {
     SetCustomKind(CustomKind)
     SetCustomAlias(str)
     SetCustomValue(str)
-    /// Puts a placeholder at the end of the text.
     AddPlaceholder(str)
     AddCustom
     RemoveCustom(u64)
     EditCustom(u64)
-    // Setup tab
     OpenAccessibilitySettings
     RefreshStatus
     GetStarted
@@ -147,8 +121,6 @@ pub fn load_state() -> State
     load_state_in(move dir)
 }
 
-/// `load_state` from a given folder, so the verify harness can load one
-/// folder per scenario in a single process.
 pub fn load_state_in(move dir: str) -> State
     needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
 {
@@ -214,7 +186,6 @@ pub fn load_state_in(move dir: str) -> State
     move state
 }
 
-/// Built-ins plus the user's customs and packs, in dataset order.
 pub fn rebuild_entries(mut s: State) needs { std.sys.Fs } {
     let entries = shortcode_core.builtin_entries()
     for e in s.cfg.custom {
@@ -231,8 +202,6 @@ pub fn rebuild_entries(mut s: State) needs { std.sys.Fs } {
     s.entries = entries
 }
 
-/// Write a file via a sibling temporary file and atomic rename so
-/// polling processes never observe a truncated or half-written file.
 pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     let tmp = "${path}.tmp"
     try {
@@ -243,7 +212,6 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-/// There is no Save button: the daemon picks this up by itself.
 pub fn save_config(mut s: State) needs { std.sys.Fs } {
     write_atomic(s.config_path, shortcode_core.config_serialize(s.cfg))
     s.saved_note = "Saved — applies everywhere within a couple of seconds."
@@ -274,8 +242,6 @@ pub fn refresh_status(mut s: State) needs { std.sys.Fs } {
     }
 }
 
-/// The daemon drops a tab name in `tab-request.txt` when a menu item
-/// asks for a specific tab; whoever reads it first clears it.
 pub fn take_tab_request(dir: str) -> Option<Tab> needs { std.sys.Fs } {
     let path = std.path.join(dir, "tab-request.txt")
     let text = std.sys.Fs.read_text(path) ?? ""
@@ -292,7 +258,6 @@ pub fn take_tab_request(dir: str) -> Option<Tab> needs { std.sys.Fs } {
     }
 }
 
-/// Once, when names are first needed: the Emoji tab should not pay for it.
 pub fn ensure_apps(mut s: State)
     needs { std.sys.Fs, std.sys.Env, std.sys.Process }
 {

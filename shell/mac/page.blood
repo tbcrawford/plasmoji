@@ -4,12 +4,9 @@ namespace shortcode_shell.mac
 // be slow or wrong, so this stops after a moment and checks the type of all it
 // gets. Only the host of an address is ever read.
 
-/// In nanoseconds, for everything together: the keyboard waits for it.
 priv const PAGE_TIME: u64 = 150_000_000
-/// Elements between a text field and its window. Pages nest deeply.
 priv const PAGE_DEPTH: u64 = 60
 
-/// The host of the page that has the keyboard in an app, or "".
 priv fn typed_page(pid: i32) -> str needs { Cocoa } {
     if pid <= 0 { return "" }
     let until = Cocoa.uptime(8) + PAGE_TIME
@@ -50,7 +47,6 @@ priv fn is_text_field(role: str) -> bool {
     }
 }
 
-/// An attribute, when it arrives in time and is what it should be.
 priv fn ask(element: Obj, name: str, kind: u64, until: u64) -> Option<Obj> needs { Cocoa } {
     let now = Cocoa.uptime(8)
     if now >= until { return .None }

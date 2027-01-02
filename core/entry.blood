@@ -1,6 +1,5 @@
 namespace shortcode_core
 
-/// One pickable thing: a built-in emoji, or a user-defined shortcut/snippet/image.
 /// For custom entries `insert_text` (snippet) or `image_path` (gif/png to paste)
 /// is set and `emoji` is only what the popup shows.
 pub struct Entry {
@@ -13,7 +12,6 @@ pub struct Entry {
     pub custom: bool
     pub insert_text: str
     pub image_path: str
-    /// The pack it is from, or "".
     pub pack: str = ""
 }
 
@@ -46,7 +44,6 @@ priv fn split_csv(s: str) -> Vec<str> {
     }
 }
 
-/// The alias shown in the popup, e.g. `thumbsup` (first alias wins).
 pub fn primary_alias(e: Entry) -> str {
     e.aliases.get_cloned(0) ?? ""
 }
@@ -90,9 +87,7 @@ pub fn apply_skin_tone(e: Entry, tone: u64) -> str {
             out.push(encode_codepoint(c))
             out.push(modifier)
         } else if seen == 2 && c == 0xFE0F {
-            // drop VS16 right after the base
         } else if c >= 0x1F3FB && c <= 0x1F3FF {
-            // drop any existing modifier
         } else if prev_zwj && (c == 0x1F9D1 || c == 0x1F468 || c == 0x1F469) {
             out.push(encode_codepoint(c))
             out.push(modifier)

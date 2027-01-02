@@ -15,8 +15,6 @@ pub struct Paths {
     tab_request: str
 }
 
-/// Write a file via a sibling temporary file and atomic rename so
-/// polling processes never observe a truncated or half-written file.
 pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     let tmp = "${path}.tmp"
     try {
@@ -27,9 +25,6 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-/// Shortcode was called Plasmoji before 0.2.0. Take over that folder, with
-/// the settings, shortcodes and stats in it, unless this one is already there.
-/// The window does the same (browse/platform.blood), as either can start first.
 pub fn adopt_plasmoji_dir(dir: str) needs { std.sys.Fs } {
     let name = if std.os.target() is .MacOs { "Plasmoji" } else { "plasmoji" }
     let old = std.path.join(std.path.parent(dir) ?? "", name)
@@ -76,7 +71,6 @@ pub fn load_usage(p: Paths) -> Map<str, u64> needs { std.sys.Fs } {
     shortcode_core.stats_parse(std.sys.Fs.read_text(p.stats) ?? "")
 }
 
-/// Everything that can be inserted. A pack whose folder is gone adds nothing.
 pub fn all_entries(p: Paths, cfg: shortcode_core.Config) -> Vec<shortcode_core.Entry>
     needs { std.sys.Fs }
 {
@@ -96,9 +90,6 @@ pub fn is_onboarded(p: Paths) -> bool needs { std.sys.Fs } {
     std.sys.Fs.exists(p.onboarded) ?? false
 }
 
-/// Tell the window how type-anywhere is doing. Written on every state
-/// change and refreshed every couple of seconds while running, so the
-/// Setup tab's status is never stale for long.
 pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
     write_atomic(
         p.status,
@@ -106,19 +97,14 @@ pub fn write_status(p: Paths, accessibility: str) needs { std.sys.Fs } {
     )
 }
 
-/// On quit, withdraw the heartbeat so Setup honestly reports the
-/// daemon as not running instead of showing a stale "granted".
 pub fn clear_status(p: Paths) needs { std.sys.Fs } {
     std.sys.Fs.remove(p.status) ?? {}
 }
 
-/// Ask the window to land on a tab (emoji|stats|settings|setup),
-/// whether it is about to open or already open and polling.
 pub fn request_tab(p: Paths, tab: str) needs { std.sys.Fs } {
     write_atomic(p.tab_request, "${tab}\n")
 }
 
-/// A folder to try the move in: what Plasmoji left, and where it goes.
 priv struct Move { root: str, old: str, new: str }
 
 priv fn plasmoji_left(files: Vec<(str, str)>) -> Move

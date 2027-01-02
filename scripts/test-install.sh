@@ -32,7 +32,6 @@ test_macos() {
     install_into() {
         (SHORTCODE_INSTALL_DIR="$apps" install_macos --no-launch) >"$work/output" 2>&1
     }
-    # Its daemon, as a program that only sleeps.
     mkdir -p "$apps/Plasmoji.app/Contents/MacOS"
     echo old >"$apps/Plasmoji.app/mark"
     printf '#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n' |

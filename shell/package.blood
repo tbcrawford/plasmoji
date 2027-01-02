@@ -3,7 +3,6 @@ Package {
     version: "0.3.0"
     caps: [.Env, .Fs]
     ffi: Ffi {
-        // The macOS calls are declared once, in mac/cocoa.blood.
         symbols: ["*"]
         macos: Link {
             frameworks: ["AppKit", "Foundation", "ApplicationServices", "Carbon"]

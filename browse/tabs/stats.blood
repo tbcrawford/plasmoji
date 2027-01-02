@@ -92,8 +92,6 @@ priv fn stats_row(
         })
         v.text_box("emoji", emoji, .Fixed(ICON_APP + SPACE_SM), .Hug, glyph)
         v.text_box("alias", ":${alias}:", .Fixed(LABEL_COL_W), .Fixed(16.0), st.body)
-        // Proportional bar that flexes with the window: two grid
-        // tracks weighted count vs remainder, leader fills the row.
         v.grid(
             "bar",
             ui.Box { w: .Fill, h: .Fixed(SPACE_SM), gap: 0.0 },

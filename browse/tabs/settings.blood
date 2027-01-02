@@ -75,7 +75,6 @@ priv fn typing_section(s: State, mut v: ui.View<Msg>, st: Styles) {
             }
             switch(mut v, st, "fuzzy", "Fuzzy matching", s.cfg.fuzzy, Msg.SetFuzzy(!s.cfg.fuzzy))
         }
-        // Linux desktops have a setting of their own for this.
         if is_macos() {
             divider(mut v, st, "div-hotkey")
             hotkey_setting(s, mut v, st)
@@ -159,7 +158,6 @@ priv fn sites_section(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// Excluded apps say so, instead of offering a second Add.
 priv fn draw_app_picker(s: State, mut v: ui.View<Msg>, st: Styles) {
     page_head(mut v, st, "Pause in apps", "")
     v.field(
@@ -336,7 +334,6 @@ priv fn custom_form(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// Buttons for a date and a time, and what the text gives now.
 priv fn placeholder_row(s: State, mut v: ui.View<Msg>, st: Styles) {
     v.row("placeholders", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
         v.button_styled("add-date", "Insert date", st.ghost, Msg.AddPlaceholder("{date}"))
@@ -403,13 +400,10 @@ priv fn error_text(mut v: ui.View<Msg>, st: Styles, text: str) {
     v.text("form-error", text, error_style)
 }
 
-/// Single-line preview with visible markers for newlines and tabs;
-/// the text box ellipsizes to the available width.
 priv fn preview(text: str) -> str {
     text.replace("\n", " ⏎ ").replace("\t", " ⇥ ")
 }
 
-/// The app's own icon, or its first letter when we have none.
 priv fn app_icon(
     mut v: ui.View<Msg>,
     st: Styles,

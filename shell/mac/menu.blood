@@ -26,7 +26,6 @@ priv fn is_action(cmd: Sel, name: std.ffi.CStr) -> bool needs { Cocoa } {
     cmd.raw == Cocoa.sel(name).raw
 }
 
-/// One function for every menu item: `cmd` says which was chosen.
 @target(os: "macos")
 @c_fn("shortcode_mac_menu")
 pub fn on_menu(this: Obj, cmd: Sel, sender: Option<Obj>) needs { Cocoa } {
@@ -35,7 +34,6 @@ pub fn on_menu(this: Obj, cmd: Sel, sender: Option<Obj>) needs { Cocoa } {
     if is_action(cmd, c"settings:") { enqueue(cell, "menu\tsettings") }
     if is_action(cmd, c"quit:") { enqueue(cell, "menu\tquit") }
     if is_action(cmd, c"pauseResume:") {
-        // The daemon decides, and tells us with `set_paused`.
         let paused = read<bool>(cell) { m => m.paused }
         enqueue(cell, if paused { "menu\tresume" } else { "menu\tpause" })
     }
@@ -51,7 +49,7 @@ pub fn on_menu(this: Obj, cmd: Sel, sender: Option<Obj>) needs { Cocoa } {
 pub fn on_activated(this: Obj, cmd: Sel, note: Obj) {
     provide { std.Unsafe, Cocoa } {
         let cell = cell_of(this)
-        drop_held(cell) // they were for the app before
+        drop_held(cell)
         let .Some(info) = Cocoa.user_info(note) else { return }
         let .Some(app) = Cocoa.dict_get(info, Cocoa.application_key().read()) else { return }
         let id = text(Cocoa.bundle_id(app))
@@ -87,8 +85,7 @@ priv fn menu(target: Obj) -> Menu needs { Cocoa } {
     Menu { menu: m, pause }
 }
 
-/// Black and transparent, so macOS tints it to match the menu bar. Only the
-/// app bundle has it; a bare program shows text instead.
+/// Black and transparent, so macOS tints it to match the menu bar.
 priv fn mark() -> Option<Obj> needs { Cocoa } {
     let image = match Cocoa.image_named(Cocoa.NSImage(), ns("menubar")) {
         .Some(found) => .Some(Cocoa.retain(found))
@@ -109,7 +106,6 @@ priv fn mark() -> Option<Obj> needs { Cocoa } {
 
 priv struct Look { title: str, tip: str }
 
-/// "!" while waiting for Accessibility, a pause sign while paused.
 priv fn look(has_mark: bool, waiting: bool, paused: bool) -> Look {
     if waiting {
         let title = if has_mark { "!" } else { ":!" }
@@ -136,8 +132,6 @@ priv fn refresh_status(cell: u64) needs { Cocoa } {
     Cocoa.set_tooltip(button, ns(now.tip))
 }
 
-/// Makes this program an app without a Dock icon. Confined, it has no menu
-/// bar item either, and the user's app switches are not ours to see.
 priv fn set_up(cell: u64) needs { Cocoa, std.Unsafe } {
     let first = change<bool>(cell) { (mut m: Mac) -> bool => !std.mem.replace(mut m.set_up, true) }
     if !first { return }

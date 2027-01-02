@@ -3,7 +3,7 @@ description: Install the Blood version that workspace.blood pins and, on Linux, 
 runs:
   using: composite
   steps:
-    # No cache: setup takes seconds without one, and a restored toolchain skips the checksum.
+    # A restored toolchain skips the checksum.
     - uses: anomalyco/blood/.github/actions/setup-blood@c28f09053cb2fdabfd3bd6ee6aa8222ad3614309 # v0.0.30
       with:
         cache: 'false'

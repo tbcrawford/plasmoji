@@ -15,7 +15,6 @@ pub extern service Native {
     fn open_browse() -> i32 = "shortcode_shell_open_browse"
 }
 
-/// The text in a buffer the shell filled, given its length.
 priv fn filled(buf: [u8], len: i32) -> str {
     if len <= 0 {
         ""
@@ -24,7 +23,6 @@ priv fn filled(buf: [u8], len: i32) -> str {
     }
 }
 
-/// The rows without their fourth field: linux.c draws no pictures.
 priv fn without_pictures(lines: str) -> str {
     let rows: Vec<str> = []
     for line in lines.split("\n") {
@@ -41,7 +39,6 @@ test "only the picture of a row is left out" {
 
 pub layer LinuxShell: shortcode_shell.Shell needs { Native } {
     fn init() -> i32 { Native.init() }
-    /// linux.c never holds a key back because of it.
     fn set_trigger(character: str) {}
     fn set_hotkey(mods: u64) {}
     fn next_event(timeout_ms: i32) -> str {

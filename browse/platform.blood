@@ -3,7 +3,6 @@ namespace shortcode_browse
 // The window's contact with the system: its folder, the clipboard and the
 // Accessibility pane.
 
-/// Must be the folder that the daemon's `Shell.config_dir` gives.
 pub fn config_dir() -> str needs { std.sys.Env } {
     let override = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
     if !override.is_empty() {
@@ -22,9 +21,6 @@ pub fn config_dir() -> str needs { std.sys.Env } {
     }
 }
 
-/// Shortcode was called Plasmoji before 0.2.0. Take over that folder, with
-/// the settings, shortcodes and stats in it, unless this one is already there.
-/// The daemon does the same (app/paths.blood), as either can start first.
 pub fn adopt_plasmoji_dir(dir: str) needs { std.sys.Fs } {
     let name = if std.os.target() is .MacOs { "Plasmoji" } else { "plasmoji" }
     let old = std.path.join(std.path.parent(dir) ?? "", name)
@@ -40,8 +36,6 @@ pub fn adopt_plasmoji_dir(dir: str) needs { std.sys.Fs } {
     }
 }
 
-/// The clock on the user's wall, or UTC when the system does not say where
-/// that is.
 pub fn local_now() -> std.time.DateTime needs { std.sys.Clock } {
     let now = std.sys.Clock.wall()
     std.time.local(now) ?? std.time.utc(now)
@@ -87,7 +81,6 @@ pub fn open_accessibility_settings() needs { std.sys.Process } {
     }
 }
 
-/// A folder to try the move in: what Plasmoji left, and where it goes.
 priv struct Move { root: str, old: str, new: str }
 
 priv fn plasmoji_left(files: Vec<(str, str)>) -> Move

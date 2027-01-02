@@ -12,18 +12,14 @@ pub struct Mac {
     prompted: bool = false
     waiting: bool = false
     paused: bool = false
-    /// Events the daemon has not taken yet.
     events: Vec<str>
 
     tap: Option<Obj> = .None
     trigger: str = ""
-    /// The modifiers that make Space open the window; 0 is none.
     hotkey: u64 = 0
     inserting: bool = false
-    /// Which keys wait, and why: see keys.blood.
     undecided: bool = false
     held: Vec<Obj>
-    /// The process that was in front for the first of them.
     held_for: i32 = 0
     replay: Option<Replay> = .None
 
@@ -32,8 +28,6 @@ pub struct Mac {
     selected: u64 = 0
     drawn: Vec<Text>
     panel: Option<Panel> = .None
-    /// What the popup showed lately, by path; None is a file that is no
-    /// picture.
     pictures: Vec<(str, Option<Obj>)>
 
     status: Option<Obj> = .None

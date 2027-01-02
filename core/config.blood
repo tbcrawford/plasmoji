@@ -1,19 +1,18 @@
 namespace shortcode_core
 
-/// The settings file, which the window edits and the daemon rereads. One setting
-/// per line, and `#` comments:
-///   trigger = :
-///   skin_tone = none|light|medium-light|medium|medium-dark|dark
-///   fuzzy = true
-///   hotkey = off|control-shift-space|option-shift-space|shift-command-space
-///   exclude_app = com.apple.Terminal
-///   exclude_site = example.com
-///   shortcut :shrug: = ¯\_(ツ)_/¯
-///   snippet :sig: = Thanks!\nTyler
-///   image :party: = /path/to/party.gif
-///   pack = party_blobs
-/// The keys that open the window from any app. A few fixed ones, because
-/// macOS and other apps use most of the others.
+// The settings file, which the window edits and the daemon rereads. One setting
+// per line, and `#` comments:
+//   trigger = :
+//   skin_tone = none|light|medium-light|medium|medium-dark|dark
+//   fuzzy = true
+//   hotkey = off|control-shift-space|option-shift-space|shift-command-space
+//   exclude_app = com.apple.Terminal
+//   exclude_site = example.com
+//   shortcut :shrug: = ¯\_(ツ)_/¯
+//   snippet :sig: = Thanks!\nTyler
+//   image :party: = /path/to/party.gif
+//   pack = party_blobs
+
 @derive(Copy, Eq)
 pub enum Hotkey {
     Off
@@ -58,7 +57,6 @@ pub struct Config {
     /// Hosts, as `host_of` writes them.
     pub excluded_sites: Vec<str>
     pub custom: Vec<Entry>
-    /// Emoji packs, each a folder in `packs/`: see pack.blood.
     pub packs: Vec<str>
 }
 
@@ -118,8 +116,6 @@ pub fn config_parse(text: str) -> Config {
                         cfg.excluded_sites.push(site)
                     }
                 }
-                // Written by config_serialize when the user removed every
-                // exclusion, so the defaults do not come back.
                 "exclusions" => saw_exclusions = true
                 _ => {}
             }
@@ -259,8 +255,6 @@ pub fn config_is_excluded(cfg: Config, app_id: str) -> bool {
     cfg.excluded_apps.contains(app_id)
 }
 
-/// The stored text after the settings folder moved: images that were in it
-/// are now in the new one.
 pub fn config_moved(text: str, from: str, to: str) -> str {
     let out = ""
     for line in text.lines() {
@@ -274,7 +268,6 @@ pub fn config_moved(text: str, from: str, to: str) -> str {
     move out
 }
 
-/// What the first run writes.
 pub fn config_template() -> str {
     config_serialize(config_default())
 }
@@ -339,7 +332,6 @@ test "config serialize round-trips through parse" {
     assert again.custom[0].insert_text == cfg.custom[0].insert_text
     assert again.custom[1].insert_text == "Thanks!\nTyler\t(end) \\ done"
     assert again.custom[2].image_path == "/tmp/my party.gif"
-    // Serializing the re-parsed config is a fixed point.
     assert config_serialize(again) == config_serialize(cfg)
 }
 

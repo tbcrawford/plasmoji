@@ -9,7 +9,6 @@ if [[ $# -ne 2 || ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! $sha256 =~ ^[0-9a-
     exit 2
 fi
 
-# Only @VERSION@ and @SHA256@ are filled in; #{...} is Ruby's.
 sed -e "s/@VERSION@/$version/g" -e "s/@SHA256@/$sha256/g" <<'RUBY'
 # frozen_string_literal: true
 
@@ -28,8 +27,6 @@ cask "shortcode" do
 
   app "Shortcode.app"
 
-  # .browse is the window, an app of its own inside the other. Shortcode was
-  # called Plasmoji before 0.2.0, and the two must not run side by side.
   uninstall quit: [
     "com.tbcrawford.plasmoji",
     "com.tbcrawford.plasmoji.browse",

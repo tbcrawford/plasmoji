@@ -20,12 +20,12 @@
 enum { kSkipped = 77 };
 
 static NSTextView *gText = nil;
-static NSView *gFocus = nil; /* what Accessibility says has the focus */
+static NSView *gFocus = nil;
 static NSString *gDaemon = nil;
 static NSString *gConfig = nil;
 static int gFailures = 0;
 static int gPasses = 0;
-static int gChords = 0; /* Control-Shift-Space that reached this app */
+static int gChords = 0;
 
 @interface QuietTextView : NSTextView
 @end
@@ -36,7 +36,6 @@ static int gChords = 0; /* Control-Shift-Space that reached this app */
 }
 @end
 
-/* Looks like a web page to Accessibility, and counts who asks for its address. */
 @interface WebPage : NSView
 @property(copy) NSString *address;
 @property(copy) NSAccessibilityRole role;
@@ -98,10 +97,6 @@ static BOOL PumpUntil(NSTimeInterval seconds, BOOL (^done)(void)) {
     return YES;
 }
 
-/* ------------------------------------------------------------------ */
-/* Typing                                                              */
-/* ------------------------------------------------------------------ */
-
 static void Key(CGKeyCode code, UniChar character) {
     for (int down = 1; down >= 0; down--) {
         CGEventRef event = CGEventCreateKeyboardEvent(NULL, code, down);
@@ -122,12 +117,8 @@ static void Chord(void) {
     Pump(0.3);
 }
 
-/* Whether Type posts all keys at once, as a very fast typist, a text expander
- * or a busy Mac would. */
 static BOOL gAtOnce = NO;
 
-/* Plain characters, plus ↵ ⇥ ⎋ ⌫ ↑ ↓ for the keys of the same name and
- * … for a short rest. */
 static void Type(NSString *keys) {
     for (NSUInteger i = 0; i < keys.length; i++) {
         unichar c = [keys characterAtIndex:i];
@@ -148,7 +139,7 @@ static void Type(NSString *keys) {
             default: named = NO; break;
         }
         if (named && !gAtOnce) {
-            Pump(0.12); /* the popup must be up before a key that acts on it */
+            Pump(0.12);
         }
         Key(code, character);
         if (!gAtOnce) {
@@ -173,20 +164,16 @@ static void Report(BOOL passed, NSString *what, NSString *detail) {
     }
 }
 
-/* Types `keys` into the empty text view and returns what is there once it
- * is `expected`, or once waiting longer is pointless. */
 static NSString *Result(NSString *keys, NSString *expected) {
-    /* A space first: a shortcode starts at the start of a word. */
     gText.string = @"";
     Type([@" " stringByAppendingString:keys]);
     NSString *full = [@" " stringByAppendingString:expected];
     PumpUntil(1.5, ^{ return [gText.string isEqualToString:full]; });
-    Pump(0.15); /* and it must stay that way */
+    Pump(0.15);
     return [gText.string hasPrefix:@" "] ? [gText.string substringFromIndex:1]
                                          : [gText.string copy];
 }
 
-/* The day after today, as `{date+1}` writes it. */
 static NSString *Tomorrow(void) {
     NSDateFormatter *format = [[NSDateFormatter alloc] init];
     format.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
@@ -207,8 +194,6 @@ static void Expect(NSString *what, NSString *keys, NSString *expected) {
                                                Visible(expected)]);
 }
 
-/* A defect nobody has fixed yet: not a failure, until it is gone and this
- * should be an Expect. */
 __attribute__((unused))
 static void KnownDefect(NSString *what, NSString *keys, NSString *expected) {
     NSString *got = Result(keys, expected);
@@ -221,15 +206,12 @@ static void KnownDefect(NSString *what, NSString *keys, NSString *expected) {
     fflush(stdout);
 }
 
-/* ------------------------------------------------------------------ */
-/* The daemon                                                          */
-/* ------------------------------------------------------------------ */
-
 static NSString *ConfigPath(NSString *name) {
     return [gConfig stringByAppendingPathComponent:name];
 }
 
-/* macOS answers "is this process trusted" through these two services. */
+/* macOS answers "is this process trusted" through these two services. Without
+ * them a daemon cannot watch the user's keyboard, whatever it tries. */
 static NSString *const kNoAccessibility =
     @"(version 1)(allow default)(deny mach-lookup (global-name \"com.apple.tccd\") "
      "(global-name \"com.apple.tccd.system\"))";
@@ -237,8 +219,6 @@ static NSString *const kNoAccessibility =
 static NSTask *Daemon(NSString *target, BOOL withoutAccessibility) {
     NSTask *task = [[NSTask alloc] init];
     if (withoutAccessibility) {
-        /* If the guard under test is ever broken, the daemon must still
-         * be unable to watch the user's keyboard. */
         task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/sandbox-exec"];
         task.arguments = @[@"-p", kNoAccessibility, gDaemon];
     } else {
@@ -247,7 +227,7 @@ static NSTask *Daemon(NSString *target, BOOL withoutAccessibility) {
     NSMutableDictionary *environment = [NSProcessInfo.processInfo.environment mutableCopy];
     environment[@"SHORTCODE_TARGET_PID"] = target;
     environment[@"SHORTCODE_CONFIG_DIR"] = gConfig;
-    environment[@"SHORTCODE_BROWSE"] = @"/usr/bin/false"; /* never a window */
+    environment[@"SHORTCODE_BROWSE"] = @"/usr/bin/false";
     task.environment = environment;
     task.standardInput = NSFileHandle.fileHandleWithNullDevice;
     task.standardOutput = NSFileHandle.fileHandleWithNullDevice;
@@ -320,8 +300,6 @@ static void WriteConfig(NSString *text) {
     [text writeToFile:ConfigPath(@"config.txt") atomically:YES encoding:NSUTF8StringEncoding error:NULL];
 }
 
-/* The daemon rewrites its status and then rereads the settings, so a
- * status newer than the settings means they are about to be read. */
 static BOOL ChangeSettings(NSString *text) {
     WriteConfig(text);
     NSDate *written = Modified(@"config.txt");
@@ -370,7 +348,6 @@ static void RunInserting(void) {
     Expect(@"custom snippet of two lines", @":sig:", @"Best,\nSam");
     Expect(@"a custom snippet wins over the built-in emoji of the same name", @":shrug:", @"mine");
 
-    /* Midnight can pass while this types. */
     NSString *before = Tomorrow();
     NSString *day = Result(@":today:", [@"Due " stringByAppendingString:before]);
     BOOL isDay = [day isEqualToString:[@"Due " stringByAppendingString:before]] ||
@@ -400,8 +377,6 @@ static void BigPack(void) {
     WriteConfig(@"trigger = :\nexclusions = none\npack = big\n");
 }
 
-/* Every key is posted before the daemon can look at the first, so those after
- * a shortcode must be kept from the app until it is replaced. */
 static void RunFast(void) {
     gAtOnce = YES;
     Expect(@"one shortcode", @":smile:", @"😄");
@@ -432,7 +407,6 @@ static void RunSettings(void) {
     Expect(@"a new snippet", @";later;", @"added while running");
 }
 
-/* What the daemon asked the window for since the last call, or "". */
 static NSString *TabRequest(void) {
     NSString *path = ConfigPath(@"tab-request.txt");
     NSString *tab = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
@@ -472,7 +446,6 @@ static void RunHotkey(void) {
 }
 
 static void RunWebsites(void) {
-    /* Put the text view in a page. */
     NSWindow *window = gText.window;
     WebPage *page = [[WebPage alloc] initWithFrame:gText.frame];
     window.contentView = page;
@@ -499,7 +472,6 @@ static void RunWebsites(void) {
     Expect(@"the same with all keys at once", @"hi :tada: you", @"hi :tada: you");
     gAtOnce = NO;
 
-    /* Some pages draw their own text: then only the window knows its page. */
     page.role = NSAccessibilityGroupRole;
     window.accessibilityDocument = page.address;
     gFocus = page;
@@ -508,7 +480,6 @@ static void RunWebsites(void) {
     Expect(@"the address bar above a paused website", @":smile:", @"😄");
 }
 
-/* Starts a daemon that watches only this process, runs `cases`, stops it. */
 static void WithDaemon(void (*cases)(void)) {
     NSTask *daemon = Daemon([NSString stringWithFormat:@"%d", getpid()], NO);
     [daemon launchAndReturnError:NULL];
@@ -564,7 +535,7 @@ int main(int argc, char **argv) {
                      "snippet :today: = Due {date+1}\n");
 
         if ([group isEqualToString:@"fast"]) {
-            BigPack(); /* as many pictures as a pack can have */
+            BigPack();
         }
 
         if ([group isEqualToString:@"refusal"]) {
@@ -578,7 +549,7 @@ int main(int argc, char **argv) {
                                                               : RunSettings);
         }
         if (gFailures > 0 && Skip()) {
-            return kSkipped; /* secure input began during the run */
+            return kSkipped;
         }
         printf("%d passed, %d failed\n", gPasses, gFailures);
         return gFailures > 0 ? 1 : 0;

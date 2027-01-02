@@ -5,7 +5,6 @@ namespace shortcode_browse.verify
 // expected/, because text survives a macOS font update better than
 // pixels and a reviewer can read the difference.
 
-/// Text this short is a label, not a paragraph: it belongs on one line.
 const LABEL_MAX_CHARS: u64 = 32
 
 pub fn describe(scenario: Scenario, scene: ui.Scene<shortcode_browse.Msg>) -> str {
@@ -33,7 +32,6 @@ pub fn describe(scenario: Scenario, scene: ui.Scene<shortcode_browse.Msg>) -> st
     move out
 }
 
-/// One element: `button "Settings" 12,132 136x32 13pt semibold #ffffff on #4a2533`.
 priv fn element(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let out = role(scene, i)
@@ -67,7 +65,6 @@ priv fn element(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     move out
 }
 
-/// The accessibility role, or in parentheses what is drawn but silent.
 priv fn role(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     match scene.a11y.node(scene.slab.v.decl.id[i]) {
         .Some(sem) => sem.role.name().clone()
@@ -80,7 +77,6 @@ priv fn role(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     }
 }
 
-/// The text it draws; for a field its value, or its hint when empty.
 priv fn words(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let own = std.text.from_utf8_slice(
@@ -126,7 +122,6 @@ priv fn is_wrapped_label(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> bool 
     for _c in words(scene, i).chars() {
         count += 1
     }
-    // Two lines are at least 2.2 times the font size, one at most 1.5.
     let pad = decl.pad[i]
     if !pad.specified {
         pad = decl.styles[decl.style[i].to_u64()].pad
@@ -142,7 +137,6 @@ priv fn is_unnamed_button(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> bool
     }
 }
 
-/// The nearest container with words in it tells which button it is.
 priv fn owner_of(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     let at = decl.parent[i]
@@ -156,7 +150,6 @@ priv fn owner_of(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     "button"
 }
 
-/// A finding names its element by the nearest words, not by number.
 priv fn name_of(scene: ui.Scene<shortcode_browse.Msg>, i: u64) -> str {
     let decl = scene.slab.v.decl
     if i >= decl.len() {
@@ -175,7 +168,6 @@ priv fn place(r: ui.Rect) -> str {
     "${num(r.x)},${num(r.y)} ${num(r.w)}x${num(r.h)}"
 }
 
-/// Rounded to half a point, so a sub-pixel change is not a difference.
 priv fn num(v: f32) -> str {
     let halves = std.f32.round(v * 2.0).to_i64()
     let sign = if halves < 0 { "-" } else { "" }

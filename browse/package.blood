@@ -11,7 +11,6 @@ Package {
         Dep { name: "image", source: .Blood },
         Dep { name: "zip", source: .Blood },
     ]
-    // The About item in browse/menu.blood.
     ffi: Ffi {
         symbols: [
             "NSApplication", "NSMenuItem", "NSString",

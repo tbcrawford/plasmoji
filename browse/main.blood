@@ -72,7 +72,6 @@ pub fn main() -> u8 {
     }
 }
 
-/// The one window, and what it wants to hear about.
 priv fn declare(mut sh: ui.app.Shell<ui.app.Main, Msg>) {
     sh.window(ui.app.MAIN, "Shortcode", WINDOW_W, WINDOW_H)
     sh.on_change(|info| Msg.WindowChanged(info.focused))

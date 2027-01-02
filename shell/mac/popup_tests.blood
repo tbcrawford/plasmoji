@@ -13,7 +13,6 @@ priv extern service PopupCheck {
 
 priv const THREE_ROWS: str = "😄\t:smile:\tgrinning face\n😏\t:smirk:\tsmirking face\n😃\t:smiley:\tbig eyes"
 
-/// Clicks at a distance from the popup's top edge; the event that came of it.
 priv fn click(cell: u64, view: Obj, height: f64, from_top: f64) -> str needs { Cocoa, PopupCheck } {
     // An event counts from the bottom of its window.
     let at = Point { x: 240.0, y: height - from_top }
@@ -30,7 +29,6 @@ test "a click on the popup names the row under it" {
         let cell = new_state(-1)
         let height = popup_height(set_rows(cell, THREE_ROWS, 0))
         let view = popup_view(cell, height)
-        // Never the middle of the popup, which is the same row upside down.
         assert click(cell, view, height, PADDING + 1.0) == "click\t0"
         assert click(cell, view, height, PADDING + ROW_HEIGHT - 1.0) == "click\t0"
         assert click(cell, view, height, PADDING + ROW_HEIGHT + 1.0) == "click\t1"

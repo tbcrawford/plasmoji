@@ -15,8 +15,6 @@ priv extern service Check {
     @objc("bundleWithPath:") fn bundle(c: Cls, path: Obj) -> Option<Obj>
 }
 
-// --- Menu ---------------------------------------------------------------------
-
 @target(os: "macos")
 test "every menu item leaves its event, and Pause turns into Resume" {
     provide { Cocoa, Check } {
@@ -63,7 +61,6 @@ test "an app switch is told once, and forgets the keys held for the app before" 
         assert take_key(cell, stroke(0, 97), false)
         end_insert(cell)
 
-        // Anything with a bundle identifier will do for the app.
         let folder = ns("/System/Library/Frameworks/AppKit.framework")
         let .Some(app) = Check.bundle(Cocoa.NSBundle(), folder) else { assert false; return }
         let info = Cocoa.dictionary(Cocoa.NSMutableDictionary())
@@ -76,12 +73,8 @@ test "an app switch is told once, and forgets the keys held for the app before" 
     }
 }
 
-// --- Clipboard ------------------------------------------------------------------
-// Always a private one, never the user's.
-
 priv const PLAIN: str = "public.utf8-plain-text"
 
-/// The bytes of a file that was never on disk.
 priv fn ns_data(s: str) -> Obj needs { Cocoa, Check } { Check.data(ns(s), 4) }
 
 priv fn put_text(board: Obj, s: str) needs { Cocoa } {
@@ -128,7 +121,6 @@ test "two images in a row still bring back what the user had, not the first imag
         lend(cell, board, "/tmp/two.png", ns_data("two"))
         restore_later(cell, 0.15)
         pump(0.08)
-        // The first timer must leave the second image to be pasted.
         assert Cocoa.pb_data(board, ns("public.png")) is .Some(_)
         pump(0.15)
         assert board_text(board) == "the user's"
@@ -174,8 +166,6 @@ test "a confined shell never pastes" {
     }
 }
 
-// --- Window ---------------------------------------------------------------------
-
 @target(os: "macos")
 test "the window is the app inside the bundle, when there is one" {
     provide { std.sys.Host, Cocoa, Check } {
@@ -204,7 +194,6 @@ test "an app that cannot be opened is reported, without waiting out the clock" {
         let began = Cocoa.uptime(8)
         assert !open_app("/nonexistent/Shortcode.app", "/tmp", true)
         assert Cocoa.uptime(8) - began < 4_000_000_000
-        // The daemon does not wait, and passes no block.
         assert open_app("/nonexistent/Shortcode.app", "", false)
         pump(0.2)
     }

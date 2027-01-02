@@ -25,7 +25,6 @@ func picture(_ path: String) -> NSImage {
     return image
 }
 
-/// Draws with the origin at the top left, in points.
 func write(_ path: String, _ size: NSSize, _ draw: () -> Void) {
     let bitmap = NSBitmapImageRep(
         bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
@@ -51,7 +50,6 @@ func withShadow(_ blur: CGFloat, _ down: CGFloat, _ alpha: CGFloat, _ draw: () -
     NSGraphicsContext.restoreGraphicsState()
 }
 
-/// Where macOS puts them in a window without a toolbar.
 func trafficLights(_ window: NSRect) {
     for (i, hex) in [0xff5f57, 0xfebc2e, 0x28c840].enumerated() {
         color(hex).setFill()
@@ -64,7 +62,6 @@ func rounded(_ rect: NSRect, _ radius: CGFloat) -> NSBezierPath {
     NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
 }
 
-/// White on the window's edge, which its own dark colors would lose on a dark page.
 func edge(_ rect: NSRect, _ radius: CGFloat, _ ink: NSColor) {
     ink.setStroke()
     let path = rounded(rect.insetBy(dx: 0.5, dy: 0.5), radius - 0.5)
@@ -149,7 +146,6 @@ func film(_ dir: String, _ look: Look, _ out: String) {
             caption.draw(at: NSPoint(x: size.width / 2 - caption.size().width / 2, y: 514))
 
             if !fields[2].isEmpty {
-                // Four points below the caret, as shell/mac/panel.blood places it.
                 let popup = picture("\(dir)/\(fields[2])")
                 let at = NSRect(origin: NSPoint(x: caret.minX, y: caret.maxY + 4), size: popup.size)
                 withShadow(10, 5, 0.35) {

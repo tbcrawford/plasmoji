@@ -3,7 +3,6 @@ namespace shortcode
 // Shell events in, popup and insert actions out. Every decision is made here
 // and in core/.
 
-/// What the menu bar asked for, parsed once at the boundary.
 @derive(Copy, Eq)
 pub enum MenuAction {
     OpenWindow
@@ -17,7 +16,6 @@ pub enum MenuAction {
 pub fn parse_menu_action(item: str) -> MenuAction {
     match item {
         "browse" => .OpenWindow
-        // What older shells sent.
         "settings" | "config" => .OpenSettings
         "pause" => .Pause
         "resume" => .Resume
@@ -26,8 +24,6 @@ pub fn parse_menu_action(item: str) -> MenuAction {
     }
 }
 
-/// Open the window on a tab. The tab-request file covers both a fresh
-/// window (read on load) and one already open (polled every second).
 priv fn open_window(p: Paths, tab: str) needs { std.sys.Fs, shortcode_shell.Shell } {
     request_tab(p, tab)
     let _rc = shortcode_shell.Shell.open_browse(false)
@@ -43,8 +39,6 @@ pub fn daemon() -> u8
     let usage = load_usage(p)
     let entries = all_entries(p, cfg)
 
-    // First run ever: open the window on Setup so granting
-    // Accessibility is a guided flow, not a mystery prompt.
     if !is_onboarded(p) {
         open_window(p, "setup")
     }
@@ -56,10 +50,6 @@ pub fn daemon() -> u8
         return 2
     }
     if rc == -1 {
-        // Permission missing (macOS Accessibility). Stay alive in the
-        // menu bar, keep the menu working, and retry until granted;
-        // exiting here looks exactly like "nothing happens" when the
-        // app is launched from Finder.
         write_status(p, "waiting")
         out("Shortcode is waiting for Accessibility permission.\n")
         out("Open Shortcode and follow the Setup tab.\n")
@@ -117,8 +107,6 @@ pub fn daemon() -> u8
             idle_ticks += 1
             if idle_ticks >= 4 {
                 idle_ticks = 0
-                // Heartbeat for the Setup tab, and pick up settings
-                // changes the window just saved.
                 write_status(p, "granted")
                 let fresh = load_config(p)
                 if fresh.1 != config_text {
@@ -233,21 +221,16 @@ pub fn daemon() -> u8
     }
 }
 
-/// Tells the shell which keys the settings give a meaning.
 priv fn watch_for(cfg: shortcode_core.Config) needs { shortcode_shell.Shell } {
     shortcode_shell.Shell.set_trigger(shortcode_core.encode_codepoint(cfg.trigger_char))
     shortcode_shell.Shell.set_hotkey(shortcode_core.hotkey_mods(cfg.hotkey))
 }
 
-/// Whether the page being typed in is on a site to pause on. Nobody is asked
-/// what page that is when there are no such sites.
 priv fn is_paused_page(cfg: shortcode_core.Config) -> bool needs { shortcode_shell.Shell } {
     !cfg.excluded_sites.is_empty()
         && shortcode_core.is_on_site(shortcode_shell.Shell.page_host(), cfg.excluded_sites)
 }
 
-/// Menu actions that don't touch daemon state. Returns true on quit
-/// (only reachable from the waiting-for-permission loop).
 priv fn handle_menu(p: Paths, action: MenuAction) -> bool
     needs { std.sys.Fs, shortcode_shell.Shell }
 {
@@ -297,15 +280,11 @@ priv fn insert_hit(
     write_atomic(p.stats, shortcode_core.stats_serialize(usage))
 }
 
-/// The clock on the user's wall, or UTC when the system does not say where
-/// that is.
 priv fn local_now() -> std.time.DateTime needs { std.sys.Clock } {
     let now = std.sys.Clock.wall()
     std.time.local(now) ?? std.time.utc(now)
 }
 
-/// Cancel any in-progress trigger (e.g. on app switch or pause).
-/// Returns true if a trigger was active so the caller hides the popup.
 pub fn cancel_trigger(mut trigger: shortcode_core.Trigger) -> bool {
     if !trigger.active {
         return false
@@ -315,8 +294,6 @@ pub fn cancel_trigger(mut trigger: shortcode_core.Trigger) -> bool {
     true
 }
 
-/// Shell key name + modifiers -> core Key. Ctrl/Alt/Cmd chords reset the
-/// trigger (they are shortcuts, not typing); Shift alone is typing.
 pub fn decode_key(name: str, mods: u64) -> shortcode_core.Key {
     if mods & 14 != 0 {
         return .Other
