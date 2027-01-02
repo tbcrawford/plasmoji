@@ -6,14 +6,11 @@ namespace shortcode_core
 
 pub const PACK_FILES: u64 = 5_000
 pub const PACK_FILE_BYTES: u64 = 2_000_000
-/// Of one picture. A small file can unpack to a very big picture.
 pub const PACK_PIXELS: u64 = 4_000_000
 pub const PACK_BYTES: u64 = 200_000_000
 
-/// Where a pack's pictures are.
 pub fn pack_dir(settings_dir: str, pack: str) -> str { "$settings_dir/packs/$pack" }
 
-/// Whether this can be a folder of its own in `packs/`, and nothing else.
 pub fn is_pack_name(name: str) -> bool {
     for c in std.bytes.of_str(name) {
         if !(is_name_byte(c) || c == '-') { return false }
@@ -29,7 +26,6 @@ priv fn is_name_byte(c: u8) -> bool {
 /// Wave.gif` is `blob_wave`. "" when nothing is left of it.
 pub fn alias_from_file(name: str) -> str { typeable(name, "+-") }
 
-/// The same for a pack.
 pub fn pack_from_file(name: str) -> str { typeable(name, "-") }
 
 priv fn typeable(name: str, also: str) -> str {
@@ -51,7 +47,6 @@ priv fn typeable(name: str, also: str) -> str {
     move out
 }
 
-/// The name, or the first of name_2, name_3 … that is not taken.
 pub fn free_name(name: str, taken: Set<str>) -> str {
     if !taken.contains(name) { return name.clone() }
     let n: u64 = 2
@@ -59,7 +54,6 @@ pub fn free_name(name: str, taken: Set<str>) -> str {
     "${name}_$n"
 }
 
-/// What a pack adds, from the names of the files in its folder.
 pub fn pack_entries(settings_dir: str, pack: str, files: Vec<str>) -> Vec<Entry> {
     let dir = pack_dir(settings_dir, pack)
     let sorted = files.clone()
@@ -85,11 +79,9 @@ pub fn pack_entries(settings_dir: str, pack: str, files: Vec<str>) -> Vec<Entry>
     move out
 }
 
-/// How an import went.
 pub struct PackReport {
     pub pack: str
     pub added: u64 = 0
-    /// Two files had the same name, so one got a number.
     pub renamed: u64 = 0
     pub not_pictures: u64 = 0
     pub too_big: u64 = 0
@@ -97,7 +89,6 @@ pub struct PackReport {
     pub over_limit: u64 = 0
 }
 
-/// The report for a person, in full sentences.
 pub fn pack_summary(r: PackReport) -> str {
     let out = "Added ${counted(r.added, "picture")} from ${r.pack}."
     if r.renamed > 0 {

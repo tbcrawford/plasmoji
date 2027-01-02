@@ -29,8 +29,6 @@ pub fn fill_placeholders(text: str, now: std.time.DateTime) -> str {
     move out
 }
 
-/// What is between the braces: `date` or `time`, for a date a number of days
-/// from today, then a format.
 priv fn placeholder(body: str, now: std.time.DateTime) -> Option<str> {
     let is_date = body.starts_with("date")
     if !is_date && !body.starts_with("time") { return .None }
@@ -46,7 +44,6 @@ priv fn placeholder(body: str, now: std.time.DateTime) -> Option<str> {
     format_moment(body[(colon + 1)..], moment)
 }
 
-/// `+7` and `-1`, up to five digits: that is 273 years.
 priv fn day_offset(text: str) -> Option<i64> {
     let digits = text[1..]
     if digits.is_empty() || digits.len() > 5 { return .None }
@@ -61,9 +58,8 @@ priv fn day_offset(text: str) -> Option<i64> {
     }
 }
 
-/// The letters of Unicode's date formats that people use. Text between single
-/// quotes is taken as it is, and `''` is a quote. None when there is a letter
-/// that means nothing here.
+/// Unicode's date formats: text between single quotes is taken as it is, and
+/// `''` is a quote.
 priv fn format_moment(format: str, moment: std.time.DateTime) -> Option<str> {
     let out = ""
     let at: u64 = 0

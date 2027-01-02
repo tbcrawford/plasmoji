@@ -42,7 +42,6 @@ pub struct BlockDescriptor { reserved: u64, size: u64 }
 
 @target(os: "macos")
 pub extern service Cocoa {
-    // Objective-C runtime
     fn pool_push() -> u64 = "objc_autoreleasePoolPush"
     fn pool_pop(pool: u64) = "objc_autoreleasePoolPop"
     fn retain(o: Obj) -> Obj = "objc_retain"
@@ -60,7 +59,6 @@ pub extern service Cocoa {
     @objc("alloc") fn alloc(c: Cls) -> Obj
     @objc("new") fn new(c: Cls) -> Obj
 
-    // Foundation
     @objc_class("NSObject") fn NSObject() -> Cls
     @objc_class("NSString") fn NSString() -> Cls
     @objc_class("NSNumber") fn NSNumber() -> Cls
@@ -106,7 +104,6 @@ pub extern service Cocoa {
     @objc("processIdentifier") fn pid_of(o: Obj) -> i32
     fn home() -> Obj = "NSHomeDirectory"
 
-    // Popup
     @objc_class("NSView") fn NSView() -> Cls
     @objc_class("NSPanel") fn NSPanel() -> Cls
     @objc_class("NSScreen") fn NSScreen() -> Cls
@@ -176,7 +173,6 @@ pub extern service Cocoa {
     @c_symbol("NSAccessibilityListRole") fn role_list() -> std.ffi.Ptr<Obj>
     @c_symbol("NSAccessibilityButtonRole") fn role_button() -> std.ffi.Ptr<Obj>
 
-    // Application and events
     @objc_class("NSApplication") fn NSApplication() -> Cls
     @objc_class("NSEvent") fn NSEvent() -> Cls
     @objc("sharedApplication") fn app(c: Cls) -> Obj
@@ -193,7 +189,6 @@ pub extern service Cocoa {
     @objc("locationInWindow") fn event_location(o: Obj) -> Point
     @objc("mouseLocation") fn mouse(c: Cls) -> Point
 
-    // Menu bar item
     @objc_class("NSStatusBar") fn NSStatusBar() -> Cls
     @objc_class("NSMenu") fn NSMenu() -> Cls
     @objc_class("NSMenuItem") fn NSMenuItem() -> Cls
@@ -221,7 +216,6 @@ pub extern service Cocoa {
     @objc("setSize:") fn set_size(o: Obj, move s: Size)
     @objc("setTemplate:") fn set_template(o: Obj, v: u8)
 
-    // Other apps
     @objc_class("NSWorkspace") fn NSWorkspace() -> Cls
     @objc_class("NSRunningApplication") fn NSRunningApplication() -> Cls
     @objc_class("NSWorkspaceOpenConfiguration") fn NSWorkspaceOpenConfiguration() -> Cls
@@ -248,7 +242,6 @@ pub extern service Cocoa {
     @c_symbol("_NSConcreteStackBlock") fn stack_block() -> std.ffi.Ptr<u8>
     fn calloc(n: u64, size: u64) -> std.ffi.MutPtr<BlockDescriptor> = "calloc"
 
-    // Clipboard
     @objc_class("NSPasteboard") fn NSPasteboard() -> Cls
     @objc_class("NSPasteboardItem") fn NSPasteboardItem() -> Cls
     @objc("generalPasteboard") fn pasteboard(c: Cls) -> Obj
@@ -266,7 +259,6 @@ pub extern service Cocoa {
     fn dispatch_after(at: u64, queue: std.ffi.Ptr<u8>, ctx: u64, f: std.ffi.CFn<fn(std.ffi.Ptr<u8>) -> ()>) =
         "dispatch_after_f"
 
-    // Keyboard
     fn tap_create(place: u32, order: u32, options: u32, mask: u64, f: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>, u32, Obj, std.ffi.Ptr<u8>) -> Option<Obj>>, ctx: u64) -> Option<Obj> =
         "CGEventTapCreate"
     fn tap_create_pid(pid: i32, order: u32, options: u32, mask: u64, f: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>, u32, Obj, std.ffi.Ptr<u8>) -> Option<Obj>>, ctx: u64) -> Option<Obj> =
@@ -290,7 +282,6 @@ pub extern service Cocoa {
     fn post_pid(pid: i32, e: Obj) = "CGEventPostToPid"
     fn secure_input() -> u8 = "IsSecureEventInputEnabled"
 
-    // Run loop, processes, Accessibility
     fn port_source(alloc: Option<Obj>, port: Obj, order: i64) -> Option<Obj> =
         "CFMachPortCreateRunLoopSource"
     fn main_loop() -> Obj = "CFRunLoopGetMain"
@@ -316,7 +307,6 @@ pub extern service Cocoa {
     fn url_type() -> u64 = "CFURLGetTypeID"
     fn cf_release(o: Obj) = "CFRelease"
 
-    // Our own functions, as addresses the system can call
     @c_symbol("shortcode_mac_draw") fn draw_fn() -> std.ffi.CFn<fn(Obj, Sel, move Rect) -> ()>
     @c_symbol("shortcode_mac_yes") fn yes_fn() -> std.ffi.CFn<fn(Obj, Sel) -> u8>
     @c_symbol("shortcode_mac_mouse") fn mouse_fn() -> std.ffi.CFn<fn(Obj, Sel, Obj) -> ()>
@@ -332,7 +322,6 @@ pub extern service Cocoa {
     fn opened_fn() -> std.ffi.CFn<fn(Block, Option<Obj>, Option<Obj>) -> ()>
 }
 
-/// An autoreleased NSString.
 pub fn ns(s: str) -> Obj needs { Cocoa } {
     let .Some(o) = Cocoa.str_init(Cocoa.alloc(Cocoa.NSString()), s, 4) else { return ns("") }
     Cocoa.autorelease(o)
@@ -347,8 +336,7 @@ pub fn text(o: Option<Obj>) -> str needs { Cocoa } {
 
 priv fn flag(on: bool) -> u8 { if on { 1 } else { 0 } }
 
-/// A new subclass whose instances carry the state's number. `add_methods`
-/// runs once: a class is made once per process.
+/// `add_methods` runs once: a class is made once per process.
 priv fn class(base: Cls, name: std.ffi.CStr, add_methods: Cls -> ()) -> Cls needs { Cocoa } {
     if Cocoa.find_class(name) is .Some(made) { return made }
     let c = Cocoa.new_class(base, name, 0)

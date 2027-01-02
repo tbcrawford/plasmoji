@@ -2,8 +2,6 @@ namespace shortcode_browse
 
 // The picker: search, browse by category, or start from what you use.
 
-/// Works out what the grid shows. `on` does this once per change, so that
-/// drawing does not search and a click means what was drawn.
 pub fn refresh_hits(mut s: State) {
     let (hits, heading) = visible_hits(s)
     s.hits = hits
@@ -31,7 +29,6 @@ priv fn visible_hits(s: State) -> (Vec<shortcode_core.Hit>, str) {
         }
         return (hits, s.category.clone())
     }
-    // Default: your frequent emoji first, popular ones filling the gaps.
     let hits: Vec<shortcode_core.Hit> = []
     let seen: Vec<str> = []
     for row in shortcode_core.stats_top(s.usage, 24) {
@@ -140,7 +137,6 @@ pub fn draw_emoji(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// The emoji, or the picture once it is read.
 priv fn tile_face(s: State, h: shortcode_core.Hit, mut v: ui.View<Msg>, st: Styles) {
     let .Some(picture) = s.pictures.get_cloned(h.image_path) ?? .None else {
         v.text("emoji", h.emoji, st.tile_emoji)
@@ -148,16 +144,11 @@ priv fn tile_face(s: State, h: shortcode_core.Hit, mut v: ui.View<Msg>, st: Styl
     }
     let scale = TILE_PICTURE / std.num.max(picture.w, picture.h).to_f32()
     let size = ui.Size { w: picture.w.to_f32() * scale, h: picture.h.to_f32() * scale }
-    // As high as an emoji, so that tiles in a row line up.
     v.col("picture", ui.Box { w: .Fixed(TILE_PICTURE), h: .Fixed(TILE_EMOJI_H), align: .Center, justify: .Center }) { mut v =>
         v.image("image", size, picture.id)
     }
 }
 
-/// Category filter pills in exactly two full-width rows: the first
-/// row takes the extra chip when the count is odd (the optional
-/// Custom chip makes eleven), and every chip stretches to fill its
-/// share of the row so both rows span the window edge to edge.
 priv fn category_chips(s: State, mut v: ui.View<Msg>, st: Styles) {
     let chips: Vec<(str, str)> = [
         ("", "✨ For you"),

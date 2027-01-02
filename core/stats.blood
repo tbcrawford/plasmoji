@@ -41,8 +41,7 @@ pub fn stats_record(mut usage: Map<str, u64>, alias: str) {
     usage.insert(alias.clone(), count + 1)
 }
 
-/// Most-used aliases, highest count first (ties broken by alias so the
-/// order is stable). Feeds the Stats tab.
+/// Highest count first, and ties by alias so the order is stable.
 pub fn stats_top(usage: Map<str, u64>, limit: u64) -> Vec<(str, u64)> {
     let rows: Vec<(str, u64)> = []
     usage.for_each { alias, count => rows.push((alias.clone(), count)) }

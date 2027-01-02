@@ -11,7 +11,7 @@ priv const MAX_ROWS: u64 = 12
 @derive(Copy, Eq)
 pub enum Column { Emoji, Picture, Alias, Name }
 
-/// One text of the popup, placed. Coordinates grow downwards.
+/// Coordinates grow downwards.
 pub struct Text {
     text: str
     at: Rect
@@ -33,7 +33,6 @@ priv fn row_rect(i: u64, width: f64) -> Rect {
     Rect { x: PADDING, y: PADDING + i.to_f64() * ROW_HEIGHT, w: width - 2.0 * PADDING, h: ROW_HEIGHT }
 }
 
-/// The row at a height in the view, if there is one.
 priv fn row_at(y: f64, rows: u64) -> Option<u64> {
     if y < PADDING { return .None }
     let row = ((y - PADDING) / ROW_HEIGHT).to_u64()
@@ -42,7 +41,6 @@ priv fn row_at(y: f64, rows: u64) -> Option<u64> {
 
 priv fn field(row: [str], i: u64) -> str { if i < row.len() { row[i].clone() } else { "" } }
 
-/// The shortcode gets the room it needs, but leaves some for the name.
 priv fn place_row(row: [str], i: u64, chosen: bool, width: f64, alias_needs: f64, name_needs: f64) -> Vec<Text> {
     let r = row_rect(i, width)
     let text_y = r.y + (ROW_HEIGHT - 18.0) / 2.0
@@ -74,8 +72,6 @@ priv fn place_row(row: [str], i: u64, chosen: bool, width: f64, alias_needs: f64
     ]
 }
 
-// --- The view --------------------------------------------------------------
-
 pub fn popup_view(cell: u64, height: f64) -> Obj needs { Cocoa } {
     let c = class(Cocoa.NSView(), c"ShortcodePopup") { c =>
         method(c, c"isFlipped", Cocoa.yes_fn().raw(), c"B@:")
@@ -93,7 +89,6 @@ pub fn popup_view(cell: u64, height: f64) -> Obj needs { Cocoa } {
     v
 }
 
-/// Takes the daemon's lines and returns how many rows there are now.
 pub fn set_rows(cell: u64, lines: str, selected: u64) -> u64 {
     let rows: Vec<Vec<str>> = []
     for line in lines.split("\n") {
@@ -107,7 +102,6 @@ pub fn set_rows(cell: u64, lines: str, selected: u64) -> u64 {
     count
 }
 
-/// What the view drew last: nothing if it never drew.
 pub fn drawn(cell: u64) -> Vec<Text> { read<Vec<Text>>(cell) { m => m.drawn.clone() } }
 
 @target(os: "macos")
@@ -169,11 +163,8 @@ pub fn on_draw(this: Obj, cmd: Sel, move dirty: Rect) {
     }
 }
 
-/// More than a few popups' worth.
 priv const MOST_PICTURES: u64 = 48
 
-/// The picture in a file. Kept for the next time, because the popup is drawn
-/// again for every key.
 priv fn picture(cell: u64, path: str) -> Option<Obj> needs { Cocoa } {
     if path.is_empty() { return .None }
     let known = read<Option<Option<Obj>>>(cell) { m => {
@@ -199,7 +190,6 @@ priv fn picture(cell: u64, path: str) -> Option<Obj> needs { Cocoa } {
     image
 }
 
-/// Where a picture goes: as large as fits, in its own shape, in the middle.
 priv fn inside(size: Size, room: Rect) -> Rect {
     if size.w <= 0.0 || size.h <= 0.0 { return room }
     let scale = std.f64.min(room.w / size.w, room.h / size.h)
@@ -207,7 +197,6 @@ priv fn inside(size: Size, room: Rect) -> Rect {
     Rect { x: room.x + (room.w - w) / 2.0, y: room.y + (room.h - h) / 2.0, w, h }
 }
 
-/// As 0xRRGGBB. What is on the chosen row is white in both.
 @derive(Copy)
 priv struct Palette { back: u32, edge: u32, ink: u32, soft: u32 }
 
@@ -215,7 +204,6 @@ priv const LIGHT: Palette = Palette { back: 0xf8f9fc, edge: 0xd6dce8, ink: 0x141
 priv const DARK: Palette = Palette { back: 0x141824, edge: 0x2b344a, ink: 0xf1f4fc, soft: 0x9aa4bd }
 priv const CHOSEN: u32 = 0x344ec4
 
-/// The one for the appearance of the view, which follows the system.
 priv fn palette(view: Obj) -> Palette needs { Cocoa } {
     let (light, dark) = ("NSAppearanceNameAqua", "NSAppearanceNameDarkAqua")
     let names = Cocoa.array(Cocoa.NSMutableArray())
@@ -276,8 +264,7 @@ priv const GREY: str = "✖️ ✔️ ➕ ➖ ➗ ➰ ➿ 〰️ ©️ ®️ ™
 
 priv fn is_grey(emoji: str) -> bool { GREY.split(" ").contains(emoji) }
 
-/// The shape of an emoji in one color. They are pictures, so the color of the
-/// text does not change them.
+/// Emoji are pictures, so the color of the text does not change them.
 priv fn draw_filled(t: Text, ink: Obj) needs { Cocoa, std.Unsafe } {
     let .Some(current) = Cocoa.context(Cocoa.NSGraphicsContext()) else { return }
     let context = Cocoa.cg_context(current)
@@ -288,7 +275,6 @@ priv fn draw_filled(t: Text, ink: Obj) needs { Cocoa, std.Unsafe } {
     Cocoa.end_layer(context)
 }
 
-/// How wide a text is when nothing cuts it off.
 pub fn text_width(s: str, column: Column) -> f64 needs { Cocoa, std.Unsafe } {
     let attrs = Cocoa.dictionary(Cocoa.NSMutableDictionary())
     if font(column) is .Some(f) { Cocoa.dict_set(attrs, f, Cocoa.attr_font().read()) }

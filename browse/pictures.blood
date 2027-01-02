@@ -4,21 +4,15 @@ namespace shortcode_browse
 // is read when it first comes into view, a few per frame, and made small: the
 // window keeps textures, never whole pictures. A GIF stands still here.
 
-/// In points, as an emoji in a tile.
 pub const TILE_PICTURE: f32 = 32.0
-/// Sharp on a display with three pixels to a point.
 priv const TEXTURE_SIDE: u32 = 96
-/// More than the grid ever shows at once.
 priv const MOST_TEXTURES: u64 = 240
 priv const FILE_BYTES: u64 = 20_000_000
-/// How long a frame may take to read more of them, in nanoseconds.
 priv const FRAME_TIME: u64 = 20_000_000
 
 @derive(Copy)
 pub struct Picture { id: ui.ImageId, w: u32, h: u32 }
 
-/// Reads what the grid shows and does not have yet. True when there is more to
-/// do in a next frame. A file that is no picture stays None.
 pub fn load_pictures(mut s: State, mut window: ui.Window) -> bool
     needs { std.sys.Fs, std.sys.Clock, ui.WindowHost }
 {
@@ -59,7 +53,6 @@ priv fn drop_unseen(mut s: State, mut window: ui.Window) needs { ui.WindowHost }
     s.pictures = kept
 }
 
-/// The size inside a square of `side`, never larger than it is.
 pub fn fitting(w: u32, h: u32, side: u32) -> (u32, u32) {
     let longest = std.num.max(w, h)
     if longest <= side { return (w, h) }

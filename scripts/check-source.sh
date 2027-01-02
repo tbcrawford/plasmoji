@@ -6,7 +6,6 @@ cd "$(dirname "$0")/.."
 
 failed=0
 
-# refuse WHY LINES: LINES are the FILE:LINE: TEXT that break a rule, or "".
 refuse() {
     [ -n "$2" ] || return 0
     printf '%s\n' "$2" | sed 's/^/FAIL  /'
@@ -14,8 +13,6 @@ refuse() {
     failed=1
 }
 
-# search PATTERN PATH...: like git grep, but finding nothing is no error, and
-# an error breaks the rule.
 search() {
     local pattern=$1 code=0
     shift

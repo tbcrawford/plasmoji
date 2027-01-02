@@ -75,8 +75,6 @@ def svg_arc(p0, rx, ry, rot, large, sweep, p1):
         delta -= TAU
         if delta == 0:
             delta = -TAU
-    # Self-check: sampled endpoints must land on p0/p1, and the
-    # swept angle must agree with the large-arc flag.
     for ang, want in ((a0, p0), (a0 + delta, p1)):
         got = (cx + r * math.cos(ang), cy + r * math.sin(ang))
         if math.dist(got, want) > 1e-6:
@@ -206,8 +204,6 @@ def main() -> None:
         "    ui.canvas.Pt.new(x * k, y * k)",
         "}",
         "",
-        "/// Paint the named Lucide icon into a size x size canvas box.",
-        "/// Unknown names paint nothing (callers use known names only).",
         "pub fn paint_lucide_icon(",
         "    mut c: ui.canvas.Ctx,",
         "    name: str,",

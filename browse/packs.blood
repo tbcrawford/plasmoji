@@ -6,13 +6,10 @@ namespace shortcode_browse
 
 priv const ZIP_ENTRIES: u64 = 20_000
 priv const ZIP_BYTES: u64 = 400_000_000
-/// How deep to look for pictures in a folder.
 priv const FOLDER_DEPTH: u64 = 4
 
-/// Why nothing was imported, for the person who tried.
 pub struct ImportError { message: str }
 
-/// The zip or folder someone chose, or None when they chose nothing.
 pub fn choose_pack() -> Option<str> needs { ui.desktop.Host } fails { ImportError } {
     let chosen = ui.desktop.Host.open_files(ui.desktop.OpenFileOptions {
         title: .Some("Choose a .zip or a folder of pictures"),
@@ -24,7 +21,6 @@ pub fn choose_pack() -> Option<str> needs { ui.desktop.Host } fails { ImportErro
     paths.get_cloned(0)
 }
 
-/// Copies the pictures into a new pack. `taken` are the packs there are.
 pub fn import_pack(source: str, settings_dir: str, taken: Vec<str>) -> shortcode_core.PackReport
     needs { std.sys.Fs }
     fails { ImportError }
@@ -37,7 +33,6 @@ pub fn import_pack(source: str, settings_dir: str, taken: Vec<str>) -> shortcode
     let own = shortcode_core.pack_from_file(std.path.file_name(source) ?? "")
     let pack = shortcode_core.free_name(if own.is_empty() { "pack" } else { own }, names)
 
-    // Under another name until it is complete.
     let unfinished = std.path.join(packs, ".importing")
     std.sys.Fs.remove_tree(unfinished) ?? {}
     std.sys.Fs.make_dir_all(unfinished) ?? fail ImportError { message: "Could not write to the settings folder." }
@@ -60,8 +55,6 @@ pub fn import_pack(source: str, settings_dir: str, taken: Vec<str>) -> shortcode
     im.report
 }
 
-/// Deletes a pack's pictures. The name is checked again, because this deletes
-/// a folder with everything in it.
 pub fn delete_pack(settings_dir: str, pack: str) needs { std.sys.Fs } {
     if shortcode_core.is_pack_name(pack) {
         std.sys.Fs.remove_tree(shortcode_core.pack_dir(settings_dir, pack)) ?? {}
@@ -70,7 +63,6 @@ pub fn delete_pack(settings_dir: str, pack: str) needs { std.sys.Fs } {
 
 priv struct Import {
     dir: str
-    /// The shortcodes so far.
     names: Set<str>
     bytes: u64 = 0
     report: shortcode_core.PackReport
@@ -97,7 +89,6 @@ priv fn take_folder(mut im: Import, dir: str, depth: u64) needs { std.sys.Fs } f
                 }
             }
             .Dir => if depth + 1 < FOLDER_DEPTH { take_folder(mut im, path, depth + 1)? }
-            // A link can lead anywhere.
             .Symlink | .Other => {}
         }
     }
@@ -141,7 +132,6 @@ priv fn is_full(im: Import, size: u64) -> bool {
     im.report.added >= shortcode_core.PACK_FILES || im.bytes + size > shortcode_core.PACK_BYTES
 }
 
-/// Writes one picture, if it is one. What it is called does not count.
 priv fn take_picture(mut im: Import, name: str, move bytes: Vec<u8>)
     needs { std.sys.Fs }
     fails { ImportError }

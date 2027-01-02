@@ -3,8 +3,7 @@ namespace shortcode_shell.mac
 // The window the popup is in, and where it goes. It never takes focus from
 // the app being typed in.
 
-/// Where the popup goes: below the caret, above it near the bottom of the
-/// screen, always inside `visible`. Cocoa coordinates, which grow upwards.
+/// In Cocoa coordinates, which grow upwards.
 priv fn place(caret: Rect, height: f64, visible: Rect) -> Point {
     let rightmost = visible.x + visible.w - POPUP_WIDTH
     let x = std.f64.max(visible.x, std.f64.min(caret.x, rightmost))
@@ -13,7 +12,6 @@ priv fn place(caret: Rect, height: f64, visible: Rect) -> Point {
     Point { x, y: std.f64.min(y, visible.y + visible.h - height) }
 }
 
-/// The caret in Cocoa coordinates, when Accessibility can tell.
 priv fn caret() -> Option<Rect> needs { Cocoa } {
     let .Some(system) = Cocoa.ax_system() else { return .None }
     defer Cocoa.cf_release(system)
@@ -91,7 +89,7 @@ priv fn show(cell: u64, lines: str, selected: u64) needs { Cocoa } {
     Cocoa.needs_display(p.view, 1)
     let confined = read<bool>(cell) { m => m.target != 0 }
     let at = if confined {
-        Point { x: -10000.0, y: -10000.0 } // off every screen
+        Point { x: -10000.0, y: -10000.0 }
     } else {
         let anchor = caret() ?? {
             let mouse = Cocoa.mouse(Cocoa.NSEvent())

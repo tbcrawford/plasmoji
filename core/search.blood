@@ -1,6 +1,5 @@
 namespace shortcode_core
 
-/// One search result, ready to render in a popup or browse window.
 pub struct Hit {
     pub emoji: str
     pub alias: str
@@ -13,7 +12,6 @@ pub struct Hit {
     pub pack: str
 }
 
-/// What choosing this hit should put into the user's text.
 pub fn hit_insert_text(h: Hit) -> str {
     if h.insert_text.is_empty() {
         h.emoji.clone()
@@ -36,7 +34,6 @@ pub fn search(
     let q = normalize_query(raw_query)
     let hits: Vec<Hit> = []
     if q.is_empty() {
-        // No query: most-used first, then dataset order (browse window).
         for e in entries {
             let alias = primary_alias(e)
             let used = usage.get_cloned(alias) ?? 0
@@ -85,7 +82,6 @@ priv fn hit_of(e: Entry, alias: str, score: i64, skin_tone: u64) -> Hit {
     }
 }
 
-/// On a tie your own come first, then the built-in ones, then packs.
 priv fn origin(h: Hit) -> u64 {
     if h.custom { 0 } else if h.pack.is_empty() { 1 } else { 2 }
 }
@@ -101,7 +97,6 @@ pub fn normalize_query(raw: str) -> str {
     move q
 }
 
-/// Best (score, alias) for one entry; score 0 means no match.
 priv fn score_entry(
     e: Entry,
     q: str,
@@ -129,7 +124,6 @@ priv fn score_entry(
             best = s
         }
     }
-    // The name of something in a pack is only the pack's.
     if best == 0 && e.pack.is_empty() {
         for word in e.name.split(" ") {
             let s = if word == q {
@@ -245,8 +239,6 @@ test "custom entry wins over built-in with same alias" {
     assert hit_insert_text(hits[0]) == "mine"
 }
 
-/// Curated crowd-pleasers for the browse window's default view, shown
-/// until the user has usage stats of their own. Aliases, in order.
 pub fn popular_aliases() -> Vec<str> {
     [
         "smile", "joy", "heart", "thumbsup", "fire", "tada", "rocket",
@@ -269,7 +261,6 @@ test "popular aliases exist in the dataset" {
     }
 }
 
-/// A hit for one entry outside search (browse grid, stats rows).
 pub fn hit_for(e: Entry, skin_tone: u64) -> Hit {
     hit_of(e, primary_alias(e), 0, skin_tone)
 }

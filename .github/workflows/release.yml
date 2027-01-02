@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # Without a tag it builds the same files and publishes nothing.
   workflow_dispatch:
   pull_request:
     paths:
@@ -73,7 +72,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: write # to create the release
+      contents: write
     outputs:
       dmg_sha256: ${{ steps.checksums.outputs.dmg_sha256 }}
     steps:
@@ -101,7 +100,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --verify-tag --title "Shortcode ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes
 
-  # A job of its own, so that it can fail and run again without touching the release.
   homebrew:
     name: Update the Homebrew tap
     needs: publish

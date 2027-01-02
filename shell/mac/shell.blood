@@ -1,6 +1,5 @@
 namespace shortcode_shell.mac
 
-/// The state's number, for `MacShell`.
 pub fn boot() -> u64 needs { Cocoa, std.sys.Env } {
     new_state(target_pid(std.sys.Env.var("SHORTCODE_TARGET_PID"), Cocoa.getpid()))
 }
@@ -110,7 +109,6 @@ priv fn start(cell: u64) -> i32 needs { Cocoa, std.Unsafe } {
     set_up(cell)
     let watching = read<bool>(cell) { m => m.tap is .Some(_) }
     if watching { return 0 }
-    // Ask once: the daemon tries again every couple of seconds.
     let asked = change<bool>(cell) { (mut m: Mac) -> bool => std.mem.replace(mut m.prompted, true) }
     let options = Cocoa.dictionary(Cocoa.NSMutableDictionary())
     let ask = Cocoa.number_bool(Cocoa.NSNumber(), flag(!asked && target == 0))
@@ -121,7 +119,6 @@ priv fn start(cell: u64) -> i32 needs { Cocoa, std.Unsafe } {
     if ready { 0 } else { -1 }
 }
 
-/// The next event for the daemon, or "" when there is none in time.
 priv fn next(cell: u64, seconds: f64) -> str needs { Cocoa, std.Unsafe } {
     set_up(cell)
     let target = read<i32>(cell) { m => m.target }
@@ -131,7 +128,6 @@ priv fn next(cell: u64, seconds: f64) -> str needs { Cocoa, std.Unsafe } {
     let app = Cocoa.app(Cocoa.NSApplication())
     let mode = Cocoa.default_mode().read()
     let deadline = Cocoa.date_in(Cocoa.NSDate(), seconds)
-    // First take what is ready, then wait.
     let until = Cocoa.distant_past(Cocoa.NSDate())
     let waited = false
     while true {

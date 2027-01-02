@@ -15,7 +15,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
             answer_tab_request(mut s)
             cmds.after(std.time.seconds(1), Msg.Tick)
         }
-        // Before the next tick, so that the first letter is not lost.
         .WindowChanged(in_front) => if in_front { answer_tab_request(mut s) }
         .ShowTab(tab) => {
             s.tab = tab
@@ -43,8 +42,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         }
         .SetTriggerCustom(text) => {
             s.trigger_custom = text
-            // One character is a complete answer: apply it immediately,
-            // no separate Use button to hunt for.
             match first_char(s.trigger_custom.trim()) {
                 .Some(code) => {
                     if s.trigger_custom.trim().len() == shortcode_core.encode_codepoint(code).len() {
@@ -108,7 +105,6 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         .ClosePicker => s.picker_open = false
         .SetPickerQuery(text) => s.picker_query = text
         .PickApp(id) => {
-            // Picker rows toggle: click adds, click again removes.
             if s.cfg.excluded_apps.contains(id) {
                 let kept: Vec<str> = []
                 for app in s.cfg.excluded_apps {
@@ -185,16 +181,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
         s.wants_search = false
         cmds.focus(ui.key("root").child("content").child("search-row").child("search"))
     }
-    // The first interaction starts the once-a-second heartbeat that
-    // keeps permission status, stats, and tab requests live.
     if !s.ticking {
         s.ticking = true
         cmds.after(std.time.seconds(1), Msg.Tick)
     }
 }
 
-/// The tab the daemon asks for. The Emoji tab starts with an empty search,
-/// ready to type in.
 priv fn answer_tab_request(mut s: State) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
     let .Some(tab) = take_tab_request(s.dir) else { return }
     s.tab = tab
@@ -236,7 +228,6 @@ priv fn add_pack(mut s: State) needs { std.sys.Fs, ui.desktop.Host } {
         let .Some(source) = choose_pack()? else { return }
         let report = import_pack(source, s.dir, s.cfg.packs)?
         s.pack_note = shortcode_core.pack_summary(report)
-        // The daemon reads the folder when it sees this line, so that is last.
         s.cfg.packs.push(report.pack.clone())
         rebuild_entries(mut s)
         save_config(mut s)
@@ -290,7 +281,6 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
         }
         return
     }
-    // Saving over an existing alias replaces it: that is the edit flow.
     let kept: Vec<shortcode_core.Entry> = []
     for e in s.cfg.custom {
         if !e.aliases.contains(alias) {
@@ -318,8 +308,6 @@ priv fn add_custom(mut s: State) needs { std.sys.Fs } {
     save_config(mut s)
 }
 
-/// The form speaks the same \n / \t / \\ shorthand the storage format
-/// does, so multiline snippets and literal backslashes round-trip.
 priv fn unescape_form(text: str) -> str {
     shortcode_core.unescape(text)
 }

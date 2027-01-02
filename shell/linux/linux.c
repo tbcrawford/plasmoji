@@ -31,10 +31,8 @@
 #include <time.h>
 #include <unistd.h>
 
-/* ------------------------------------------------------------------ */
-/* XRecord / XTest, copied from <X11/extensions/record.h> and XTest.h:  */
-/* libXtst is opened with dlopen, so building needs no libxtst-dev.    */
-/* ------------------------------------------------------------------ */
+/* Copied from <X11/extensions/record.h> and XTest.h: libXtst is opened with
+ * dlopen, so building needs no libxtst-dev. */
 
 typedef unsigned long XRecordClientSpec;
 typedef XID XRecordContext;
@@ -80,8 +78,6 @@ typedef struct {
 
 typedef void (*PlXRecordInterceptProc)(XPointer, PlXRecordInterceptData *);
 
-/* Resolved via dlopen("libXtst.so.6") in shortcode_shell_init; call sites
- * use the plain names. All are non-NULL after a successful init. */
 static Status (*XRecordQueryVersion)(Display *, int *, int *);
 static PlXRecordRange *(*XRecordAllocRange)(void);
 static XRecordContext (*XRecordCreateContext)(Display *, int,
@@ -123,9 +119,7 @@ static int load_xtst(void) {
     return 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Optional Xft via dlopen (types are the stable libXft ABI).          */
-/* ------------------------------------------------------------------ */
+/* The stable ABI of libXft, which is optional and opened with dlopen. */
 
 typedef struct PlXftDraw PlXftDraw;
 typedef struct {
@@ -133,8 +127,8 @@ typedef struct {
     int descent;
     int height;
     int max_advance_width;
-    void *charset; /* FcCharSet* */
-    void *pattern; /* FcPattern* */
+    void *charset;
+    void *pattern;
 } PlXftFont;
 typedef struct {
     unsigned short red, green, blue, alpha;
@@ -161,17 +155,13 @@ static void (*pl_XftTextExtentsUtf8)(Display *, PlXftFont *,
                                      const unsigned char *, int, PlXGlyphInfo *);
 static int g_xft_ok = 0;
 
-/* ------------------------------------------------------------------ */
-/* State                                                               */
-/* ------------------------------------------------------------------ */
-
 #define QUEUE_CAP 64
 #define EVENT_CAP 512
 #define MAX_ROWS 16
 #define ROW_H 28
 
-static Display *g_dpy = NULL;     /* control connection */
-static Display *g_rec_dpy = NULL; /* XRecord connection */
+static Display *g_dpy = NULL;
+static Display *g_rec_dpy = NULL;
 static XRecordContext g_rec_ctx = 0;
 static Window g_root = None;
 static Window g_popup = None;
@@ -186,13 +176,13 @@ static int g_xft_colors_ok = 0;
 static int g_initialized = 0;
 static int g_paused = 0;
 static int g_popup_visible = 0;
-static int g_grabs_active = 0; /* nav-key passive grabs installed */
+static int g_grabs_active = 0;
 static int g_popup_w = 320, g_popup_h = 100;
 
 static char g_queue[QUEUE_CAP][EVENT_CAP];
 static int g_q_head = 0, g_q_count = 0;
 
-static char *g_rows_text = NULL; /* owned copy, fields NUL-separated */
+static char *g_rows_text = NULL;
 static const char *g_row_emoji[MAX_ROWS];
 static const char *g_row_alias[MAX_ROWS];
 static const char *g_row_desc[MAX_ROWS];
@@ -208,9 +198,8 @@ static Atom g_atom_text_plain = None;
 
 static int g_x_error = 0;
 
-/* Synthetic key presses we injected (insert/paste) will be observed by
- * XRecord; count them so the record callback can ignore its own echo.
- * The count expires so a missed echo cannot eat real keystrokes forever. */
+/* XRecord also reports the key presses we inject. The count expires so a
+ * missed echo cannot eat real keystrokes forever. */
 static int g_synth_pending = 0;
 static int64_t g_synth_deadline_ms = 0;
 
@@ -235,7 +224,7 @@ static int x_error_handler(Display *dpy, XErrorEvent *ev) {
 
 static void enqueue(const char *event) {
     if (g_q_count >= QUEUE_CAP)
-        return; /* drop newest; Blood drains every loop iteration */
+        return;
     int idx = (g_q_head + g_q_count) % QUEUE_CAP;
     snprintf(g_queue[idx], EVENT_CAP, "%s", event);
     g_q_count++;
@@ -255,10 +244,6 @@ static int dequeue(char *buf, int cap) {
     return len;
 }
 
-/* ------------------------------------------------------------------ */
-/* Key translation                                                     */
-/* ------------------------------------------------------------------ */
-
 static int mods_from_state(unsigned int state) {
     int mods = 0;
     if (state & ShiftMask)
@@ -266,9 +251,9 @@ static int mods_from_state(unsigned int state) {
     if (state & ControlMask)
         mods |= 2;
     if (state & Mod1Mask)
-        mods |= 4; /* alt */
+        mods |= 4;
     if (state & Mod4Mask)
-        mods |= 8; /* super */
+        mods |= 8;
     return mods;
 }
 
@@ -341,10 +326,6 @@ static int decode_utf8(const char *s, int len, uint32_t *cp) {
     return need;
 }
 
-/* Translate one key press into the event protocol and enqueue it.
- * from_grab: the press arrived via our passive grab (already swallowed),
- * so the XRecord duplicate must be suppressed by the caller logic here:
- * record-path nav keys are skipped while grabs are active. */
 static void handle_key_press(unsigned int keycode, unsigned int state,
                              int from_grab) {
     if (g_paused)
@@ -352,7 +333,7 @@ static void handle_key_press(unsigned int keycode, unsigned int state,
     if (!from_grab && g_synth_pending > 0) {
         if (now_ms() <= g_synth_deadline_ms) {
             g_synth_pending--;
-            return; /* echo of our own synthetic typing */
+            return;
         }
         g_synth_pending = 0;
     }
@@ -375,7 +356,7 @@ static void handle_key_press(unsigned int keycode, unsigned int state,
     lookup[n] = '\0';
 
     if (IsModifierKey(ks) || ks == XK_ISO_Level3_Shift)
-        return; /* the Shift of a closing ":" must not end the query */
+        return;
 
     if (!from_grab && g_popup_visible && g_grabs_active && is_nav_keysym(ks))
         return; /* the grab delivery will enqueue this press */
@@ -439,10 +420,8 @@ static void record_callback(XPointer closure, PlXRecordInterceptData *data) {
     XRecordFreeData(data);
 }
 
-/* ------------------------------------------------------------------ */
-/* Passive grabs for nav keys while the popup is visible. On the root   */
-/* window: a grab on the popup would need the popup to have the focus.  */
-/* ------------------------------------------------------------------ */
+/* On the root window: a grab on the popup would need the popup to have the
+ * focus. */
 
 static const KeySym g_nav_keysyms[] = {XK_Return, XK_KP_Enter, XK_Tab,
                                        XK_Escape, XK_Up,       XK_Down};
@@ -467,8 +446,6 @@ static void grab_nav_keys(void) {
     }
     XSync(g_dpy, False);
     if (g_x_error != 0) {
-        /* Another client holds one of these grabs. Fall back to
-         * observe-only for all nav keys rather than swallowing some. */
         for (size_t i = 0; i < NAV_KEY_COUNT; i++) {
             KeyCode kc = XKeysymToKeycode(g_dpy, g_nav_keysyms[i]);
             if (kc != 0)
@@ -492,10 +469,6 @@ static void ungrab_nav_keys(void) {
     XFlush(g_dpy);
     g_grabs_active = 0;
 }
-
-/* ------------------------------------------------------------------ */
-/* Frontmost app                                                       */
-/* ------------------------------------------------------------------ */
 
 static int read_frontmost_app(char *buf, int cap) {
     if (cap <= 0)
@@ -546,10 +519,6 @@ static void poll_frontmost_app(void) {
         }
     }
 }
-
-/* ------------------------------------------------------------------ */
-/* Popup                                                               */
-/* ------------------------------------------------------------------ */
 
 static unsigned long alloc_color(const char *name, unsigned long fallback) {
     XColor color, exact;
@@ -630,8 +599,7 @@ static void draw_popup(void) {
                                      baseline, (const unsigned char *)desc,
                                      (int)strlen(desc));
         } else {
-            /* Core-font fallback: alias + description, ASCII only.
-             * The emoji glyph itself does not render in core fonts. */
+            /* Core fonts have no emoji. */
             char line[256];
             snprintf(line, sizeof(line), "%s  %s", g_row_alias[i],
                      g_row_desc[i]);
@@ -747,10 +715,6 @@ void shortcode_shell_hide_popup(void) {
     XFlush(g_dpy);
 }
 
-/* ------------------------------------------------------------------ */
-/* Init / event loop                                                   */
-/* ------------------------------------------------------------------ */
-
 int shortcode_shell_init(void) {
     if (g_initialized)
         return 0;
@@ -759,11 +723,11 @@ int shortcode_shell_init(void) {
     const char *display = getenv("DISPLAY");
     const char *wayland = getenv("WAYLAND_DISPLAY");
     if ((!display || !*display) && wayland && *wayland)
-        return -2; /* native Wayland: no global key watching */
+        return -2;
     if (!display || !*display)
         return -2;
     if (load_xtst() != 0)
-        return -2; /* no libXtst.so.6: cannot watch or synthesize keys */
+        return -2;
 
     XSetErrorHandler(x_error_handler);
     g_dpy = XOpenDisplay(NULL);
@@ -817,11 +781,9 @@ int shortcode_shell_init(void) {
         XSetFont(g_dpy, g_gc, g_core_font->fid);
     try_load_xft();
 
-    /* Watch for frontmost-app changes. */
     XSelectInput(g_dpy, g_root, PropertyChangeMask);
     read_frontmost_app(g_last_app, (int)sizeof(g_last_app));
 
-    /* XRecord: observe device key presses/releases from all clients. */
     PlXRecordRange *range = XRecordAllocRange();
     if (!range)
         return -2;
@@ -858,7 +820,6 @@ static void process_x_events(void) {
                 }
             }
         } else if (ev.type == KeyPress && ev.xkey.window == g_root) {
-            /* Delivered via our passive nav-key grab: already swallowed. */
             handle_key_press(ev.xkey.keycode, ev.xkey.state, 1);
         } else if (ev.type == PropertyNotify &&
                    ev.xproperty.atom == g_atom_active_window) {
@@ -892,8 +853,6 @@ int shortcode_shell_next_event(int timeout_ms, char *buf, int cap) {
             {.fd = ConnectionNumber(g_dpy), .events = POLLIN},
             {.fd = ConnectionNumber(g_rec_dpy), .events = POLLIN},
         };
-        /* Wake at least every 200 ms to notice frontmost-app changes
-         * even if the PropertyNotify was missed. */
         poll(fds, 2, remaining > 200 ? 200 : (int)remaining);
     }
 }
@@ -914,10 +873,6 @@ int shortcode_shell_frontmost_app(char *buf, int cap) {
     }
     return read_frontmost_app(buf, cap);
 }
-
-/* ------------------------------------------------------------------ */
-/* Synthetic typing (XTest)                                            */
-/* ------------------------------------------------------------------ */
 
 static void note_synthetic_presses(int count) {
     g_synth_pending += count;
@@ -972,11 +927,6 @@ static KeySym keysym_for_codepoint(uint32_t cp) {
     return (KeySym)(0x01000000UL | cp);
 }
 
-/* Type UTF-8 text with synthetic key events. Codepoints already on the
- * keymap are typed directly (with Shift for level-1 keysyms); the rest
- * are temporarily remapped onto spare NoSymbol keycodes. Returns 0 on
- * success, -1 if there are not enough spare keycodes (caller falls back
- * to clipboard paste). */
 static int type_text(const char *utf8, int len) {
     int min_kc = 0, max_kc = 0;
     XDisplayKeycodes(g_dpy, &min_kc, &max_kc);
@@ -989,7 +939,6 @@ static int type_text(const char *utf8, int len) {
         return -1;
     }
 
-    /* Decode codepoints and collect the distinct unmapped keysyms. */
     uint32_t *cps = malloc(sizeof(uint32_t) * (size_t)(len + 1));
     KeySym *unmapped = malloc(sizeof(KeySym) * (size_t)(len + 1));
     if (!cps || !unmapped) {
@@ -1022,7 +971,6 @@ static int type_text(const char *utf8, int len) {
         }
     }
 
-    /* Find spare keycodes (NoSymbol at every level). */
     KeyCode *spares = malloc(sizeof(KeyCode) * (size_t)(n_unmapped + 1));
     int n_spares = 0;
     for (int k = 0; k < count && n_spares < n_unmapped; k++) {
@@ -1041,8 +989,7 @@ static int type_text(const char *utf8, int len) {
         return -1;
     }
 
-    /* Remap spares to the unmapped keysyms (level 0 and 1 so Shift
-     * state cannot change the result). */
+    /* Level 0 and 1, so Shift state cannot change the result. */
     if (n_unmapped > 0) {
         for (int u = 0; u < n_unmapped; u++) {
             KeySym syms[2] = {unmapped[u], unmapped[u]};
@@ -1103,24 +1050,17 @@ static int type_text(const char *utf8, int len) {
     return 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Clipboard selection ownership helper                                */
-/*                                                                     */
-/* X11 selections are served by their owner, so copy/paste spawns a    */
-/* detached helper (double-fork) that owns CLIPBOARD and answers       */
-/* SelectionRequest events until another owner takes over or it times  */
-/* out. It reports readiness ('R') and each data serve ('S') to the    */
-/* parent over a pipe so insert can sequence Ctrl+V and clipboard      */
-/* restoration. INCR (incremental) transfers are not implemented;      */
-/* very large images may fail to paste into some apps.                 */
-/* ------------------------------------------------------------------ */
+/* X11 selections are served by their owner, so a detached helper owns
+ * CLIPBOARD until another owner takes over or it times out. INCR
+ * (incremental) transfers are not implemented; very large images may fail to
+ * paste into some apps. */
 
 struct clip_payload {
     const unsigned char *data;
     size_t len;
-    const char *mime; /* e.g. "image/png"; NULL for plain text */
+    const char *mime;
     int is_text;
-    int exit_after_serve; /* a paste, vs. a restored clipboard that must live on */
+    int exit_after_serve;
 };
 
 static unsigned char *read_whole_file(const char *path, size_t *out_len) {
@@ -1154,7 +1094,6 @@ static unsigned char *read_whole_file(const char *path, size_t *out_len) {
     return buf;
 }
 
-/* Runs in the detached helper process. Never returns. */
 static void clip_helper_main(const struct clip_payload *payload,
                              int report_fd) {
     Display *dpy = XOpenDisplay(NULL);
@@ -1200,7 +1139,7 @@ static void clip_helper_main(const struct clip_payload *payload,
             XEvent ev;
             XNextEvent(dpy, &ev);
             if (ev.type == SelectionClear) {
-                _exit(0); /* someone else owns the clipboard now */
+                _exit(0);
             } else if (ev.type == SelectionRequest) {
                 XSelectionRequestEvent *req = &ev.xselectionrequest;
                 XSelectionEvent notify;
@@ -1261,9 +1200,6 @@ static void clip_helper_main(const struct clip_payload *payload,
     _exit(0);
 }
 
-/* Spawn the clipboard helper. If wait_ready, block until it owns the
- * selection (or timeout). Returns the report pipe read fd (caller reads
- * 'S' notifications, then closes), or -1 on failure. */
 static int spawn_clip_helper(const struct clip_payload *payload) {
     int pipefd[2];
     if (pipe(pipefd) != 0)
@@ -1275,8 +1211,6 @@ static int spawn_clip_helper(const struct clip_payload *payload) {
         return -1;
     }
     if (pid == 0) {
-        /* Intermediate child: fork again so the helper is reparented
-         * and never becomes our zombie. */
         pid_t grandchild = fork();
         if (grandchild != 0)
             _exit(grandchild < 0 ? 1 : 0);
@@ -1289,7 +1223,6 @@ static int spawn_clip_helper(const struct clip_payload *payload) {
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
     }
-    /* Wait for 'R' (ownership established). */
     struct pollfd pfd;
     pfd.fd = pipefd[0];
     pfd.events = POLLIN;
@@ -1303,7 +1236,6 @@ static int spawn_clip_helper(const struct clip_payload *payload) {
     return pipefd[0];
 }
 
-/* Wait up to timeout_ms for the helper to report a data serve. */
 static void wait_clip_served(int report_fd, int timeout_ms) {
     if (report_fd < 0)
         return;
@@ -1318,8 +1250,6 @@ static void wait_clip_served(int report_fd, int timeout_ms) {
     }
 }
 
-/* Fetch current clipboard text (for restoration after a paste that
- * clobbers it). Returns malloc'ed NUL-terminated text or NULL. */
 static char *fetch_clipboard_text(void) {
     if (!g_dpy || g_popup == None)
         return NULL;
@@ -1361,9 +1291,7 @@ static char *fetch_clipboard_text(void) {
                 return NULL;
             }
             if (ev.type == SelectionNotify)
-                return NULL; /* conversion refused */
-            /* Other events (expose/click/grab) are dropped here; this
-             * only runs mid-insert while the popup is already hidden. */
+                return NULL;
         }
     }
     return NULL;
@@ -1381,8 +1309,6 @@ static void restore_clipboard_text(char *saved) {
     int fd = spawn_clip_helper(&payload);
     if (fd >= 0)
         close(fd);
-    /* The helper forked a copy of the payload data, so freeing the
-     * parent's buffer after spawn is safe. */
     free(saved);
 }
 
@@ -1457,7 +1383,7 @@ int shortcode_shell_insert_file(const char *path, int len, int delete_chars) {
     payload.is_text = 0;
     payload.exit_after_serve = 1;
     int fd = spawn_clip_helper(&payload);
-    free(data); /* helper forked its own copy */
+    free(data);
     if (fd < 0) {
         free(saved);
         return -1;
@@ -1468,10 +1394,6 @@ int shortcode_shell_insert_file(const char *path, int len, int delete_chars) {
     restore_clipboard_text(saved);
     return 0;
 }
-
-/* ------------------------------------------------------------------ */
-/* Config dir / spawning                                               */
-/* ------------------------------------------------------------------ */
 
 int shortcode_shell_config_dir(char *buf, int cap) {
     if (cap <= 0)
@@ -1493,7 +1415,6 @@ int shortcode_shell_config_dir(char *buf, int cap) {
     return (int)strlen(buf);
 }
 
-/* Detached spawn with exec-failure detection via a CLOEXEC pipe. */
 static int spawn_detached(char *const argv[]) {
     int pipefd[2];
     if (pipe(pipefd) != 0)

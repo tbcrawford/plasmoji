@@ -29,8 +29,6 @@ fail() {
     exit 1
 }
 
-# update TAP VERSION: runs the script with the tap at version TAP, with no cask
-# in it ("none"), out of reach ("down"), or with a cask it cannot read ("odd").
 update() {
     rm -f "$work/put" "$work/tap.rb"
     echo "gh: Not Found (HTTP 404)" >"$work/refusal"

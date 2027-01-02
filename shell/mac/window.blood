@@ -2,8 +2,6 @@ namespace shortcode_shell.mac
 
 // Opening the Shortcode window, which is a program of its own.
 
-/// Opens $SHORTCODE_BROWSE (`given`), or the app inside this bundle, or
-/// shortcode-browse next to this program.
 priv fn open_window(cell: u64, given: str, config_dir: str, wait: bool) -> bool
     needs { Cocoa, std.Unsafe, std.sys.Fs }
 {
@@ -32,7 +30,7 @@ priv fn open_window(cell: u64, given: str, config_dir: str, wait: bool) -> bool
 }
 
 /// The window is an app of its own inside this one, so that macOS shows it in
-/// the menu bar and the Dock. None when this is a bare program.
+/// the menu bar and the Dock.
 priv fn window_app(bundle: Obj) -> Option<str> needs { Cocoa, std.sys.Fs } {
     let name = text(Cocoa.bundle_info(bundle, ns("CFBundleName")))
     if name.is_empty() { return .None }
@@ -40,16 +38,12 @@ priv fn window_app(bundle: Obj) -> Option<str> needs { Cocoa, std.sys.Fs } {
     if std.sys.Fs.exists(app) ?? false { .Some(app) } else { .None }
 }
 
-/// What LaunchServices said.
 @derive(Copy)
 priv struct Answer { arrived: bool, opened: bool }
 
 /// Through LaunchServices, which starts the window or brings the open one to
 /// the front. A background app may not do that by itself: since macOS 14 its
 /// `activateWithOptions:` can be ignored.
-///
-/// `wait` is for a program that is about to end. The daemon must not wait: it
-/// has keys to handle.
 priv fn open_app(path: str, config_dir: str, wait: bool) -> bool needs { Cocoa, std.Unsafe } {
     let app = Cocoa.file_url(Cocoa.NSURL(), ns(path))
     let configuration = Cocoa.configuration(Cocoa.NSWorkspaceOpenConfiguration())
@@ -91,7 +85,6 @@ priv fn open_app(path: str, config_dir: str, wait: bool) -> bool needs { Cocoa, 
 @c_fn("shortcode_mac_opened")
 pub fn on_opened(block: Block, app: Option<Obj>, error: Option<Obj>) {
     let opened = app is .Some(_)
-    // Taken means the main thread is reading it, for a moment.
     while true {
         let stored = std.hot.try_with_box_mut<Answer, bool>(block.cell) { (mut a: Answer) -> bool => {
             a = Answer { arrived: true, opened }

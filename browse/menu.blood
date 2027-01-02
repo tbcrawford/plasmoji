@@ -3,7 +3,6 @@ namespace shortcode_browse
 // pkg/ui builds the window's macOS menu bar (app, Edit, View, Window)
 // but leaves out the About item every Mac app menu starts with.
 
-/// An Objective-C object, class, selector or autorelease pool.
 @derive(Copy)
 @repr(transparent)
 priv struct ObjcRef { priv raw: u64 }
@@ -35,8 +34,8 @@ pub extern service AppMenu {
     fn insert_item(menu: ObjcRef, item: ObjcRef, index: i64)
 }
 
-/// Put "About Shortcode" at the top of the app menu. Call it once, after
-/// the window has opened: that is when pkg/ui builds the menu bar.
+/// Call it once, after the window has opened: that is when pkg/ui builds the
+/// menu bar.
 pub fn add_about_item() needs { AppMenu } {
     if !(std.os.target() is .MacOs) { return }
     let pool = AppMenu.pool_push()

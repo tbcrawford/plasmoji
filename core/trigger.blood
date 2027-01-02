@@ -1,6 +1,5 @@
 namespace shortcode_core
 
-/// Keys the shell reports, normalized across macOS and Linux.
 @derive(Copy, Eq)
 pub enum Key {
     Char { ch: u32 }
@@ -24,7 +23,6 @@ pub enum Action {
     Insert { index: u64, delete_chars: u64 }
 }
 
-/// The `:shortcode:` typing state machine. Pure: feed keys, get actions.
 /// `result_count` is how many hits the current query produced, so Enter
 /// with no results falls through to the app instead of being swallowed.
 pub struct Trigger {
@@ -149,7 +147,6 @@ priv fn trigger_char_key(mut t: Trigger, ch: u32, result_count: u64) -> Action {
         return .None
     }
     if ch == t.trigger_char {
-        // Closing colon: `:smile:` inserts the top hit immediately.
         if !t.query.is_empty() && result_count > 0 {
             let index = if t.selected < result_count { t.selected } else { 0 }
             let delete_chars = t.query.len() + 2

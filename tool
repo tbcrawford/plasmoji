@@ -66,8 +66,6 @@ check_tab() {
     esac
 }
 
-# step LABEL COMMAND...: one line with the time when it works, the whole
-# output when it fails or warns.
 step() {
     local label=$1 log seconds TIMEFORMAT=%1R
     shift
@@ -86,7 +84,6 @@ step() {
     fi
 }
 
-# wait_all PID...: fail if any of them failed, after all have finished.
 wait_all() {
     local pid failed=0
     for pid in "$@"; do
@@ -94,8 +91,6 @@ wait_all() {
     done
     return "$failed"
 }
-
-# --- Blood -------------------------------------------------------------
 
 pinned_blood() {
     sed -n 's/.*toolchain:[[:space:]]*"\([0-9.]*\)".*/\1/p' workspace.blood
@@ -137,7 +132,6 @@ typecheck() {
     step "check" "$BLOOD" check
 }
 
-# build_binaries --dev|--release: both programs into build/dev or build/release.
 build_binaries() {
     local out="$BUILD/${1#--}" pids
     linux_compiler
@@ -148,9 +142,7 @@ build_binaries() {
     wait_all "$pids" $!
 }
 
-# pkg/ui draws through wgpu-native on Linux, and wants Clang 19 or newer.
-# Unless BLOOD_CC says otherwise, fetch the one and find the other. The
-# library is linked statically, so the program needs no copy of it. The
+# pkg/ui draws through wgpu-native on Linux, and wants Clang 19 or newer. The
 # wrapper must be in bin/ next to include/: Blood refuses headers from
 # anywhere but the system and the compiler's own prefix.
 WGPU_VERSION=v29.0.1.1
@@ -186,8 +178,6 @@ fetch_wgpu() {
         mv "$dir.new" "$dir"
 }
 
-# --- App bundle --------------------------------------------------------
-
 # Ad-hoc signatures normally identify an app by its code hash, which
 # changes on every build and takes the Accessibility grant with it. An
 # explicit requirement on the identifier stays true across builds and
@@ -218,7 +208,7 @@ write_plist() {
 # The window is an app of its own inside the daemon's. macOS takes the menu
 # bar name, the Dock icon and LSUIElement from the bundle a program is in, so
 # next to the daemon it would be a menu-bar agent too, and never the app in
-# the menu bar. The daemon finds it by CFBundleName.
+# the menu bar.
 assemble_app() {
     local bin=$1 app=$2 id=$3 name=$4
     local window="$app/Contents/Helpers/$name.app"
@@ -246,10 +236,6 @@ build_release_app() {
     step "assemble and sign" assemble_app "$BUILD/release" "$BUILD/Shortcode.app" "$APP_ID" "Shortcode"
 }
 
-# --- Processes ---------------------------------------------------------
-
-# Only processes started from this folder: a shortcode running from
-# anywhere else is not ours to stop.
 pids_from() {
     ps -axo pid=,args= | while read -r pid args; do
         case "$args" in
@@ -274,9 +260,6 @@ stop_from() {
     kill -KILL $pids 2>/dev/null || true
 }
 
-# --- Dev settings ------------------------------------------------------
-
-# ; as the trigger, so the dev app and the installed one never both answer.
 seed_dev_config() {
     mkdir -p "$1"
     [ -e "$1/config.txt" ] || echo "trigger = ;" >"$1/config.txt"
@@ -287,9 +270,6 @@ open_on_tab() {
     echo "$1" >"$DEV_CONFIG/tab-request.txt"
 }
 
-# --- Commands ----------------------------------------------------------
-
-# Records how a layer went, for build/INDEX.md.
 report() {
     mkdir -p "$BUILD/results"
     echo "$2" >"$BUILD/results/$1"
@@ -315,8 +295,6 @@ cmd_check() {
     report check ok
 }
 
-# --- Verification ------------------------------------------------------
-
 EXPECTED="browse/verify/expected"
 SKIPPED=77
 
@@ -325,16 +303,11 @@ build_e2e() {
         -framework ApplicationServices -framework Carbon app/verify/e2e.m -o "$BUILD/dev/shortcode-e2e"
 }
 
-# Every scenario as NAME<tab>ABOUT, the window's first.
 list_shots() {
     "$BUILD/dev/shortcode-verify" list
     [ "$OS" != Darwin ] || "$BUILD/dev/shortcode-popup" list
 }
 
-# render_shots NAME...: PNG and description of each, in four processes.
-# The state folder is relative because the Setup tab shows its path. The
-# stubs come first on PATH, so no click reaches the user's clipboard or
-# System Settings.
 render_shots() {
     local shots="$BUILD/shots" name shard pids="" i=0
     local window=("" "" "" "") popup=()
@@ -370,8 +343,6 @@ render_shots() {
     wait_all $pids
 }
 
-# compare_shot ACCEPT NAME: prints ok, changed, new or pixels. Keeps the
-# last accepted picture, so a change comes with a before and an after.
 compare_shot() {
     local shots="$BUILD/shots" result=ok
     local last="$shots/work/accepted/$2.png"
@@ -472,7 +443,6 @@ cmd_shots() {
                 ;;
         esac
         if grep -q '^wrapped_label:' "$shots/$name.txt" 2>/dev/null; then
-            # Linux draws with whatever fonts it has, so there it is only a hint.
             [ "$OS" = Darwin ] && status=1
             echo "$([ $status = 1 ] && echo FAIL || echo note)  $name: one-line label wrapped (see $shots/$name.txt)" >&2
             grep '^wrapped_label:' "$shots/$name.txt" | sed 's/^/      /' >&2
@@ -492,9 +462,6 @@ cmd_shots() {
     return $status
 }
 
-# --- Pictures for the README -------------------------------------------
-
-# film_gif light|dark OUT: the popup answering real keys, in a text window.
 film_gif() {
     local side=$1 dir="$BUILD/media/$1" out=$2
     mkdir -p "$dir/frames" &&
@@ -543,7 +510,6 @@ cmd_e2e() {
     step "build e2e" build_e2e &
     wait_all "$daemon" $!
 
-    # Its own copy, so that every process of this run can be recognised.
     local dir="$BUILD/e2e"
     stop_from "$dir"
     rm -rf "$dir"
@@ -598,14 +564,12 @@ e2e_x11() {
     return $code
 }
 
-# Runs the layers at the same time, and all of them even when one fails:
-# the pictures help to see why.
 cmd_verify() {
     local status=0 code layer pid pids="" started=$SECONDS logs="$BUILD/results/logs"
     local layers="check shots e2e"
     find_blood
-    typecheck # first and alone, see there
-    linux_compiler # once, for the layers below
+    typecheck
+    linux_compiler
     rm -rf "$BUILD/results"
     mkdir -p "$logs"
     for layer in $layers; do
@@ -638,8 +602,6 @@ cmd_verify() {
     return $status
 }
 
-# Every lint finding once, with its scenarios. Position and size are left
-# out of the comparison: the same button moves with the window.
 write_findings() {
     awk '
         FNR == 1 { name = FILENAME; sub(/.*\//, "", name); sub(/\.txt$/, "", name); lint = 0 }
@@ -715,7 +677,7 @@ EOF
             done
         fi
     } >"$BUILD/INDEX.md.$$"
-    mv "$BUILD/INDEX.md.$$" "$BUILD/INDEX.md" # `verify` runs layers side by side
+    mv "$BUILD/INDEX.md.$$" "$BUILD/INDEX.md"
 }
 
 render_tab() {
@@ -742,7 +704,6 @@ render_tabs() {
     done
 }
 
-# One turn of `watch`, run by watchexec: on_save render | on_save window TAB
 on_save() {
     find_blood
     echo
@@ -856,7 +817,7 @@ install_macos() {
     fi
 
     stop_from "$app"
-    trap '' INT TERM # the app is missing between the two renames
+    trap '' INT TERM
     if [ -e "$app" ] && ! mv "$app" "$old"; then
         rm -rf "$new"
         [ $launch = 0 ] || open "$app"
@@ -879,9 +840,6 @@ install_macos() {
     [ $launch = 0 ] || launch_installed "$app"
 }
 
-# Shortcode was called Plasmoji before 0.2.0. Two of them would both answer,
-# so stop that one and move it out of the way. Its settings stay where they
-# are: Shortcode takes them over when it starts.
 retire_plasmoji() {
     local old="$1/Plasmoji.app" aside="$BUILD/previous-plasmoji.app"
     [ -e "$old" ] || return 0
@@ -892,7 +850,6 @@ retire_plasmoji() {
     echo "      Plasmoji, its earlier name, is in $aside"
 }
 
-# The daemon writes status.txt when it starts and every 2 seconds after.
 launch_installed() {
     local status="$HOME/Library/Application Support/Shortcode/status.txt" launched tries=0
     launched=$(mktemp "${TMPDIR:-/tmp}/shortcode-tool.XXXXXX")
@@ -919,7 +876,6 @@ Later installs keep the same signing requirement.
 EOF
 }
 
-# stage_linux PREFIX: what `install` and `package` put under a prefix.
 stage_linux() {
     local bin="$1/bin" share="$1/share"
     mkdir -p "$bin" "$share/applications" &&
@@ -956,7 +912,6 @@ install_linux() {
 
     local bin="$HOME/.local/bin" entry="$HOME/.local/share/applications/shortcode.desktop"
     local autostart_dir="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
-    # Plasmoji started at login, so Shortcode does too.
     [ ! -e "$autostart_dir/plasmoji.desktop" ] || autostart=1
     stage_linux "$HOME/.local"
     # Desktop sessions do not always have ~/.local/bin on PATH.
@@ -975,8 +930,6 @@ install_linux() {
     echo "X11: run 'shortcode'. Wayland: bind '$bin/shortcode-browse' to a hotkey (linux/README-linux.md)."
 }
 
-# remove_plasmoji_linux PREFIX AUTOSTART_DIR: what `install` or the archive
-# put there when Shortcode was called Plasmoji. The settings stay.
 remove_plasmoji_linux() {
     local file removed=0
     for file in "$1/bin/plasmoji" "$1/bin/plasmoji-browse" \
@@ -1119,7 +1072,6 @@ cmd_gen() {
     esac
 }
 
-# scripts/test-install.sh sources this for the functions.
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0
 
 command=${1:-help}

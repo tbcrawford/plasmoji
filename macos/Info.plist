@@ -17,13 +17,11 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0</string> <!-- ./tool sets it from core/version.blood -->
+	<string>0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>15.0</string>
-	<!-- The daemon is a menu-bar agent: no Dock icon, no app menu.
-	     ./tool removes this for the window, which is an app like any other. -->
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSPrincipalClass</key>

@@ -19,7 +19,6 @@ stop() {
 }
 trap stop EXIT
 
-# until_true COMMAND...: retry for about 3 seconds.
 until_true() {
     local tries=0
     until "$@" >/dev/null 2>&1; do
@@ -29,7 +28,6 @@ until_true() {
     done
 }
 
-# expect ABOUT WANT: end the line, and compare what the app got.
 expect() {
     local got
     xdotool key Return
@@ -49,7 +47,6 @@ test_lines() { [ "$(wc -l <"$dir/typed.txt")" -ge $lines ]; }
 popup_shows() { [ -n "$(xdotool search --onlyvisible --name '^Shortcode$')" ]; }
 popup_gone() { ! popup_shows; }
 type_text() { xdotool type --delay 40 "$1"; }
-# The daemon types a moment after the key that chose the emoji.
 chosen() { until_true popup_gone && sleep 0.4; }
 query() {
     type_text "$1"

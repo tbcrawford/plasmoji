@@ -10,7 +10,6 @@ on:
 permissions:
   contents: read
 
-# A newer push replaces the run before it.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -27,7 +26,6 @@ jobs:
       - uses: ./.github/actions/setup
       - run: ./tool check
       - run: ./tool e2e
-      # Exits 77 when all is drawn: the expected descriptions are from macOS.
       - name: ./tool shots
         run: |
           code=0
@@ -45,7 +43,6 @@ jobs:
 
   macos:
     name: macOS
-    # macOS minutes cost ten times as much, so not before Linux is happy.
     needs: linux
     runs-on: macos-26
     timeout-minutes: 15

@@ -6,15 +6,11 @@ namespace shortcode_shots
 // scripts/media.swift puts them in a text window.
 
 priv enum Press {
-    /// The caption from here on.
     Caption(str)
     Text(str)
     Down
     Enter
-    /// Nothing is pressed for this many milliseconds.
     Rest(u64)
-    /// The animation starts here, with what is typed so far. This is also
-    /// what shows where nothing moves, so the popup should be open.
     Start
 }
 
@@ -40,15 +36,12 @@ priv struct Demo {
     trigger: shortcode_core.Trigger
     hits: Vec<shortcode_core.Hit>
     document: str = ""
-    /// The picture of the open popup; empty when it is closed.
     popup: str = ""
     pictures: u64 = 0
     caption: str = ""
     steps: str = ""
 }
 
-/// Writes the popup's pictures and steps.tsv: milliseconds, the caption, the
-/// picture, and the text up to the caret.
 priv fn demo(dir: str, side: str) -> bool
     needs { std.sys.Fs, std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {
@@ -78,8 +71,6 @@ priv fn add_step(mut d: Demo, ms: u64) {
     d.steps.push("$ms\t${d.caption}\t${d.popup}\t${shortcode_core.escape(d.document)}\n")
 }
 
-/// One key, as `daemon` in app/daemon.blood handles it. False when a
-/// picture could not be written.
 priv fn take(mut d: Demo, key: shortcode_core.Key) -> bool
     needs { std.sys.Fs, std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {
@@ -112,7 +103,6 @@ priv fn popup_lines(hits: Vec<shortcode_core.Hit>) -> str {
     std.text.join(lines, "\n")
 }
 
-/// The popup alone, without a description.
 priv fn draw_popup(lines: str, selected: u64, side: str, path: str) -> bool
     needs { std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
 {

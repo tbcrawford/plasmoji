@@ -3,7 +3,6 @@ namespace shortcode_browse
 // The look of the window: tokens, palette, styles, sidebar and the widgets that
 // every tab is built from. Read design/DESIGN.md before changing it.
 
-// --- Tokens ----------------------------------------------------------
 pub const TYPE_CAPTION: f32 = 11.0
 pub const TYPE_LABEL: f32 = 12.0
 pub const TYPE_BODY: f32 = 13.0
@@ -31,7 +30,6 @@ pub const ICON_BRAND: f32 = 18.0
 pub const ICON_HERO: f32 = 44.0
 
 pub const CONTROL_SEGMENTED_H: f32 = 28.0
-/// The line height of an emoji in a tile.
 pub const TILE_EMOJI_H: f32 = 33.0
 pub const CONTROL_FIELD_H: f32 = 32.0
 pub const TOGGLE_W: f32 = 38.0
@@ -45,14 +43,11 @@ pub const FIELD_OTHER_W: f32 = 72.0
 pub const WINDOW_W: f32 = 720.0
 pub const WINDOW_H: f32 = 640.0
 
-// --- Palette ---------------------------------------------------------
-// Our own, not ui.Theme.dark(): that one is neutral grey.
 priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
 pub fn bg() -> ui.Color { rgb(0x0f121au32) }
 pub fn surface() -> ui.Color { rgb(0x171c28u32) }
 pub fn border() -> ui.Color { rgb(0x272f42u32) }
-/// Light enough to show the darkest skin tone.
 pub fn track() -> ui.Color { rgb(0x535f80u32) }
 pub fn track_hover() -> ui.Color { ui.Color.mix_srgb(track(), accent(), 0.3) }
 pub fn track_chosen() -> ui.Color { ui.Color.mix_srgb(track(), accent(), 0.6) }
@@ -60,16 +55,13 @@ pub fn ink() -> ui.Color { rgb(0xf1f4fcu32) }
 pub fn white() -> ui.Color { rgb(0xffffffu32) }
 pub fn muted() -> ui.Color { rgb(0x9aa4bdu32) }
 
-/// Cobalt: selection, the switch, bars.
 pub fn accent() -> ui.Color { rgb(0x5b7cfau32) }
 pub fn accent_soft() -> ui.Color { ui.Color.mix_srgb(bg(), accent(), 0.22) }
-/// Darker than the accent, so that white text on it is easy to read.
 pub fn primary() -> ui.Color { rgb(0x344ec4u32) }
 
 pub fn good() -> ui.Color { rgb(0x34d399u32) }
 pub fn warn() -> ui.Color { rgb(0xfbbf24u32) }
 
-/// Every style the window uses, interned once per frame.
 pub struct Styles {
     root: ui.StyleId
     title: ui.StyleId
@@ -290,7 +282,6 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
     }
 }
 
-/// A Lucide icon, drawn from icons.blood: see Icons in design/DESIGN.md.
 pub fn ui_icon(
     mut v: ui.View<Msg>,
     key: str,
@@ -303,20 +294,14 @@ pub fn ui_icon(
     })
 }
 
-/// The app's own mark, a keycap with a colon: assets/MenuBarIcon-template.svg
-/// in white. Decoration: the name is always next to it.
 pub fn brand_mark(mut v: ui.View<Msg>, key: str, size: f32) {
     v.canvas_static(key, ui.Size { w: size, h: size }, |mut c| {
         let k = size / 18.0
         let edge = ui.canvas.StrokeStyle { width: 1.6 * k, ink: white(), caps: ui.CAP_ROUND }
-        // The keycap is the space between two rounded rectangles, and wider than
-        // a stroke. So one stroke follows the outer one, and one the inner one.
-        // Each is the centers of its corners: left, top, right, bottom.
         let corners: Vec<(f32, f32, f32, f32)> = [(5.1, 5.1, 12.9, 12.9), (5.4, 5.1, 12.6, 11.5)]
         for r in corners {
             keycap_edge(mut c, r, k, edge)
         }
-        // A stroke without length is a dot, because its caps are round.
         let dot = ui.canvas.StrokeStyle { width: 2.5 * k, ink: white(), caps: ui.CAP_ROUND }
         for y in [6.3f32, 10.3] {
             c.line(icon_pt(9.0, y, k), icon_pt(9.0, y, k), dot)
@@ -444,8 +429,6 @@ pub fn divider(mut v: ui.View<Msg>, st: Styles, key: str) {
     v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st.divider })
 }
 
-/// A label and its control. The label column is fixed, so that controls align
-/// down the card.
 pub fn setting_row(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -478,9 +461,8 @@ pub fn section(
     }
 }
 
-/// One choice out of a few. Segments fill the width, because fixed ones were
-/// cut off in a narrow window. Each is a container with a text, because
-/// hug-sized styled buttons did not render their labels on macOS.
+/// Each segment is a container with a text, because hug-sized styled buttons
+/// did not render their labels on macOS.
 pub fn segmented(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -542,7 +524,7 @@ pub fn switch(mut v: ui.View<Msg>, st: Styles, key: str, a11y_label: str, on: bo
     let _ = st
 }
 
-/// A selectable pill. A container like `segmented`, for the same reason.
+/// A container like `segmented`, for the same reason.
 pub fn chip(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -562,7 +544,6 @@ pub fn chip(
         color: .Some(color),
         font: ui.Font.aligned(TYPE_LABEL, ui.FACE_SEMIBOLD, .Center),
     })
-    // Not the Fill default: see Layout in design/DESIGN.md.
     v.row(
         key,
         ui.Box { w: .Hug, align: .Center, gap: SPACE_XS + 2.0, style },
@@ -575,7 +556,6 @@ pub fn chip(
     v.on_click(move msg)
 }
 
-/// A pill that takes its share of the row.
 pub fn chip_fill(
     mut v: ui.View<Msg>,
     st: Styles,
