@@ -43,6 +43,11 @@ refuse "no compiler checks Objective-C calls from Blood; put them in the Swift p
 refuse "libXtst and libXft are opened with dlopen: the program must load without them" \
     "$(search 'libs:.*"(Xtst|Xft)"' '*package.blood')"
 
+refuse "the macOS code outside Blood is Swift" \
+    "$(git ls-files --cached --others --exclude-standard -- '*.m' '*.mm' | while read -r file; do
+        [ ! -e "$file" ] || echo "$file"
+    done)"
+
 pin=$(sed -n 's/.*toolchain: *"\([0-9.]*\)".*/\1/p' workspace.blood)
 refuse "only workspace.blood names the Blood version" \
     "$(search "\"[^\"]*${pin//./\\.}[^\"]*\"" '*.blood' tool ':!workspace.blood')"

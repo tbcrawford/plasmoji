@@ -347,8 +347,8 @@ EXPECTED="browse/verify/expected"
 SKIPPED=77
 
 build_e2e() {
-    "${CC:-clang}" -std=c23 -fobjc-arc -Wall -Wextra -Werror -framework AppKit \
-        -framework ApplicationServices -framework Carbon app/verify/e2e.m -o "$BUILD/dev/shortcode-e2e"
+    swiftc -parse-as-library -swift-version 6 -default-isolation MainActor -warnings-as-errors \
+        app/verify/e2e.swift -o "$BUILD/dev/shortcode-e2e"
 }
 
 list_shots() {
@@ -799,7 +799,7 @@ cmd_watch() {
     trap 'exit 130' INT TERM
     # No wrapping: the relaunched window must outlive the turn that started it.
     watchexec --quiet --shell=none --wrap-process=none --on-busy-update=queue \
-        -w app -w browse -w core -w shell -e blood,swift,m,c,h \
+        -w app -w browse -w core -w shell -e blood,swift,c,h \
         -- "$ROOT/tool" _on_save "$mode" "$tab" &
     WATCH_PID=$!
     trap 'kill "$WATCH_PID" 2>/dev/null || true; stop_from "$BUILD/watch"' EXIT
