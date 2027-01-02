@@ -86,3 +86,15 @@ private func threeRows(selected: Int = 0) -> PopupView {
     #expect(PopupText.Column.name.font == NSFont.systemFont(ofSize: 12))
     #expect(PopupText.Column.alias.font == NSFont.monospacedSystemFont(ofSize: 13, weight: .regular))
 }
+
+@Test func `the popup stays below the caret, flips near the bottom and keeps to the screen`() {
+    let size = NSSize(width: PopupView.width, height: 80)
+    func place(caretAt x: CGFloat, _ y: CGFloat, on screen: NSRect) -> NSPoint {
+        Popup.place(size, at: NSRect(x: x, y: y, width: 1, height: 18), on: screen)
+    }
+    let first = NSRect(x: 0, y: 0, width: 1440, height: 900)
+    #expect(place(caretAt: 100, 500, on: first) == NSPoint(x: 100, y: 416))
+    #expect(place(caretAt: 1400, 20, on: first) == NSPoint(x: 960, y: 42))
+    let second = NSRect(x: -1000, y: 0, width: 1000, height: 600)
+    #expect(place(caretAt: -1200, 590, on: second) == NSPoint(x: -1000, y: 506))
+}

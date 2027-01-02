@@ -8,6 +8,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "ShortcodeAbout", type: .static, targets: ["ShortcodeAbout"]),
+        .library(name: "ShortcodeShell", type: .static, targets: ["ShortcodeShell"]),
         .library(name: "ShortcodePicture", type: .static, targets: ["ShortcodePicture"]),
     ],
     targets: [
