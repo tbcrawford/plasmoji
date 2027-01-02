@@ -1,8 +1,7 @@
 namespace shortcode
 
-// The daemon: shell events in, popup/insert actions out. All decisions
-// (trigger state, search, exclusions, stats) are made here in Blood;
-// the shell only watches keys, draws the popup, and inserts.
+// Shell events in, popup and insert actions out. Every decision is made here
+// and in core/.
 
 /// What the menu bar asked for, parsed once at the boundary.
 @derive(Copy, Eq)
@@ -18,8 +17,7 @@ pub enum MenuAction {
 pub fn parse_menu_action(item: str) -> MenuAction {
     match item {
         "browse" => .OpenWindow
-        // "config" is the pre-Settings-tab menu item; old shells and
-        // muscle memory both land in the right place.
+        // What older shells sent.
         "settings" | "config" => .OpenSettings
         "pause" => .Pause
         "resume" => .Resume

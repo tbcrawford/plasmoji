@@ -51,7 +51,7 @@ flowchart LR
 | [`browse`](../browse) | The window, in Blood's `pkg/ui`, with one file per tab |
 | [`shots`](../shots) | Draws the popup for the tests and for the README |
 
-The daemon and the window are two programs. They share small files in the settings folder: the settings, which the daemon reads again when they change, its status for the Setup tab, and the tab to open. [`DESIGN.md`](../design/DESIGN.md) records the sizes and choices in the window, and [`AGENTS.md`](../AGENTS.md) the rules for changing the code.
+The daemon and the window are two programs. They share small files in the settings folder: the settings, which the daemon reads again when they change, its status for the Setup tab, and the tab to open. [`DESIGN.md`](../design/DESIGN.md) records the rules and settled choices for the look of the window, and [`AGENTS.md`](../AGENTS.md) the rules for changing the code.
 
 On macOS the window is an app inside the app, at `Contents/Helpers/Shortcode.app`. macOS takes the Dock icon and the name in the menu bar from the app that a program is in, and the daemon's has neither.
 

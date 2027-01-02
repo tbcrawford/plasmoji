@@ -1,10 +1,7 @@
 namespace shortcode_browse
 
-// Every knob, in the window, in as few words as possible. Grouped
-// cards, label-left/control-right rows, helper text only where it
-// prevents a mistake. Changes save instantly; the daemon applies
-// them live. Excluded apps are picked by name — bundle IDs are
-// Shortcode's problem, not the user's.
+// The settings, in as few words as possible: helper text only where it prevents
+// a mistake.
 
 pub fn draw_settings(s: State, mut v: ui.View<Msg>, st: Styles) {
     if s.picker_open {
@@ -162,9 +159,7 @@ priv fn sites_section(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// The app picker: every installed app by name, searchable, one
-/// click to exclude. Already-excluded apps say so instead of
-/// offering a second Add.
+/// Excluded apps say so, instead of offering a second Add.
 priv fn draw_app_picker(s: State, mut v: ui.View<Msg>, st: Styles) {
     page_head(mut v, st, "Pause in apps", "")
     v.field(
@@ -414,11 +409,7 @@ priv fn preview(text: str) -> str {
     text.replace("\n", " ⏎ ").replace("\t", " ⇥ ")
 }
 
-/// The app's real icon when we know its bundle (pkg/ui's file icon
-/// is NSWorkspace iconForFile: a .app path resolves to the real
-/// app icon, anything else to a generic document — so only bundle
-/// paths are ever handed to it), else a monogram tile: first
-/// letter on a quiet surface, so lists still scan.
+/// The app's own icon, or its first letter when we have none.
 priv fn app_icon(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -458,8 +449,6 @@ priv fn app_icon(
     }
 }
 
-/// The installed app behind an excluded identifier, when the scan
-/// found it (it usually did — that's how it got excluded).
 priv fn find_app(id: str, apps: Vec<InstalledApp>) -> Option<InstalledApp> {
     for app in apps {
         if app.id == id {
@@ -469,8 +458,6 @@ priv fn find_app(id: str, apps: Vec<InstalledApp>) -> Option<InstalledApp> {
     .None
 }
 
-/// Last path component, for previews: "party.gif", not the whole
-/// filesystem biography.
 priv fn file_name(path: str) -> str {
     let parts = path.split("/")
     parts.get_cloned(parts.len() - 1) ?? path.clone()

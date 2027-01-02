@@ -1,11 +1,9 @@
 namespace shortcode_browse
 
-// The window's only OS contact: where files live, the clipboard, and
-// opening the system Accessibility pane. Everything else is pure UI.
+// The window's contact with the system: its folder, the clipboard and the
+// Accessibility pane.
 
-/// Per-user config directory. Must match the daemon's shell_config_dir
-/// (macOS: ~/Library/Application Support/Shortcode, Linux: XDG config;
-/// SHORTCODE_CONFIG_DIR overrides both).
+/// Must be the folder that the daemon's `Shell.config_dir` gives.
 pub fn config_dir() -> str needs { std.sys.Env } {
     let override = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
     if !override.is_empty() {
@@ -53,7 +51,6 @@ pub fn is_macos() -> bool {
     std.os.target() is .MacOs
 }
 
-/// Copy text with whatever clipboard tool the platform provides.
 pub fn copy_to_clipboard(text: str) -> bool
     needs { std.sys.Process, std.sys.Env }
 {
@@ -79,8 +76,6 @@ pub fn copy_to_clipboard(text: str) -> bool
     false
 }
 
-/// Open System Settings straight at Privacy & Security → Accessibility,
-/// so onboarding is one click from the toggle that matters.
 pub fn open_accessibility_settings() needs { std.sys.Process } {
     if is_macos() {
         let cmd = std.sys.command("open")

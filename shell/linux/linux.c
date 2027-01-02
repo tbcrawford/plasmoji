@@ -1,46 +1,8 @@
-/* Shortcode Linux shell: X11 type-anywhere, Wayland graceful fallback.
+/* The Linux shell: types in any app on X11, and steps aside on Wayland.
+ * linux/README-linux.md says what the user sees of it.
  *
- * Implements shortcode_shell.h. All product logic lives in Blood; this file
- * is OS glue only.
- *
- * How it works on X11:
- *   - Global key watching via the XRecord extension (second display
- *     connection, async intercept). XRecord only *observes*; it cannot
- *     swallow keys.
- *   - Swallowing enter/tab/escape/up/down while the popup is visible is
- *     done with passive XGrabKey grabs on those keysyms (all lock/shift
- *     modifier variants) against the popup window, installed on
- *     show_popup and removed on hide_popup. Grabbed presses are delivered
- *     to us instead of the user's app and enqueued as key events; the
- *     XRecord path suppresses its duplicate observation of those keys.
- *     If a grab fails (another client holds it), we fall back to
- *     observe-only: the key is still reported, but also reaches the app.
- *   - Text insertion uses XTest synthetic key events. Codepoints that are
- *     not on the current keymap are typed by temporarily remapping spare
- *     (NoSymbol) keycodes to the needed unicode keysyms, xdotool-style,
- *     then restoring the keymap. Clipboard paste is only a fallback when
- *     no spare keycode exists.
- *   - The popup is an override-redirect window positioned near the mouse
- *     pointer: the text caret position is not generally available on X11
- *     (no cross-app caret API), so the pointer is the documented fallback.
- *     Rows are drawn with Xft when libXft.so.2 can be dlopen()ed (emoji
- *     font for the glyph, sans for alias/description); otherwise core
- *     fonts draw alias + description only (emoji do not render there).
- *   - Clipboard ownership (image paste, restoring text) is held by a forked
- *     helper process, because an X11 selection owner must stay alive to
- *     serve SelectionRequest events.
- *
- * Wayland: if WAYLAND_DISPLAY is set and DISPLAY is not, init returns -2
- * and Blood prints guidance. The browse window still works (pkg/ui), and
- * users can bind `shortcode-browse` to a compositor hotkey. If DISPLAY is
- * set under Wayland (XWayland), we proceed, but XRecord/grabs only see
- * XWayland clients, not native Wayland apps.
- *
- * Links only -lX11 -ldl (see app/package.blood). libXtst is NOT a link
- * dependency: XRecord/XTest are dlopen()ed from libXtst.so.6 at runtime
- * (the runtime package, e.g. libxtst6, is enough; no -dev package or
- * headers needed, types are declared here). If libXtst.so.6 cannot be
- * loaded, init returns -2. Xft is likewise dlopen()ed.
+ * XRecord watches the keys, on a display connection of its own, but cannot
+ * take one from an app. So while the popup is up, its keys are grabbed.
  */
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -70,9 +32,8 @@
 #include <unistd.h>
 
 /* ------------------------------------------------------------------ */
-/* XRecord / XTest declarations (normally <X11/extensions/record.h>    */
-/* and <X11/extensions/XTest.h> from libxtst-dev). Layouts are the     */
-/* stable libXtst ABI.                                                 */
+/* XRecord / XTest, copied from <X11/extensions/record.h> and XTest.h:  */
+/* libXtst is opened with dlopen, so building needs no libxtst-dev.    */
 /* ------------------------------------------------------------------ */
 
 typedef unsigned long XRecordClientSpec;
@@ -746,8 +707,7 @@ void shortcode_shell_show_popup(const char *lines, int len, int selected) {
         g_popup_w = 540;
     g_popup_h = 8 + g_row_count * ROW_H;
 
-    /* Caret position is not available cross-app on X11; anchor to the
-     * mouse pointer and clamp to the screen. */
+    /* X11 does not say where another app's caret is. */
     Window root_ret, child_ret;
     int root_x = 0, root_y = 0, win_x = 0, win_y = 0;
     unsigned int mask = 0;
@@ -999,9 +959,7 @@ static void send_ctrl_v(void) {
     fake_tap(v);
     fake_key(ctrl, 0);
     XFlush(g_dpy);
-    /* Note: terminals usually paste with Ctrl+Shift+V, not Ctrl+V.
-     * Clipboard paste is only the fallback path; the keymap-remap
-     * typing path below works in terminals too. */
+    /* Most terminals want Ctrl+Shift+V, so this is only the fallback. */
 }
 
 static KeySym keysym_for_codepoint(uint32_t cp) {
@@ -1437,8 +1395,6 @@ void shortcode_shell_insert(const char *utf8, int len, int delete_chars) {
         return;
     if (type_text(utf8, len) == 0)
         return;
-    /* Fallback: clipboard paste, restoring the previous clipboard text
-     * afterwards. Ctrl+V does not paste in most terminals. */
     char *saved = fetch_clipboard_text();
     struct clip_payload payload;
     payload.data = (const unsigned char *)utf8;

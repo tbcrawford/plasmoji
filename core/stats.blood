@@ -1,10 +1,8 @@
 namespace shortcode_core
 
-// Usage counts: how often each alias was inserted. Persisted as one
-// `alias count` line per alias in stats.txt; the daemon records, the
-// Stats tab and search ranking read.
+// How often each alias was inserted: one `alias count` per line in stats.txt,
+// which the daemon writes. The Stats tab and the search ranking read it.
 
-/// Usage stats: one `alias count` per line.
 pub fn stats_parse(text: str) -> Map<str, u64> {
     let usage: Map<str, u64> = Map.new()
     for line in text.lines() {
@@ -64,7 +62,6 @@ pub fn stats_top(usage: Map<str, u64>, limit: u64) -> Vec<(str, u64)> {
     }
 }
 
-/// Total emoji inserted, for the stats view.
 pub fn stats_total(usage: Map<str, u64>) -> u64 {
     let total = 0
     usage.for_each { _alias, count => total += count }
@@ -86,7 +83,6 @@ test "stats top sorts by count then alias" {
     assert top[1].0 == "rocket"
 }
 
-/// How many different aliases have ever been inserted.
 pub fn stats_distinct(usage: Map<str, u64>) -> u64 {
     let distinct: u64 = 0
     usage.for_each { _alias, _count => distinct += 1 }

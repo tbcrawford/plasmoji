@@ -1,8 +1,6 @@
 namespace shortcode_browse
 
-// The picker: search everything, browse by category, or start from
-// what you actually use. Clicking a tile copies it; typing the
-// shortcode in any app is still the main event.
+// The picker: search, browse by category, or start from what you use.
 
 /// Works out what the grid shows. `on` does this once per change, so that
 /// drawing does not search and a click means what was drawn.

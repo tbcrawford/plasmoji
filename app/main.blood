@@ -1,9 +1,5 @@
 namespace shortcode
 
-// Shortcode: Slack-style `:smile:` emoji in every app, written in
-// Blood. No arguments runs the daemon (menu bar on macOS); the window
-// (browse/) is where people configure it. See docs/.
-
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         if std.os.target() is .MacOs {

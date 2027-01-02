@@ -1,14 +1,8 @@
 namespace shortcode_browse
 
-// The Shortcode window: one state, four tabs. Emoji is the picker,
-// Stats is the usage story, Settings owns every configuration knob,
-// Setup is first-run onboarding plus diagnostics. The daemon and this
-// window talk through small files in the config directory (status,
-// tab requests, the onboarded marker); config.txt is settings storage
-// the daemon hot-reloads, never something the user edits by hand.
+// What the window knows, and how it loads and saves that. app/paths.blood lists
+// the files it shares with the daemon.
 
-/// The four places the window can be. Typed, so a tab can never be a
-/// typo'd string.
 @derive(Copy, Eq)
 pub enum Tab {
     Emoji
@@ -37,8 +31,7 @@ pub enum CustomKind {
     Image
 }
 
-/// Everything the window shows, in one place. `cfg` is the source of
-/// truth for settings; every change is serialized straight to storage.
+/// `cfg` is the source of truth for settings: every change is saved at once.
 pub struct State {
     tab: Tab
     cfg: shortcode_core.Config
@@ -144,8 +137,6 @@ pub enum Msg {
     SetPractice(str)
 }
 
-/// Load config, stats, daemon status, and decide where to land:
-/// an explicit tab request wins, then first-run Setup, else Emoji.
 pub fn load_state() -> State
     needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Clock }
 {
@@ -252,15 +243,12 @@ pub fn write_atomic(path: str, content: str) needs { std.sys.Fs } {
     }
 }
 
-/// Persist settings. The daemon notices within ~2 seconds and applies
-/// them live; there is no Save button because there is nothing to save.
+/// There is no Save button: the daemon picks this up by itself.
 pub fn save_config(mut s: State) needs { std.sys.Fs } {
     write_atomic(s.config_path, shortcode_core.config_serialize(s.cfg))
     s.saved_note = "Saved — applies everywhere within a couple of seconds."
 }
 
-/// Re-read the daemon's status file (written on every state change and
-/// every few seconds while running).
 pub fn refresh_status(mut s: State) needs { std.sys.Fs } {
     let text = std.sys.Fs.read_text(std.path.join(s.dir, "status.txt")) ?? ""
     if text.is_empty() {
@@ -304,9 +292,7 @@ pub fn take_tab_request(dir: str) -> Option<Tab> needs { std.sys.Fs } {
     }
 }
 
-/// Scan installed apps once, the first time Settings (or the picker)
-/// needs friendly names. Scanning a few hundred bundles is fast, but
-/// there is no reason to pay for it on the Emoji tab.
+/// Once, when names are first needed: the Emoji tab should not pay for it.
 pub fn ensure_apps(mut s: State)
     needs { std.sys.Fs, std.sys.Env, std.sys.Process }
 {

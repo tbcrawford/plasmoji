@@ -1,7 +1,6 @@
 namespace shortcode_browse
 
-// Your emoji habits, no CLI required: totals up top, then the
-// leaderboard with bars proportional to the leader.
+// Totals, then the most used with bars in proportion to the first.
 
 pub fn draw_stats(s: State, mut v: ui.View<Msg>, st: Styles) {
     page_head(mut v, st, "Stats", "")

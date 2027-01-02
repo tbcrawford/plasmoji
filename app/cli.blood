@@ -1,8 +1,7 @@
 namespace shortcode
 
-// The CLI is for power users and scripts. Everything here is also in
-// the Shortcode window, and the output says so — nobody should need a
-// terminal to configure an emoji app.
+// For power users and scripts. Everything here is also in the window, and the
+// output says so.
 
 pub fn cli_search(args: Vec<str>) -> u8
     needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, shortcode_shell.Shell }
