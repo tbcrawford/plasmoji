@@ -11,6 +11,7 @@ on:
       - tool
       - assets/**
       - macos/Info.plist
+      - shell/mac/Package.swift
       - linux/shortcode.desktop
       - workspace.blood
 

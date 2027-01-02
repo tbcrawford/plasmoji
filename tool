@@ -132,8 +132,47 @@ typecheck() {
     step "check" "$BLOOD" check
 }
 
+build_swift() {
+    [ "$OS" != Darwin ] || step "build Swift" swift_libraries
+}
+
+# Blood only links a library from inside the package that uses it.
+swift_libraries() {
+    local options="--package-path shell/mac --scratch-path build/swift -c release" made pair name to
+    # shellcheck disable=SC2086 # one word per option
+    swift_quietly build $options && made=$(swift build $options --show-bin-path) || return 1
+    for pair in ShortcodeAbout:browse; do
+        name="lib${pair%%:*}.a" to="${pair#*:}/lib"
+        mkdir -p "$to"
+        cmp -s "$made/$name" "$to/$name" && continue
+        cp "$made/$name" "$to/$name.$$" && mv "$to/$name.$$" "$to/$name" || return 1
+    done
+}
+
+# `swift test` can stop early and still exit 0. Only its last line says that
+# every test ran.
+swift_tests() {
+    local log code=0
+    log=$(swift_quietly test --package-path shell/mac --scratch-path build/swift-tests) || code=$?
+    echo "$log"
+    [ $code = 0 ] || return $code
+    grep -qE 'Test run with [1-9][0-9]* tests? .*passed' <<<"$log" || {
+        echo "swift test stopped before the last test"
+        return 1
+    }
+}
+
+# The Command Line Tools do not have every folder that Swift looks in.
+swift_quietly() {
+    local log code=0
+    log=$(swift "$@" 2>&1) || code=$?
+    grep -v "warning: search path '.*' not found" <<<"$log" || true
+    return $code
+}
+
 build_binaries() {
     local out="$BUILD/${1#--}" pids
+    build_swift
     linux_compiler
     mkdir -p "$out"
     step "build daemon (${1#--})" "$BLOOD" build "$1" shortcode.main -o "$out/shortcode" &
@@ -284,11 +323,18 @@ cmd_check() {
     step "test Homebrew scripts" scripts/test-homebrew.sh
     step "test install" scripts/test-install.sh
     typecheck
-    local lint
+    build_swift
+    local pids
     step "lint" "$BLOOD" lint --dead &
-    lint=$!
+    pids=$!
     step "test" "$BLOOD" test &
-    if ! wait_all "$lint" $!; then
+    pids="$pids $!"
+    if [ "$OS" = Darwin ]; then
+        step "test Swift" swift_tests &
+        pids="$pids $!"
+    fi
+    # shellcheck disable=SC2086 # one word per pid
+    if ! wait_all $pids; then
         report check FAILED
         return 1
     fi
@@ -384,6 +430,7 @@ cmd_shots() {
     report shots "did not finish"
     find_blood
     typecheck
+    build_swift
     linux_compiler
     mkdir -p "$BUILD/dev" "$EXPECTED"
     step "build shots" "$BLOOD" build --dev shortcode_browse.verify.main -o "$BUILD/dev/shortcode-verify" &
@@ -499,6 +546,7 @@ cmd_e2e() {
     report e2e "did not finish"
     find_blood
     typecheck
+    build_swift
     linux_compiler
     mkdir -p "$BUILD/dev"
     if [ "$OS" != Darwin ]; then
@@ -569,6 +617,7 @@ cmd_verify() {
     local layers="check shots e2e"
     find_blood
     typecheck
+    build_swift
     linux_compiler
     rm -rf "$BUILD/results"
     mkdir -p "$logs"
@@ -708,6 +757,7 @@ on_save() {
     find_blood
     echo
     typecheck
+    build_swift
     linux_compiler
     mkdir -p "$BUILD/dev" "$BUILD/preview"
     step "build window (dev)" "$BLOOD" build --dev shortcode_browse.main -o "$BUILD/dev/shortcode-browse"
@@ -747,7 +797,7 @@ cmd_watch() {
     trap 'exit 130' INT TERM
     # No wrapping: the relaunched window must outlive the turn that started it.
     watchexec --quiet --shell=none --wrap-process=none --on-busy-update=queue \
-        -w app -w browse -w core -w shell -e blood,m,c,h \
+        -w app -w browse -w core -w shell -e blood,swift,m,c,h \
         -- "$ROOT/tool" _on_save "$mode" "$tab" &
     WATCH_PID=$!
     trap 'kill "$WATCH_PID" 2>/dev/null || true; stop_from "$BUILD/watch"' EXIT
