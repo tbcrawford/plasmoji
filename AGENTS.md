@@ -1,7 +1,7 @@
 # Shortcode
 
-Rocket-style emoji typer (`:smile:` becomes 😄) in Blood. macOS first, Linux
-second. Run `blood guide` for syntax/laws.
+Rocket-style emoji typer (`:smile:` becomes 😄) in Blood, with the macOS calls
+in Swift. macOS first, Linux second. Run `blood guide` for syntax/laws.
 
 Shortcode, with a capital, is the app; a shortcode is what the user types or
 adds. Where a sentence would need both, say "name" or "what you type" for the
@@ -20,9 +20,9 @@ code that moves its settings and removes the old app, and as an alias of 🩸.
   without one, pass `--headless-render FILE.png --frames 2`.
 - `./tool install` only when the user asks: it replaces the app in
   /Applications.
-- Tests never post a key (`new_state(-1)` posts nowhere), and use a private
-  pasteboard and `ui.desktop.Host.Memory`, never the user's clipboard, file
-  dialogs or files.
+- Tests never watch or post a key (`Target.invalid` does neither), and use a
+  private pasteboard and `ui.desktop.Host.Memory`, never the user's
+  clipboard, file dialogs or files.
 
 ## Code
 
@@ -35,9 +35,6 @@ work together; the comment at the top of a file says what it is for.
 - Typed enums over stringly state. Doc comments explain why. Tests sit with
   their logic.
 - Before you change how the window looks, read `design/DESIGN.md`.
-- Before you change `shell/mac/`, read the top of `cocoa.blood` (calls that
-  crash, memory by hand) and of `state.blood` (the one box). Run what you add:
-  no compiler checks it.
 - The declarations of libXtst and libXft in `linux.c` are copies: check them
   against the real headers when they change.
 - From Linux, claim gates and logic tests only for macOS, never visual
@@ -64,8 +61,8 @@ warning on a green CI run, means that a part was skipped: not a pass.
 - After a change that `docs/assets/` shows, run `./tool media` and look at the
   result. Sample data only.
 - `e2e` does not cover image inserts, the menu bar menu, clicks on the popup,
-  its place next to the caret, or real browsers. `blood test` covers the logic;
-  say that the rest needs a check by hand in the installed app.
+  its place next to the caret, or real browsers. `./tool check` covers the
+  logic; say that the rest needs a check by hand in the installed app.
 - Run `blood check` alone before starting other `blood` commands in
   parallel. Together, right after an edit, they can fail with "source
   was superseded by a newer owner".

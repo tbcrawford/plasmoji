@@ -27,7 +27,7 @@ shasum -a 256 -c Shortcode-*.dmg.sha256
 
 ## From source
 
-Building needs [Blood](https://github.com/anomalyco/blood), a pre-alpha language, and Apple's Command Line Tools. The build installs the Blood version that [`workspace.blood`](../workspace.blood) names if you have another one.
+Building needs [Blood](https://github.com/anomalyco/blood), a pre-alpha language, and Swift 6.3 or newer, which comes with Apple's Command Line Tools 26.4. The build installs the Blood version that [`workspace.blood`](../workspace.blood) names if you have another one.
 
 ```sh
 git clone https://github.com/tbcrawford/shortcode.git && cd shortcode

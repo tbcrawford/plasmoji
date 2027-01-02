@@ -8,8 +8,9 @@ needs a reason.
 Base unit 4pt. Type follows macOS conventions: 13pt body is the system size,
 and 11pt is the smallest legible caption.
 
-The popup has its own colors: on macOS (`shell/mac/popup.blood`) it follows the
-system's appearance, and on Linux (`shell/linux/linux.c`) it is always dark.
+The popup has its own colors: on macOS (`PopupView.swift` in `shell/mac`) it
+follows the system's appearance, and on Linux (`shell/linux/linux.c`) it is
+always dark.
 
 Text has a contrast of at least 4.5:1 on its background. White on
 `accent()` has less: use `primary()`.
