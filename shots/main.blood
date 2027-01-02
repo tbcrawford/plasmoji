@@ -11,27 +11,7 @@ namespace shortcode_shots
 
 @target(os: "macos")
 priv extern service Picture {
-    @objc_class("NSAppearance") fn NSAppearance() -> shortcode_shell.mac.Cls
-    @objc_class("NSBitmapImageRep") fn NSBitmapImageRep() -> shortcode_shell.mac.Cls
-    @objc("appearanceNamed:")
-    fn appearance(c: shortcode_shell.mac.Cls, name: shortcode_shell.mac.Obj) -> shortcode_shell.mac.Obj
-    @objc("setAppearance:")
-    fn set_appearance(view: shortcode_shell.mac.Obj, a: shortcode_shell.mac.Obj)
-    @objc("initWithBitmapDataPlanes:pixelsWide:pixelsHigh:bitsPerSample:samplesPerPixel:hasAlpha:isPlanar:colorSpaceName:bytesPerRow:bitsPerPixel:")
-    fn bitmap(o: shortcode_shell.mac.Obj, planes: Option<shortcode_shell.mac.Obj>, w: i64, h: i64, bits: i64, samples: i64, alpha: u8, planar: u8, space: shortcode_shell.mac.Obj, row: i64, pixel: i64) -> shortcode_shell.mac.Obj
-    @objc("setSize:") fn set_size(image: shortcode_shell.mac.Obj, move s: shortcode_shell.mac.Size)
-    @objc("cacheDisplayInRect:toBitmapImageRep:")
-    fn draw(view: shortcode_shell.mac.Obj, move r: shortcode_shell.mac.Rect, image: shortcode_shell.mac.Obj)
-    @objc("representationUsingType:properties:")
-    fn encode(image: shortcode_shell.mac.Obj, kind: u64, properties: shortcode_shell.mac.Obj) -> shortcode_shell.mac.Obj
-    @objc("colorAtX:y:")
-    fn pixel(image: shortcode_shell.mac.Obj, x: i64, y: i64) -> shortcode_shell.mac.Obj
-    @objc("redComponent") fn red(color: shortcode_shell.mac.Obj) -> f64
-    @objc("greenComponent") fn green(color: shortcode_shell.mac.Obj) -> f64
-    @objc("blueComponent") fn blue(color: shortcode_shell.mac.Obj) -> f64
-    @objc("writeToFile:atomically:")
-    fn write(data: shortcode_shell.mac.Obj, path: shortcode_shell.mac.Obj, atomically: u8) -> u8
-    @objc("accessibilityChildren") fn children(view: shortcode_shell.mac.Obj) -> shortcode_shell.mac.Obj
+    fn draw(lines: [u8], selected: i32, dark: i32, path: [u8], mut out: [u8]) -> i32 = "shortcode_popup_draw"
 }
 
 priv struct Scenario {
@@ -113,7 +93,7 @@ priv fn scenarios() -> Vec<Scenario> {
 
 pub fn main() -> u8 {
     if !(std.os.target() is .MacOs) { return 77 }
-    provide { std.sys.Host, std.Unsafe, shortcode_shell.mac.Cocoa, Picture } {
+    provide { std.sys.Host, Picture } {
         let args = std.os.args()
         let list = args.len() == 1 && args[0] == "list"
         let dir = std.sys.Env.var("SHORTCODE_SHOTS") ?? ""
@@ -121,8 +101,6 @@ pub fn main() -> u8 {
             std.sys.Stdio.eprintln("run this through ./tool shots")
             return 2
         }
-        let app = shortcode_shell.mac.Cocoa.app(shortcode_shell.mac.Cocoa.NSApplication())
-        let _ = shortcode_shell.mac.Cocoa.policy(app, 2) // never in the Dock or in front
         if args.len() == 2 && args[0] == "demo" {
             return if demo(dir, args[1]) { 0 } else { 1 }
         }
@@ -145,108 +123,18 @@ pub fn main() -> u8 {
     }
 }
 
-priv fn render(scenario: Scenario, side: str, path: str) -> bool
-    needs { std.sys.Fs, std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
-{
-    let pool = shortcode_shell.mac.Cocoa.pool_push()
-    defer shortcode_shell.mac.Cocoa.pool_pop(pool)
-    let cell = shortcode_shell.mac.new_state(-1)
-    let .Some((view, image)) = draw_view(cell, scenario.lines, scenario.selected, side, "$path.png") else { return false }
-    let size = shortcode_shell.mac.Cocoa.bounds(view)
-    let silent = shortcode_shell.mac.Cocoa.count(Picture.children(view)) == 0
-    let texts = shortcode_shell.mac.drawn(cell)
-    let name = "${scenario.name}-$side"
-    let description = """
-$name: ${scenario.about}, $side
-
-elements (x,y wxh in points)
-popup 0,0 ${num(size.w)}x${num(size.h)}
-${elements(texts)}
-lint
-${findings(texts, silent, image)}
-"""
-    (try std.sys.write_text("$path.txt", "$description\n")).is_ok()
+priv fn render(scenario: Scenario, side: str, path: str) -> bool needs { std.sys.Fs, Picture } {
+    let .Some(drawn) = draw_popup(scenario.lines, scenario.selected, side, "$path.png") else { return false }
+    let description = "${scenario.name}-$side: ${scenario.about}, $side\n\n$drawn\n"
+    (try std.sys.write_text("$path.txt", description)).is_ok()
 }
 
-priv fn draw_view(cell: u64, lines: str, selected: u64, side: str, path: str) -> Option<(shortcode_shell.mac.Obj, shortcode_shell.mac.Obj)>
-    needs { std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
-{
-    let rows = shortcode_shell.mac.set_rows(cell, lines, selected)
-    let w = shortcode_shell.mac.POPUP_WIDTH
-    let h = shortcode_shell.mac.popup_height(rows)
-    let view = shortcode_shell.mac.popup_view(cell, h)
-    let look = if side == "dark" { "NSAppearanceNameDarkAqua" } else { "NSAppearanceNameAqua" }
-    let appearance = Picture.appearance(Picture.NSAppearance(), shortcode_shell.mac.ns(look))
-    Picture.set_appearance(view, appearance)
-
-    let (wide, high) = ((w * 2.0).to_i64(), (h * 2.0).to_i64())
-    let space = shortcode_shell.mac.ns("NSDeviceRGBColorSpace")
-    let blank = shortcode_shell.mac.Cocoa.alloc(Picture.NSBitmapImageRep())
-    let image = Picture.bitmap(blank, .None, wide, high, 8, 4, 1, 0, space, 0, 0)
-    Picture.set_size(image, move shortcode_shell.mac.Size { w, h })
-    Picture.draw(view, move shortcode_shell.mac.Rect { x: 0.0, y: 0.0, w, h }, image)
-
-    let none = shortcode_shell.mac.Cocoa.dictionary(shortcode_shell.mac.Cocoa.NSMutableDictionary())
-    let png = Picture.encode(image, 4, none)
-    if Picture.write(png, shortcode_shell.mac.ns(path), 1) == 0 { return .None }
-    .Some((view, image))
-}
-
-priv fn num(v: f64) -> str {
-    if v == std.f64.floor(v) { "${v.to_i64()}" } else { "$v" }
-}
-
-priv fn elements(texts: [shortcode_shell.mac.Text]) -> str {
-    let out = ""
-    for t in texts {
-        let chosen = if t.chosen && t.column == .Alias { " selected" } else { "" }
-        let at = "${num(t.at.x)},${num(t.at.y)} ${num(t.at.w)}x${num(t.at.h)}"
-        let kind = if t.column == .Picture { "picture" } else { "text" }
-        out.push("  $kind \"${t.text}\" $at ${num(shortcode_shell.mac.points(t.column))}pt$chosen\n")
-    }
-    move out
-}
-
-/// WCAG's least contrast for a symbol.
-priv const LEAST_CONTRAST: f64 = 3.0
-
-priv fn contrast(t: shortcode_shell.mac.Text, image: shortcode_shell.mac.Obj) -> f64 needs { Picture } {
-    let (left, top) = ((t.at.x * 2.0).to_i64(), (t.at.y * 2.0).to_i64())
-    let (wide, high) = ((t.at.w * 2.0).to_i64(), (t.at.h * 2.0).to_i64())
-    let behind = luminance(Picture.pixel(image, left, top))
-    let most = 1.0
-    for y in top..top + high {
-        for x in left..left + wide {
-            let ink = luminance(Picture.pixel(image, x, y))
-            let ratio = (std.f64.max(ink, behind) + 0.05) / (std.f64.min(ink, behind) + 0.05)
-            most = std.f64.max(most, ratio)
-        }
-    }
-    most
-}
-
-priv fn luminance(color: shortcode_shell.mac.Obj) -> f64 needs { Picture } {
-    0.2126 * linear(Picture.red(color)) + 0.7152 * linear(Picture.green(color)) + 0.0722 * linear(Picture.blue(color))
-}
-
-priv fn linear(c: f64) -> f64 {
-    if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
-}
-
-priv fn findings(texts: [shortcode_shell.mac.Text], silent: bool, image: shortcode_shell.mac.Obj) -> str
-    needs { std.Unsafe, shortcode_shell.mac.Cocoa, Picture }
-{
-    let out: Vec<str> = []
-    for t in texts {
-        let needs = shortcode_shell.mac.text_width(t.text, t.column)
-        if t.column != .Picture && needs > t.at.w {
-            let whole = std.f64.ceil(needs)
-            out.push("truncated: \"${t.text}\" needs ${num(whole)} of ${num(t.at.w)} points")
-        }
-        if contrast(t, image) < LEAST_CONTRAST {
-            out.push("faint: \"${t.text}\" hardly stands out from what is behind it")
-        }
-    }
-    if silent { out.push("silent: a screen reader finds nothing in the popup") }
-    if out.is_empty() { "nothing found" } else { std.text.join(out, "\n") }
+/// What was drawn, in words.
+priv fn draw_popup(lines: str, selected: u64, side: str, path: str) -> Option<str> needs { Picture } {
+    let out: Vec<u8> = Vec.filled(65536, 0u8)
+    let is_dark = if side == "dark" { 1 } else { 0 }
+    let length = Picture.draw(lines, selected.to_i32(), is_dark, path, mut out)
+    if length < 0 { return .None }
+    let words: Option<str> = try std.text.from_utf8_slice(out[0..length.to_u64()])
+    words
 }

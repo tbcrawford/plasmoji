@@ -102,8 +102,6 @@ pub fn set_rows(cell: u64, lines: str, selected: u64) -> u64 {
     count
 }
 
-pub fn drawn(cell: u64) -> Vec<Text> { read<Vec<Text>>(cell) { m => m.drawn.clone() } }
-
 @target(os: "macos")
 @c_fn("shortcode_mac_yes")
 pub fn on_yes(this: Obj, cmd: Sel) -> u8 { 1 }

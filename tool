@@ -141,7 +141,7 @@ swift_libraries() {
     local options="--package-path shell/mac --scratch-path build/swift -c release" made pair name to
     # shellcheck disable=SC2086 # one word per option
     swift_quietly build $options && made=$(swift build $options --show-bin-path) || return 1
-    for pair in ShortcodeAbout:browse; do
+    for pair in ShortcodeAbout:browse ShortcodePicture:shots; do
         name="lib${pair%%:*}.a" to="${pair#*:}/lib"
         mkdir -p "$to"
         cmp -s "$made/$name" "$to/$name" && continue
@@ -149,15 +149,17 @@ swift_libraries() {
     done
 }
 
-# `swift test` can stop early and still exit 0. Only its last line says that
-# every test ran.
+# `swift test` can stop early and still exit 0. Only the last line of a run
+# says that all its tests ran.
 swift_tests() {
-    local log code=0
+    local log code=0 started passed
     log=$(swift_quietly test --package-path shell/mac --scratch-path build/swift-tests) || code=$?
     echo "$log"
     [ $code = 0 ] || return $code
-    grep -qE 'Test run with [1-9][0-9]* tests? .*passed' <<<"$log" || {
-        echo "swift test stopped before the last test"
+    started=$(grep -c 'Test run started' <<<"$log")
+    passed=$(grep -cE 'Test run with [1-9][0-9]* tests? .*passed' <<<"$log")
+    [ "$started" -gt 0 ] && [ "$started" = "$passed" ] || {
+        echo "$started test runs started, and $passed got to the end"
         return 1
     }
 }
