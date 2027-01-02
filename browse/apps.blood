@@ -1,20 +1,11 @@
 namespace shortcode_browse
 
-// Installed-app discovery for the excluded-apps picker. Nobody should
-// need to know what a bundle ID is: Shortcode lists apps by the
-// name on their icon, and quietly stores the identifier the daemon
-// matches against. macOS reads .app bundles; Linux reads .desktop
-// files. Parsing is pure and tested; scanning is the only effect.
+// Finds the installed apps for the picker, which shows the name on an app's
+// icon and stores the identifier that the daemon matches: .app bundles on
+// macOS, .desktop files on Linux.
 
-/// One installed app: friendly name for humans, identifier for the
-/// daemon (bundle ID on macOS, window class on Linux), and where
-/// its icon lives. On macOS that is the .app bundle path itself:
-/// pkg/ui's file icon is NSWorkspace iconForFile, which resolves a
-/// bundle to its real app icon but a loose .icns/.png inside it to
-/// a generic document. Linux
-/// has no equivalent host lookup (file icons render as a
-/// placeholder glyph), so icon_path stays empty there and the UI
-/// shows a monogram tile instead of a fake icon.
+/// `id` is the bundle ID on macOS and the window class on Linux. `icon_path` is
+/// the .app itself, and empty on Linux: see Icons in design/DESIGN.md.
 pub struct InstalledApp {
     name: str
     id: str
@@ -315,10 +306,7 @@ test "picker filter is case-insensitive substring" {
 }
 
 test "icon path is the bundle even when the plist names an icns" {
-    // Regression: pointing the file icon at
-    // Contents/Resources/<name>.icns rendered a generic document
-    // for every app on macOS; the bundle path renders the real
-    // icon. CFBundleIconFile must not change that.
+    // The path of the .icns showed a generic document for every app.
     let xml = "<plist><dict><key>CFBundleIdentifier</key><string>com.googlecode.iterm2</string><key>CFBundleIconFile</key><string>iTerm2</string></dict></plist>"
     let app = parse_info_plist(xml, "iTerm", "/Applications/iTerm.app") ?? InstalledApp { name: "", id: "", icon_path: "" }
     assert app.icon_path == "/Applications/iTerm.app"

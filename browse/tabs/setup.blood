@@ -1,8 +1,7 @@
 namespace shortcode_browse
 
-// First-run onboarding and, afterwards, the diagnostics drawer.
-// One job on day one: get Accessibility granted without a treasure
-// hunt through System Settings, and make clear why it's needed.
+// First-run setup, and afterwards the details for a bug report. Its first job is
+// to get Accessibility granted, and to say why it is needed.
 
 pub fn draw_setup(s: State, mut v: ui.View<Msg>, st: Styles) {
     v.scroll("setup-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>

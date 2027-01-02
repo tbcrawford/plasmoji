@@ -1,7 +1,8 @@
 namespace shortcode_shell.mac
 
 // Every macOS call the shell makes. Nothing checks these against Apple's
-// headers: a misspelt selector or a wrong type is a crash when it runs.
+// headers: a misspelt selector or a wrong type is a crash when it runs,
+// so run what you add.
 //
 // Handles are plain addresses. What a call returns lives until the
 // autorelease pool drains, unless `retain` or an `alloc`, `new`, `Create` or

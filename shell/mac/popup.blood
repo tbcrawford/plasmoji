@@ -207,8 +207,7 @@ priv fn inside(size: Size, room: Rect) -> Rect {
     Rect { x: room.x + (room.w - w) / 2.0, y: room.y + (room.h - h) / 2.0, w, h }
 }
 
-/// The colors of design/DESIGN.md, as 0xRRGGBB. What is on the chosen row is
-/// white in both.
+/// As 0xRRGGBB. What is on the chosen row is white in both.
 @derive(Copy)
 priv struct Palette { back: u32, edge: u32, ink: u32, soft: u32 }
 

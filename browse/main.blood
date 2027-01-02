@@ -1,8 +1,6 @@
 namespace shortcode_browse
 
-// The Shortcode window: emoji picker, stats, settings, and setup in
-// one place, so nothing user-facing hides in a config file or CLI.
-// State lives in state.blood, changes in update.blood, the shared
+// The window's program. State is in state.blood, changes in update.blood, the
 // look in view.blood, and each tab under tabs/.
 
 pub fn main() -> u8 {

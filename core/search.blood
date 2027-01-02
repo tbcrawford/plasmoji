@@ -90,7 +90,6 @@ priv fn origin(h: Hit) -> u64 {
     if h.custom { 0 } else if h.pack.is_empty() { 1 } else { 2 }
 }
 
-/// Lowercase, trim, and strip one leading/trailing trigger colon.
 pub fn normalize_query(raw: str) -> str {
     let q = std.text.ascii_lower_str(raw.trim())
     if q.starts_with(":") {

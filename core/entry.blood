@@ -17,7 +17,6 @@ pub struct Entry {
     pub pack: str = ""
 }
 
-/// Parse the generated dataset (see data_table.blood) into entries.
 pub fn builtin_entries() -> Vec<Entry> {
     let out: Vec<Entry> = []
     for line in data_table().lines() {
@@ -52,7 +51,6 @@ pub fn primary_alias(e: Entry) -> str {
     e.aliases.get_cloned(0) ?? ""
 }
 
-/// Encode one Unicode codepoint as UTF-8.
 pub fn encode_codepoint(cp: u32) -> str {
     let b = std.bytes.Bytes.new()
     let n = cp.to_u64()

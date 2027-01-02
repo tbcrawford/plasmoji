@@ -300,6 +300,7 @@ cmd_check() {
     report check "did not finish"
     find_blood
     step "versions agree" versions_agree
+    step "source rules" scripts/check-source.sh
     step "test Homebrew scripts" scripts/test-homebrew.sh
     step "test install" scripts/test-install.sh
     typecheck

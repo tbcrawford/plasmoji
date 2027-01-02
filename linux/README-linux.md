@@ -94,7 +94,6 @@ same as on macOS, and the Setup tab explains the session state. Bind it to a key
   Emoji that your outline fonts (such as DejaVu Sans) do not have show as
   empty boxes in the window. They copy correctly, and the popup shows them
   in color.
-- Popup anchors to the mouse pointer, not the text caret.
 - No tray/menu presence (no menu events on Linux); pause/quit by
   stopping the daemon. Configure in the Shortcode window's Settings tab
   (`shortcode browse`); the daemon applies changes live.

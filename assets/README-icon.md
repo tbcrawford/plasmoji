@@ -14,7 +14,7 @@ These are made from it:
 
 | File | Used for |
 |---|---|
-| `Shortcode.icns` | The macOS app and its disk image, with the pictures in `AppIcon.appiconset/` except `icon_16x16.png` and `icon_32x32.png`: with those, macOS puts the icon on a gray tile on screens that are not Retina |
+| `Shortcode.icns` | The macOS app and its disk image |
 | `icon-48.png` | Linux, which wants a size that the set does not have |
 
 After a change to `AppIcon.appiconset/`, run `./tool gen brand` on a Mac and commit what it makes. After a change to the SVG, change `brand_mark` too.

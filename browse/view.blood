@@ -1,13 +1,9 @@
 namespace shortcode_browse
 
-// Shared look and chrome: design tokens, palette, styles, sidebar,
-// and the small widgets every tab is built from. One place decides
-// what Shortcode looks like; tabs only decide what goes where.
-// The sizing specification is design/DESIGN.md — tokens below are
-// its single source in code. No magic numbers elsewhere.
+// The look of the window: tokens, palette, styles, sidebar and the widgets that
+// every tab is built from. Read design/DESIGN.md before changing it.
 
-// --- Design tokens (design/DESIGN.md) ------------------------------
-// Type scale (macOS-like; 13pt body is the system size).
+// --- Tokens ----------------------------------------------------------
 pub const TYPE_CAPTION: f32 = 11.0
 pub const TYPE_LABEL: f32 = 12.0
 pub const TYPE_BODY: f32 = 13.0
@@ -16,24 +12,24 @@ pub const TYPE_BRAND: f32 = 16.0
 pub const TYPE_TITLE: f32 = 20.0
 pub const TYPE_STAT: f32 = 24.0
 pub const TYPE_TILE_EMOJI: f32 = 28.0
-// Spacing scale, base unit 4.
+
 pub const SPACE_XS: f32 = 4.0
 pub const SPACE_SM: f32 = 8.0
 pub const SPACE_MD: f32 = 12.0
 pub const SPACE_LG: f32 = 16.0
 pub const SPACE_XL: f32 = 20.0
 pub const SPACE_XXL: f32 = 24.0
-// Radii.
+
 pub const RADIUS_CONTROL: f32 = 8.0
 pub const RADIUS_CARD: f32 = 12.0
-// Icon sizes: Lucide UI icons, real app icons, empty states, the brand mark.
+
 pub const ICON_INLINE: f32 = 14.0
 pub const ICON_NAV: f32 = 16.0
 pub const ICON_APP: f32 = 24.0
 pub const ICON_EMPTY: f32 = 32.0
 pub const ICON_BRAND: f32 = 18.0
 pub const ICON_HERO: f32 = 44.0
-// Control heights and the macOS-proportioned switch.
+
 pub const CONTROL_SEGMENTED_H: f32 = 28.0
 /// The line height of an emoji in a tile.
 pub const TILE_EMOJI_H: f32 = 33.0
@@ -41,7 +37,7 @@ pub const CONTROL_FIELD_H: f32 = 32.0
 pub const TOGGLE_W: f32 = 38.0
 pub const TOGGLE_H: f32 = 22.0
 pub const TOGGLE_KNOB: f32 = 18.0
-// Layout.
+
 pub const SIDEBAR_W: f32 = 160.0
 pub const LABEL_COL_W: f32 = 120.0
 pub const STATS_COUNT_W: f32 = 88.0
@@ -49,7 +45,7 @@ pub const FIELD_OTHER_W: f32 = 72.0
 pub const WINDOW_W: f32 = 720.0
 pub const WINDOW_H: f32 = 640.0
 
-// --- Palette (design/DESIGN.md) ------------------------------------
+// --- Palette ---------------------------------------------------------
 // Our own, not ui.Theme.dark(): that one is neutral grey.
 priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
@@ -152,8 +148,7 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             bg: .Some(ui.Color.mix_srgb(bg(), surface(), 0.55)),
             border: .Some(border()),
             border_w: 1.0,
-            // Top padding clears the macOS traffic lights (the one
-            // justified off-scale value; see DESIGN.md).
+            // Clears the macOS traffic lights.
             pad: ui.Insets {
                 left: SPACE_MD,
                 top: 46.0,
@@ -270,6 +265,7 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
             radius: RADIUS_CONTROL,
             pad: ui.Insets.xy(SPACE_SM, SPACE_XS + 2.0),
         }),
+        // No text color: its hint would have it too.
         field: v.style(ui.Style {
             bg: .Some(surface()),
             border: .Some(border()),
@@ -294,10 +290,7 @@ pub fn styles(mut v: ui.View<Msg>) -> Styles {
     }
 }
 
-/// One Lucide UI icon, inked to match surrounding text. Drawn as
-/// canvas strokes from the generated geometry in icons.blood —
-/// IconKind.File would show the Finder icon for a PNG path (a
-/// generic document), never the icon itself. See DESIGN.md.
+/// A Lucide icon, drawn from icons.blood: see Icons in design/DESIGN.md.
 pub fn ui_icon(
     mut v: ui.View<Msg>,
     key: str,
@@ -349,9 +342,6 @@ priv fn keycap_edge(
     c.arc(icon_pt(left, top, k), r * k, 3.1416, 4.7124, edge)
 }
 
-/// Root layout: sidebar navigation, content fills the rest. The
-/// System Settings pattern — navigation and status never compete
-/// with the page for vertical space.
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     let st = styles(mut v)
     v.row("root", ui.Box { h: .Fill, style: st.root }) { mut v =>
@@ -416,8 +406,6 @@ priv fn sidebar(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// Live daemon state at the sidebar's foot: green means
-/// type-anywhere works right now.
 priv fn sidebar_status(s: State, mut v: ui.View<Msg>, st: Styles) {
     let (label, color) = match s.permission {
         .Granted => ("Watching", good())
@@ -442,7 +430,6 @@ priv fn sidebar_status(s: State, mut v: ui.View<Msg>, st: Styles) {
     }
 }
 
-/// Page heading with an optional quiet note on the right.
 pub fn page_head(mut v: ui.View<Msg>, st: Styles, title: str, note: str) {
     v.row("page-head", ui.Box { align: .Center, gap: SPACE_SM }) { mut v =>
         v.text("page-title", title, st.page_title)
@@ -453,13 +440,12 @@ pub fn page_head(mut v: ui.View<Msg>, st: Styles, title: str, note: str) {
     }
 }
 
-/// Hairline between rows inside a card.
 pub fn divider(mut v: ui.View<Msg>, st: Styles, key: str) {
     v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st.divider })
 }
 
-/// Label-left, control-right: the settings row. The label column is
-/// fixed so controls align down the card; the control flexes.
+/// A label and its control. The label column is fixed, so that controls align
+/// down the card.
 pub fn setting_row(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -473,7 +459,6 @@ pub fn setting_row(
     }
 }
 
-/// A titled card: section label, one-line explanation, controls.
 pub fn section(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -493,14 +478,9 @@ pub fn section(
     }
 }
 
-/// One segmented track: options share a container, the selected
-/// segment is outlined and filled. Segments FLEX to the available
-/// width (fill sizing, like the category chips) so the control can
-/// never clip at narrow window widths — fixed segment widths cut
-/// the last options off in a narrow window.
-/// Each segment is a container with a text label and a click
-/// handler, because hug-sized styled buttons did not render their
-/// labels on macOS.
+/// One choice out of a few. Segments fill the width, because fixed ones were
+/// cut off in a narrow window. Each is a container with a text, because
+/// hug-sized styled buttons did not render their labels on macOS.
 pub fn segmented(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -533,10 +513,8 @@ pub fn segmented(
     }
 }
 
-/// An on/off switch at macOS proportions (38×22, knob 18): pill
-/// track, white knob, accent when on. Hand-built from rects —
-/// `View.toggle_on` is only a button with a label, and an empty
-/// label rendered as a plain black square.
+/// An on/off switch, built from rects: `View.toggle_on` is only a button with
+/// a label, and an empty label rendered as a plain black square.
 pub fn switch(mut v: ui.View<Msg>, st: Styles, key: str, a11y_label: str, on: bool, move msg: Msg) {
     let track = v.style(ui.Style {
         bg: .Some(if on { accent() } else { border() }),
@@ -564,9 +542,7 @@ pub fn switch(mut v: ui.View<Msg>, st: Styles, key: str, a11y_label: str, on: bo
     let _ = st
 }
 
-/// A selectable pill with an optional Lucide icon (custom-entry
-/// kind, …). Container + icon + text + click, like `segmented`,
-/// so the label always renders.
+/// A selectable pill. A container like `segmented`, for the same reason.
 pub fn chip(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -586,8 +562,7 @@ pub fn chip(
         color: .Some(color),
         font: ui.Font.aligned(TYPE_LABEL, ui.FACE_SEMIBOLD, .Center),
     })
-    // Hug, not the Fill default: a Fill chip row inside another
-    // row splits the leftover width with any spacer beside it.
+    // Not the Fill default: see Layout in design/DESIGN.md.
     v.row(
         key,
         ui.Box { w: .Hug, align: .Center, gap: SPACE_XS + 2.0, style },
@@ -600,9 +575,7 @@ pub fn chip(
     v.on_click(move msg)
 }
 
-/// A selectable pill that stretches to fill its share of the row, so a
-/// row of them spans the full window width edge to edge. Category
-/// chips keep their emoji — emoji are the content there.
+/// A pill that takes its share of the row.
 pub fn chip_fill(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -615,8 +588,6 @@ pub fn chip_fill(
     v.button_box(key, label, .Fill, .Hug, style, move msg)
 }
 
-/// Icon + text action (Add app…, Done, …): container + icon + text
-/// + click, sized to the button token.
 pub fn icon_action(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -639,8 +610,6 @@ pub fn icon_action(
     v.on_click(move msg)
 }
 
-/// Icon-only action (remove/delete): hugs the icon tightly so it aligns
-/// with the card edge, and exposes `a11y_label` to screen readers.
 pub fn icon_only_action(
     mut v: ui.View<Msg>,
     st: Styles,
@@ -659,8 +628,6 @@ pub fn icon_only_action(
     v.on_click(move msg)
 }
 
-/// Friendly nothing-here-yet state: a Lucide icon, plain words, no
-/// dead end.
 pub struct EmptyState {
     icon: str
     title: str
@@ -688,8 +655,6 @@ pub fn empty_state(
     }
 }
 
-/// A section whose Add action lives in the header row, so lists do
-/// not spend a footer row on a single button.
 pub struct SectionHead {
     key: str
     title: str

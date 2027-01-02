@@ -1,7 +1,6 @@
 namespace shortcode_browse
 
-// Every state change in one exhaustive match. Settings mutate `cfg`
-// and persist immediately; the daemon hot-reloads within ~2 seconds.
+// Every state change, in one exhaustive match.
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>)
     needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Clock, ui.desktop.Host }
