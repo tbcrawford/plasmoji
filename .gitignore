@@ -10,3 +10,6 @@
 build/
 dist/
 .DS_Store
+/browse/lib/
+/shots/lib/
+/shell/mac/lib/

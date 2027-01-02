@@ -37,11 +37,16 @@ refuse "ui.Theme.dark() is neutral grey with a red accent; use the colors in bro
 refuse "only app_icon in browse/tabs/settings.blood uses IconKind, for a .app; see design/DESIGN.md" \
     "$(search '^[^/]*IconKind' '*.blood' ':!browse/tabs/settings.blood')"
 
-refuse "needs @target(os: \"macos\") on the line before, or the Linux build fails" \
-    "$(awk '/^@c_fn/ && before != "@target(os: \"macos\")" { print FILENAME ":" FNR ": " $0 } { before = $0 }' shell/mac/*.blood)"
+refuse "no compiler checks Objective-C calls from Blood; put them in the Swift package in shell/mac" \
+    "$(search '@objc|@c_symbol|objc_|sel_registerName' '*.blood')"
 
 refuse "libXtst and libXft are opened with dlopen: the program must load without them" \
     "$(search 'libs:.*"(Xtst|Xft)"' '*package.blood')"
+
+refuse "the macOS code outside Blood is Swift" \
+    "$(git ls-files --cached --others --exclude-standard -- '*.m' '*.mm' | while read -r file; do
+        [ ! -e "$file" ] || echo "$file"
+    done)"
 
 pin=$(sed -n 's/.*toolchain: *"\([0-9.]*\)".*/\1/p' workspace.blood)
 refuse "only workspace.blood names the Blood version" \

@@ -3,10 +3,7 @@ namespace shortcode
 pub fn main() -> u8 {
     provide { std.sys.Host } {
         if std.os.target() is .MacOs {
-            provide { std.Unsafe, shortcode_shell.mac.Cocoa } {
-                let cell = shortcode_shell.mac.boot()
-                provide { shortcode_shell.mac.MacShell(cell) } { run() }
-            }
+            provide { shortcode_shell.mac.Native, shortcode_shell.mac.MacShell } { run() }
         } else {
             provide { shortcode_shell.linux.Native, shortcode_shell.linux.LinuxShell } { run() }
         }

@@ -2,7 +2,7 @@
 
 [Shortcode](../README.md) · [Install](install.md) · [Usage](usage.md) · [Settings](settings.md) · [Linux](../linux/README-linux.md) · **Development**
 
-Shortcode is written in [Blood](https://github.com/anomalyco/blood), a pre-alpha language, except for the Linux system calls, which are in C. [`workspace.blood`](../workspace.blood) names the version.
+Shortcode is written in [Blood](https://github.com/anomalyco/blood), a pre-alpha language, except for the system calls: those are in Swift on macOS and in C on Linux. [`workspace.blood`](../workspace.blood) names the version.
 
 ## Build and test
 
@@ -47,7 +47,7 @@ flowchart LR
 |---|---|
 | [`core`](../core) | Emoji data, search, the `:trigger:` state machine, settings format and stats; no access to the system |
 | [`app`](../app) | The daemon in the menu bar, and the commands |
-| [`shell`](../shell) | What the system does for the daemon: AppKit and Accessibility on macOS, X11 on Linux |
+| [`shell`](../shell) | What the system does for the daemon: AppKit and Accessibility on macOS, X11 on Linux. [`shell/mac`](../shell/mac) is a Swift package, which also has the window's About item and the drawing for `shots` |
 | [`browse`](../browse) | The window, in Blood's `pkg/ui`, with one file per tab |
 | [`shots`](../shots) | Draws the popup for the tests and for the README |
 

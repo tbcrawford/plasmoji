@@ -1,148 +1,58 @@
 namespace shortcode_shell.mac
 
-pub fn boot() -> u64 needs { Cocoa, std.sys.Env } {
-    new_state(target_pid(std.sys.Env.var("SHORTCODE_TARGET_PID"), Cocoa.getpid()))
+/// The Swift package next to this file, as Exports.swift declares it. One that
+/// fills `buf` returns the length, or -1 when it does not fit.
+@target(os: "macos")
+pub extern service Native {
+    fn init() -> i32 = "shortcode_shell_init"
+    fn set_trigger(character: [u8]) = "shortcode_shell_set_trigger"
+    fn set_hotkey(mods: u64) = "shortcode_shell_set_hotkey"
+    fn next_event(timeout_ms: i32, mut buf: [u8]) -> i32 = "shortcode_shell_next_event"
+    fn show_popup(lines: [u8], selected: i32) = "shortcode_shell_show_popup"
+    fn hide_popup() = "shortcode_shell_hide_popup"
+    fn insert(text: [u8], delete_chars: i32) = "shortcode_shell_insert"
+    fn insert_file(path: [u8], delete_chars: i32) -> i32 = "shortcode_shell_insert_file"
+    fn set_paused(paused: i32) = "shortcode_shell_set_paused"
+    fn frontmost_app(mut buf: [u8]) -> i32 = "shortcode_shell_frontmost_app"
+    fn page_host(mut buf: [u8]) -> i32 = "shortcode_shell_page_host"
+    fn config_dir(mut buf: [u8]) -> i32 = "shortcode_shell_config_dir"
+    fn open_browse(wait: i32) -> i32 = "shortcode_shell_open_browse"
 }
 
-/// The macOS shell. All of it runs on the main thread, where the event loop
-/// is: `next_event` turns it, and so does an insert. Every operation drains
-/// its own autorelease pool.
-pub layer MacShell(cell: u64): shortcode_shell.Shell
-    needs { Cocoa, std.Unsafe, std.sys.Env, std.sys.Fs }
-{
-    fn init() -> i32 {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        start(cell)
-    }
-    fn set_trigger(character: str) { remember_trigger(cell, character) }
-    fn set_hotkey(mods: u64) { remember_hotkey(cell, mods) }
+priv fn number(on: bool) -> i32 { if on { 1 } else { 0 } }
+
+priv fn filled(buf: [u8], len: i32) -> str {
+    if len <= 0 { "" } else { std.text.from_utf8_slice(buf[0..len.to_u64()]) ?? "" }
+}
+
+pub layer MacShell: shortcode_shell.Shell needs { Native } {
+    fn init() -> i32 { Native.init() }
+    fn set_trigger(character: str) { Native.set_trigger(character) }
+    fn set_hotkey(mods: u64) { Native.set_hotkey(mods) }
     fn next_event(timeout_ms: i32) -> str {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        next(cell, timeout_ms.to_f64() / 1000.0)
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.next_event(timeout_ms, mut buf)
+        filled(buf, len)
     }
-    fn show_popup(lines: str, selected: i32) {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        show(cell, lines, selected.to_u64())
-    }
-    fn hide_popup() {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        hide(cell)
-    }
-    fn insert(text: str, delete_chars: i32) {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        type_text(cell, text, delete_chars)
-    }
-    fn insert_file(path: str, delete_chars: i32) -> i32 {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        if paste_file(cell, path, delete_chars) { 0 } else { -1 }
-    }
-    fn set_paused(paused: bool) {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        pause(cell, paused)
-    }
+    fn show_popup(lines: str, selected: i32) { Native.show_popup(lines, selected) }
+    fn hide_popup() { Native.hide_popup() }
+    fn insert(text: str, delete_chars: i32) { Native.insert(text, delete_chars) }
+    fn insert_file(path: str, delete_chars: i32) -> i32 { Native.insert_file(path, delete_chars) }
+    fn set_paused(paused: bool) { Native.set_paused(number(paused)) }
     fn frontmost_app() -> str {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        front_app(cell)
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.frontmost_app(mut buf)
+        filled(buf, len)
     }
     fn page_host() -> str {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        front_page(cell)
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.page_host(mut buf)
+        filled(buf, len)
     }
     fn config_dir() -> str {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        let given = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
-        if given.is_empty() {
-            std.path.join(text(.Some(Cocoa.home())), "Library/Application Support/Shortcode")
-        } else {
-            given
-        }
+        let buf: Vec<u8> = Vec.filled(4096, 0u8)
+        let len = Native.config_dir(mut buf)
+        filled(buf, len)
     }
-    fn open_browse(wait: bool) -> i32 {
-        let pool = Cocoa.pool_push()
-        defer Cocoa.pool_pop(pool)
-        let given = std.sys.Env.var("SHORTCODE_BROWSE") ?? ""
-        let config = std.sys.Env.var("SHORTCODE_CONFIG_DIR") ?? ""
-        if open_window(cell, given, config, wait) { 0 } else { -1 }
-    }
-}
-
-priv fn remember_trigger(cell: u64, character: str) {
-    change<()>(cell) { (mut m: Mac) -> () => m.trigger = character.clone() }
-}
-
-priv fn remember_hotkey(cell: u64, mods: u64) {
-    change<()>(cell) { (mut m: Mac) -> () => m.hotkey = mods }
-}
-
-priv fn front_app(cell: u64) -> str needs { Cocoa } {
-    let confined = read<bool>(cell) { m => m.target != 0 }
-    if confined { "shortcode.target" } else { frontmost_id() }
-}
-
-priv fn front_page(cell: u64) -> str needs { Cocoa } {
-    let target = read<i32>(cell) { m => m.target }
-    typed_page(frontmost_pid(target))
-}
-
-priv fn pause(cell: u64, paused: bool) needs { Cocoa, std.Unsafe } {
-    set_up(cell)
-    change<()>(cell) { (mut m: Mac) -> () => m.paused = paused }
-    if paused { drop_held(cell) }
-    refresh_status(cell)
-    let item = read<Option<Obj>>(cell) { m => m.pause_item }
-    if item is .Some(i) { Cocoa.set_title(i, ns(if paused { "Resume" } else { "Pause" })) }
-}
-
-priv fn start(cell: u64) -> i32 needs { Cocoa, std.Unsafe } {
-    let target = read<i32>(cell) { m => m.target }
-    if target < 0 { return -3 } // never fall back to watching every app
-    set_up(cell)
-    let watching = read<bool>(cell) { m => m.tap is .Some(_) }
-    if watching { return 0 }
-    let asked = change<bool>(cell) { (mut m: Mac) -> bool => std.mem.replace(mut m.prompted, true) }
-    let options = Cocoa.dictionary(Cocoa.NSMutableDictionary())
-    let ask = Cocoa.number_bool(Cocoa.NSNumber(), flag(!asked && target == 0))
-    Cocoa.dict_set(options, ask, Cocoa.trusted_prompt().read())
-    let ready = Cocoa.trusted(options) != 0 && start_tap(cell, target)
-    change<()>(cell) { (mut m: Mac) -> () => m.waiting = !ready }
-    refresh_status(cell)
-    if ready { 0 } else { -1 }
-}
-
-priv fn next(cell: u64, seconds: f64) -> str needs { Cocoa, std.Unsafe } {
-    set_up(cell)
-    let target = read<i32>(cell) { m => m.target }
-    if target != 0 && Cocoa.kill(target, 0) != 0 { return "quit" }
-    if dequeue(cell) is .Some(event) { return event }
-    resume(cell, Cocoa.secure_input() != 0)
-    let app = Cocoa.app(Cocoa.NSApplication())
-    let mode = Cocoa.default_mode().read()
-    let deadline = Cocoa.date_in(Cocoa.NSDate(), seconds)
-    let until = Cocoa.distant_past(Cocoa.NSDate())
-    let waited = false
-    while true {
-        match Cocoa.next_event(app, std.u64.MAX, until, mode, 1) {
-            .Some(e) => {
-                let is_wake = Cocoa.event_type(e) == 15 && Cocoa.event_subtype(e) == WAKE
-                if !is_wake { Cocoa.send_event(app, e) }
-            }
-            .None => {
-                if waited && Cocoa.seconds_left(deadline) <= 0.0 { return dequeue(cell) ?? "" }
-                waited = true
-                until = deadline
-            }
-        }
-        if dequeue(cell) is .Some(event) { return event }
-    }
-    ""
+    fn open_browse(wait: bool) -> i32 { Native.open_browse(number(wait)) }
 }

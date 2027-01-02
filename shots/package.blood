@@ -5,7 +5,12 @@ Package {
     caps: [.Env, .Fs, .Stdio]
     deps: [
         Dep { name: "shortcode_core" },
-        Dep { name: "shortcode_shell", allow_ffi: true, caps: [.Env, .Fs] },
     ]
-    ffi: Ffi { symbols: ["*"] }
+    ffi: Ffi {
+        symbols: ["shortcode_popup_*"]
+        macos: Link {
+            libs: ["ShortcodePicture"]
+            lib_dirs: ["lib"]
+        }
+    }
 }

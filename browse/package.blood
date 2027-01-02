@@ -12,12 +12,10 @@ Package {
         Dep { name: "zip", source: .Blood },
     ]
     ffi: Ffi {
-        symbols: [
-            "NSApplication", "NSMenuItem", "NSString",
-            "objc_autoreleasePoolPush", "objc_autoreleasePoolPop", "sel_registerName",
-            "insertItem:atIndex:", "insertItemWithTitle:action:keyEquivalent:atIndex:",
-            "itemAtIndex:", "mainMenu", "separatorItem", "sharedApplication",
-            "stringWithUTF8String:", "submenu",
-        ]
+        symbols: ["shortcode_window_*"]
+        macos: Link {
+            libs: ["ShortcodeAbout"]
+            lib_dirs: ["lib"]
+        }
     }
 }
