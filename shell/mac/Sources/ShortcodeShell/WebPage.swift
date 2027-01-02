@@ -22,7 +22,7 @@ struct WebPage {
         var next = focused
         for depth in 0..<Self.mostParents {
             guard let element = next else { break }
-            let role = ask(element, kAXRoleAttribute) as? String
+            let role = ask(element, kAXRoleAttribute) as? String ?? ""
             if depth == 0 { isInTextField = Self.textFields.contains(role) }
             if role == "AXWebArea" {
                 let host = Self.host(of: ask(element, kAXURLAttribute) as? URL)
@@ -49,7 +49,7 @@ struct WebPage {
         return element.value(of: attribute)
     }
 
-    private static let textFields: Set<String?> = [
+    private static let textFields: Set = [
         kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField",
     ]
 

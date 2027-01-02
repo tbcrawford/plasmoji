@@ -141,7 +141,7 @@ swift_libraries() {
     local options="--package-path shell/mac --scratch-path build/swift -c release" made pair name to
     # shellcheck disable=SC2086 # one word per option
     swift_quietly build $options && made=$(swift build $options --show-bin-path) || return 1
-    for pair in ShortcodeAbout:browse ShortcodePicture:shots; do
+    for pair in ShortcodeShell:shell/mac ShortcodeAbout:browse ShortcodePicture:shots; do
         name="lib${pair%%:*}.a" to="${pair#*:}/lib"
         mkdir -p "$to"
         cmp -s "$made/$name" "$to/$name" && continue

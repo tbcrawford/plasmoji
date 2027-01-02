@@ -5,7 +5,7 @@ Package {
     caps: [.Env, .Stdio, .Fs, .Process, .Clock]
     deps: [
         Dep { name: "shortcode_core" },
-        Dep { name: "shortcode_shell", allow_ffi: true, caps: [.Env, .Fs] },
+        Dep { name: "shortcode_shell", allow_ffi: true },
     ]
     ffi: Ffi {}
 }

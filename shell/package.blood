@@ -1,11 +1,12 @@
 Package {
     name: "shortcode_shell"
     version: "0.3.0"
-    caps: [.Env, .Fs]
+    caps: []
     ffi: Ffi {
-        symbols: ["*"]
+        symbols: ["shortcode_shell_*"]
         macos: Link {
-            frameworks: ["AppKit", "Foundation", "ApplicationServices", "Carbon"]
+            libs: ["ShortcodeShell"]
+            lib_dirs: ["mac/lib"]
         }
         linux: Link {
             c_sources: ["linux/linux.c"]
